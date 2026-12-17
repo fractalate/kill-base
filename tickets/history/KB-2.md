@@ -2,8 +2,8 @@
 id: "KB-2"
 title: "P01 — Can I save the crossing?"
 type: "epic"
-status: "open"
-conclusion: null
+status: "closed"
+conclusion: "Done"
 epic: null
 depends_on: []
 blockers: []
@@ -57,3 +57,11 @@ Run the script twice with the same seed. After F5 use only the gamepad for the f
 3. Stand by the damaged barricade, hold the repair shoulder button or E while aiming and release halfway. HP rises, BP falls, attacks continue and repairs persist.
 4. Let the marked wall fall. Cross the rubble and watch enemies cross. Rebuild from the edge. Yellow progress becomes a solid barrier only at full HP.
 5. Trigger Core loss in the test menu. Check that combat continues but repairs stop. Restart and confirm the initial state returns.
+
+## Verification
+
+The user accepted the integrated P01.14 playtest in [KB-10](KB-10.md) and explicitly approved closing the epic. All ten child tickets are Done, including [KB-20](KB-20.md) and [KB-21](KB-21.md).
+
+## Resolution
+
+Delivered the solo Giant Crosswalk playtest with combat, pickups, repair, breach reconstruction, Core loss and restart. The destroyed Core artwork remains a standalone follow-up in [KB-22](KB-22.md).
