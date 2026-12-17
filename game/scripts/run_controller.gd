@@ -70,12 +70,11 @@ func _input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	ticks += 1
 	_dispatch()
-	nao.velocity = controls.movement() * Preset.MOVE_SPEED
-	nao.move_and_slide()
+	nao.walk(controls.movement() * Preset.MOVE_SPEED)
 	controls.update_aim(nao.position)
 	nao.point_toward(controls.aim)
 	for runner in runners:
-		runner.advance($World, nao.position, $World.hp[Preset.CORE] > 0, delta)
+		runner.advance($World, nao.position, $World.hp[Preset.CORE] > 0, delta, nao.ground.size)
 	_resolve_hits()
 	_update_hud()
 	var rate := Engine.physics_ticks_per_second
@@ -112,8 +111,9 @@ func _dispatch() -> void:
 			spawned[i] += 1
 			var entry := Vector2(Preset.LANES[wave.lane])
 			var inward := (Vector2(Preset.CENTER) - entry).normalized()
-			var start := entry + inward * Runner.HALF
-			var runner := Runner.new()
+			var variant: Dictionary = Preset.ENEMIES[wave.enemy]
+			var start := entry + inward * Vector2(variant.size) / 2
+			var runner := Runner.new(variant)
 			runner.serial = runners.size()
 			runner.position = start + inward.orthogonal() * rng.randi_range(-12, 12)
 			runner.waypoint = start + inward * 80
@@ -124,15 +124,15 @@ func _dispatch() -> void:
 
 func _resolve_hits() -> void:
 	for runner in runners:
-		if runner.touching(nao.position) and ticks >= immune_until and ticks >= runner.contact_ready:
+		if runner.touching(nao.ground.hitbox()) and ticks >= immune_until and ticks >= runner.contact_ready:
 			immune_until = ticks + Preset.IMMUNITY
-			runner.contact_ready = ticks + Preset.RUNNER.contact_interval
-			player_hp = maxi(0, player_hp - Preset.RUNNER.contact)
+			runner.contact_ready = ticks + runner.definition.contact_interval
+			player_hp = maxi(0, player_hp - runner.definition.contact)
 			events.append([ticks, "contact", runner.serial, player_hp])
 		var rect := runner.obstacle
 		if rect.has_area() and $World.hp[rect] > 0 and ticks >= runner.melee_ready:
-			runner.melee_ready = ticks + Preset.RUNNER.melee_interval
-			var remaining := maxi(0, $World.hp[rect] - Preset.RUNNER.melee)
+			runner.melee_ready = ticks + runner.definition.melee_interval
+			var remaining := maxi(0, $World.hp[rect] - runner.definition.melee)
 			$World.show_health(rect, remaining)
 			events.append([ticks, "melee", runner.serial, rect, remaining])
 	if player_hp == 0 and not defeated:

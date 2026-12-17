@@ -23,7 +23,13 @@ In solo P01, the test menu pauses the timer. At zero Core HP, runners hunt Nao. 
 
 ## Sprite preview
 
-Open [sprite_preview.tscn](game/tests/sprite_preview.tscn) in Godot and press **F6**. Each row shows a centered frame, the required pixel size and the file status. Replace individual transparent PNGs under [game/art/](game/art/) with same-size artwork and rerun the preview. Blank frames use colored shapes. The arena uses its own placeholder drawings.
+Open [sprite_preview.tscn](game/tests/sprite_preview.tscn) in Godot and press **F6**. The atlas shows 16 frames at native size. The mint outline marks the ground footprint. The gold marker marks the anchor where the frame meets the ground.
+
+- **G** toggles the 16-pixel grid, footprints and anchors.
+- **M** mirrors Nao around her anchor.
+- **B** tests the vertical barricade slot with the horizontal painting. Expect a size warning and a vertical fallback. Press **B** again to restore the preview.
+
+Replace individual RGBA PNGs under [game/art/](game/art/) and rerun the preview. The [sprite catalog](game/scripts/sprite_catalog.gd) defines each frame’s dimensions and anchor offset independently of collision geometry. P01 uses its own placeholder drawings.
 
 The [game/](game/) directory contains the complete Godot project. The external design notes are optional.
 

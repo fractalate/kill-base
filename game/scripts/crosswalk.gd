@@ -1,5 +1,6 @@
 extends Node2D
 
+const Ground := preload("res://scripts/ground.gd")
 const Map := preload("res://content/crosswalk/p01.gd")
 const INK := Color("10192b")
 const MINT := Color("66e2cf")
@@ -9,61 +10,74 @@ const PAINT := Color("8394a2")
 
 var structures := {}
 var hp := {}
-var _streets := AStarGrid2D.new()
-var _corners: Array[Rect2] = []
-var _obstacles: Array[AABB] = []
+var placements: Dictionary[String, Ground] = {}
+var foundations: Array[Rect2i] = []
+var _street_grids := {}
 
 
 func _ready() -> void:
-	_streets.region = Rect2i(Vector2i.ZERO, Map.GRID)
-	_streets.cell_size = Vector2.ONE * Map.TILE
-	_streets.offset = _streets.cell_size / 2
-	_streets.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	_streets.update()
 	for point in Map.roof_positions():
-		var roof := Rect2i(point, Map.ROOF_SIZE)
-		_add_solid(roof)
-		var clearance := roof.grow(8)
-		_corners.append(Rect2(clearance))
-		_obstacles.append(AABB(Vector3(clearance.position.x, clearance.position.y, -1),
-				Vector3(clearance.size.x, clearance.size.y, 2)))
-	for cell_x in Map.GRID.x:
-		for cell_y in Map.GRID.y:
-			var cell := Vector2i(cell_x, cell_y)
-			for corner in _corners:
-				if corner.has_point(_streets.get_point_position(cell)):
-					_streets.set_point_solid(cell)
-					break
-	for rect: Rect2i in [Map.CORE] + Map.WALLS + Map.TURRETS:
-		var body := _add_solid(rect)
+		add_foundation("street_%d_%d" % [point.x, point.y], Rect2i(point, Map.ROOF_SIZE))
+	for entry in Map.BASE:
+		var rect: Rect2i = entry.rect
+		var body := _add_solid(rect, entry.id, entry.sprite)
 		body.set_meta("footprint", rect)
 		structures[rect] = body
 		hp[rect] = Map.durability(rect)
 	for x in [-1, Map.BOUNDS.end.x]:
-		_add_solid(Rect2i(x, 0, 1, Map.BOUNDS.size.y))
+		_add_solid(Rect2i(x, 0, 1, Map.BOUNDS.size.y), "limit_x_%d" % x, "")
 	for y in [-1, Map.BOUNDS.end.y]:
-		_add_solid(Rect2i(0, y, Map.BOUNDS.size.x, 1))
+		_add_solid(Rect2i(0, y, Map.BOUNDS.size.x, 1), "limit_y_%d" % y, "")
 
 
-func _add_solid(rect: Rect2i) -> StaticBody2D:
+func _add_solid(rect: Rect2i, id: String, sprite_key: String) -> StaticBody2D:
+	assert(not placements.has(id))
 	var body := StaticBody2D.new()
-	var collider := CollisionShape2D.new()
-	var box := RectangleShape2D.new()
-	box.size = rect.size
-	collider.shape = box
 	body.position = Rect2(rect).get_center()
-	body.add_child(collider)
+	var ground := Ground.new(body, id, sprite_key, rect.size)
+	if not sprite_key.is_empty():
+		placements[id] = ground
 	add_child(body)
 	return body
 
 
-func street_step(origin: Vector2, target: Vector2) -> Vector2:
-	# Directly pursue in open streets. Route around roofs with full body clearance.
-	for volume in _obstacles:
+func add_foundation(id: String, rect: Rect2i, sprite_key := "buildings/street_building") -> void:
+	# Keep the full foundation even when only part lies in the viewport.
+	_add_solid(rect, id, sprite_key)
+	foundations.append(rect)
+	_street_grids.clear()
+
+
+func _build_streets(size: Vector2) -> Dictionary:
+	var streets := AStarGrid2D.new()
+	streets.region = Rect2i(Vector2i.ZERO, Map.GRID)
+	streets.cell_size = Vector2.ONE * Map.TILE
+	streets.offset = streets.cell_size / 2
+	streets.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	streets.update()
+	var obstacles: Array[AABB] = []
+	for foundation in foundations:
+		var clearance := Rect2(Vector2(foundation.position) - size / 2, Vector2(foundation.size) + size)
+		obstacles.append(AABB(Vector3(clearance.position.x, clearance.position.y, -1),
+				Vector3(clearance.size.x, clearance.size.y, 2)))
+		for x in Map.GRID.x:
+			for y in Map.GRID.y:
+				var cell := Vector2i(x, y)
+				if clearance.has_point(streets.get_point_position(cell)):
+					streets.set_point_solid(cell)
+	return {"grid": streets, "obstacles": obstacles}
+
+
+func street_step(origin: Vector2, target: Vector2, size: Vector2) -> Vector2:
+	# Share the broad route search between actors with identical ground dimensions.
+	if not _street_grids.has(size):
+		_street_grids[size] = _build_streets(size)
+	var streets: AStarGrid2D = _street_grids[size].grid
+	for volume: AABB in _street_grids[size].obstacles:
 		if volume.intersects_segment(Vector3(origin.x, origin.y, 0), Vector3(target.x, target.y, 0)) != null:
 			var start := Vector2i(origin / Map.TILE)
 			var end := Vector2i(target / Map.TILE)
-			var path := _streets.get_point_path(start, end, true)
+			var path := streets.get_point_path(start, end, true)
 			if path.size() > 1:
 				return path[1]
 			break
@@ -105,8 +119,11 @@ func _draw() -> void:
 		else:
 			_turret(rect)
 		_status(rect)
-	for point in Map.roof_positions():
-		_roof(point, MINT if point.x < Map.CENTER.x else Color("f27d88"))
+	for foundation in foundations:
+		if foundation.size == Map.ROOF_SIZE:
+			_roof(foundation.position, MINT if foundation.position.x < Map.CENTER.x else Color("f27d88"))
+		else:
+			draw_rect(foundation, INK)
 
 
 func _corner(origin: Vector2i) -> void:

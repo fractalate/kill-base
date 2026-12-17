@@ -1,20 +1,34 @@
 extends CharacterBody2D
 
+const Ground := preload("res://scripts/ground.gd")
 const Map := preload("res://content/crosswalk/p01.gd")
 const INK := Color("10192b")
 const GOLD := Color("ffbd51")
 
+var ground: Ground
 var aim := Vector2.RIGHT
 var facing := 1
 
 
 func _ready() -> void:
-	position = Map.NAO.get_center()
-	var collider := CollisionShape2D.new()
-	var box := RectangleShape2D.new()
-	box.size = Map.NAO.size
-	collider.shape = box
-	add_child(collider)
+	ground = Ground.new(self, "defender_1", "defenders/nao", Map.NAO.size)
+	place(Rect2(Map.NAO).get_center())
+
+
+func place(center: Vector2) -> void:
+	position = ground.bounded_center(center, Map.BOUNDS)
+
+
+func walk(motion_velocity: Vector2) -> void:
+	velocity = motion_velocity
+	move_and_slide()
+	place(position)
+
+
+func displace(offset: Vector2) -> void:
+	var destination := ground.bounded_center(position + offset, Map.BOUNDS)
+	move_and_collide(destination - position)
+	place(position)
 
 
 func point_toward(direction: Vector2) -> void:

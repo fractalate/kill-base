@@ -1,0 +1,102 @@
+extends SceneTree
+
+const Map := preload("res://content/crosswalk/p01.gd")
+const Run := preload("res://scenes/run.tscn")
+const Runner := preload("res://scripts/runner.gd")
+
+
+func _initialize() -> void:
+	create_timer(5.0).timeout.connect(func(): quit(1))
+	_test.call_deferred()
+
+
+func _test() -> void:
+	var run := Run.instantiate()
+	root.add_child(run)
+	await physics_frame
+	var world := run.get_node("World")
+	var nao := run.get_node("World/Nao")
+	assert(nao.ground.footprint() == Rect2(Map.NAO))
+	for item in Map.BASE:
+		var ground = world.placements[item.id]
+		assert(ground.id == item.id and ground.sprite_key == item.sprite)
+		assert(ground.footprint() == Rect2(item.rect))
+		assert(ground.anchor() == Vector2(item.rect.get_center().x, item.rect.end.y))
+	assert(world.foundations.size() == 8)
+	assert(world.placements.size() == Map.BASE.size() + 8)
+
+	# Only the visual's registration changes. Keep the same physics body and inputs.
+	var visual := Sprite2D.new()
+	visual.centered = false
+	nao.add_child(visual)
+	var stops := []
+	for height in [40, 64]:
+		nao.ground.sprite_key = "fixture/nao_%d" % height
+		visual.texture = ImageTexture.create_from_image(Image.create(24, height, false, Image.FORMAT_RGBA8))
+		visual.position = nao.ground.anchor() - nao.position - Vector2(12, height)
+		var frame_stops := []
+		for x in [-1, 0, 1]:
+			for y in [-1, 0, 1]:
+				if x == 0 and y == 0:
+					continue
+				var direction := Vector2(x, y)
+				var expected := Vector2(640 + x * 628, 372 + y * 348)
+				nao.place(Vector2(Map.CENTER) + direction * 2000)
+				assert(nao.ground.anchor() == expected)
+				assert(Rect2(Map.BOUNDS).encloses(nao.ground.footprint()))
+				if y == -1:
+					assert(visual.global_position.y == 24 - height)
+				nao.place(nao.position - direction * 22)
+				await physics_frame
+				nao.displace(direction * 1000)
+				assert(Rect2(Map.BOUNDS).encloses(nao.ground.footprint()))
+				assert(nao.ground.anchor().distance_to(expected) < 0.5)
+				frame_stops.append(nao.ground.anchor())
+				nao.walk(direction.normalized() * Map.MOVE_SPEED)
+				assert(Rect2(Map.BOUNDS).encloses(nao.ground.footprint()))
+		if height == 40:
+			stops = frame_stops
+		else:
+			assert(stops == frame_stops)
+
+	# The foundation extends into the left margin. Its upper floors have no collider.
+	var partial := Rect2i(-20, 140, 53, 66)
+	world.add_foundation("edge_shop", partial)
+	assert(world.placements.edge_shop.hitbox() == Rect2(partial))
+	nao.place(Vector2(80, 170))
+	await physics_frame
+	nao.displace(Vector2(-100, 0))
+	assert(absf(nao.position.x - 45) < 0.25)
+	nao.place(Vector2(80, 120))
+	nao.displace(Vector2(-100, 0))
+	assert(absf(nao.position.x - 12) < 0.25)
+
+	_test_variant(world)
+	print("P01 ground anchors, frame swaps, edges, forced movement, partial foundation and variant passed")
+	quit()
+
+
+func _test_variant(world: Node) -> void:
+	var variant := Map.RUNNER.duplicate()
+	variant.merge({
+		"id": "small_boss", "sprite": "enemies/boss", "size": Vector2(19, 11),
+		"hitbox": Rect2(-8, -4, 16, 8), "rank": "boss",
+	}, true)
+	var wave := Map.WAVES[0].duplicate()
+	wave.enemy = variant.id
+	assert(Map.schedule_error([wave], {variant.id: variant}).is_empty())
+	var enemy := Runner.new(variant)
+	enemy.serial = 17
+	enemy.position = Vector2(150, 360)
+	world.add_child(enemy)
+	assert(enemy.ground.id == "enemy_17")
+	assert(enemy.ground.sprite_key == "enemies/boss")
+	assert(enemy.ground.anchor() == Vector2(150, 365.5))
+	assert(enemy.ground.footprint() == Rect2(140.5, 354.5, 19, 11))
+	assert(enemy.ground.hitbox() == Rect2(142, 356, 16, 8))
+	assert(not enemy.touching(Rect2(159, 360, 12, 12)))
+	assert(enemy.touching(Rect2(158, 360, 12, 12)))
+	assert(not enemy.touching(Rect2(150, 365, 12, 12)))
+	assert(enemy.touching(Rect2(150, 364, 12, 12)))
+	variant.size = Vector2.ZERO
+	assert(not Map.schedule_error([wave], {variant.id: variant}).is_empty())

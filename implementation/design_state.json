@@ -1,13 +1,13 @@
 {
   "observed": {
-    "README.md": "a80a9c253696c488ff807213e674493a2e4a460578795d2547c25f4579b8df17",
+    "README.md": "c2855c61a42c5ff6f4cb88cc08201635a507523653b21a7cc9b123be07144a11",
     "handoff.md": "1cd21f83591af0e88a179e14c66dd06a5894e03063e77778bbec73b6d4e5c1a6",
-    "rules.md": "6b42980db2371b97a9dfaf184fac3e7f194cacca21466d98f66efbfcc471e442",
+    "rules.md": "4f7e43200b8cc01401934fbc7bbdd4fa3a27ace3b736f6ae822dadff5a63317b",
     "scenarios.md": "f36cc6038b678c601ffb3f066fcca2addacc302f2b651a608a0bee73f3646197",
     "settings/urban_japan.md": "a56f8e5a9b1a19dd2105e9fa2569eea6bb7464a3edda2a5585d57f905478b19f",
-    "specification/README.md": "b72f9cdc631d3623eedc8d887eb3310829ff8607b56d420d3433b8f6e89ef8dc",
-    "specification/assets.md": "380cd4d2a41682196e9975c9175d5f80ec877bbf762f8e3874fe85f937367563",
-    "specification/playtesting.md": "797da935cd284e5114068519dd09fa1bcb55100188d8f19d6d7d9aa6ed16a8c0",
+    "specification/README.md": "b5b652560856548418b589965282b149b0511d9c46ef32ad2a6a147a8ab011d4",
+    "specification/assets.md": "8199a3a834e93bae137f9af6512e262f2fb900617b6903f4ce0d1ac01fb16bf3",
+    "specification/playtesting.md": "b68908b28a8ce54e8d4358ab5a49b8ed88af2d9a9b56c043e5b59edcd2463383",
     "terms.md": "464210de265ff98f05b87a0e443607c94450317da6bba1786dd4198ab7c61f1d"
   },
   "reviewed": null

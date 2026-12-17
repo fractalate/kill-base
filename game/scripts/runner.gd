@@ -1,10 +1,13 @@
 extends CharacterBody2D
 
 const Map := preload("res://content/crosswalk/p01.gd")
-const HALF := 8
+const Ground := preload("res://scripts/ground.gd")
+const CONTACT_MARGIN := 0.2
 
 var serial: int
-var hp: int = Map.RUNNER.hp
+var definition: Dictionary
+var ground: Ground
+var hp: int
 var contact_ready := 0
 var melee_ready := 0
 var obstacle := Rect2i()
@@ -12,20 +15,23 @@ var facing := 1
 var waypoint := Vector2.INF
 
 
+func _init(variant := Map.RUNNER) -> void:
+	definition = variant
+	hp = definition.hp
+
+
 func _ready() -> void:
 	motion_mode = MOTION_MODE_FLOATING
 	collision_layer = 2
 	collision_mask = 3
-	var collider := CollisionShape2D.new()
-	var box := RectangleShape2D.new()
-	box.size = Vector2.ONE * HALF * 2
-	collider.shape = box
-	add_child(collider)
+	ground = Ground.new(self, "enemy_%d" % serial, definition.sprite, definition.size,
+			definition.get("hitbox", Rect2()))
 
 
-func advance(world: Node2D, defender: Vector2, core_alive: bool, delta: float) -> void:
+func advance(world: Node2D, defender: Vector2, core_alive: bool, delta: float,
+		defender_size := Vector2(Map.NAO.size)) -> void:
 	obstacle = Rect2i()
-	var hunt := not core_alive or position.distance_to(defender) <= Map.RUNNER.notice
+	var hunt: bool = not core_alive or position.distance_to(defender) <= definition.notice
 	var target := defender if hunt else Vector2(Map.CENTER)
 	# Follow the street to the crossing until a nearby Defender draws pursuit.
 	if not hunt and waypoint.is_finite():
@@ -33,10 +39,10 @@ func advance(world: Node2D, defender: Vector2, core_alive: bool, delta: float) -
 			waypoint = Vector2.INF
 		else:
 			target = waypoint
-	var direction := position.direction_to(world.street_step(position, target))
+	var direction := position.direction_to(world.street_step(position, target, ground.size))
 	if absf(direction.x) > 0.01:
 		facing = 1 if direction.x > 0 else -1
-	var motion := direction * float(Map.RUNNER.speed) * delta
+	var motion := direction * float(definition.speed) * delta
 	var hit := move_and_collide(motion)
 	if hit:
 		var body := hit.get_collider()
@@ -49,16 +55,17 @@ func advance(world: Node2D, defender: Vector2, core_alive: bool, delta: float) -
 				slide = direction.orthogonal() * motion.length() * (1 if serial % 2 else -1)
 			move_and_collide(slide)
 	var away := position - defender
-	var depth := 20.0 - maxf(absf(away.x), absf(away.y))
-	if depth > 0:
-		var axis := Vector2.RIGHT if absf(away.x) > absf(away.y) else Vector2.DOWN
-		move_and_collide(axis * signf(away.dot(axis)) * depth)
+	var overlap := (ground.size + defender_size) / 2 - away.abs()
+	if overlap.x > 0 and overlap.y > 0:
+		var axis := Vector2.RIGHT if overlap.x < overlap.y else Vector2.DOWN
+		if away.dot(axis) < 0:
+			axis = -axis
+		move_and_collide(axis * overlap)
 	queue_redraw()
 
 
-func touching(defender: Vector2) -> bool:
-	var distance := (position - defender).abs()
-	return maxf(distance.x, distance.y) <= 20.2
+func touching(defender_hitbox: Rect2) -> bool:
+	return ground.hitbox().grow(CONTACT_MARGIN).intersects(defender_hitbox, true)
 
 
 func _draw() -> void:

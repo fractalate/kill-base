@@ -71,15 +71,16 @@ func _test() -> void:
 	for corner in Map.roof_positions():
 		first.position = Vector2(corner) + Vector2(200 if corner.x in [296, 1000] else -32, 64)
 		var goal := Vector2(corner) + Vector2(84, -32)
+		var goal_hitbox := Rect2(goal - Vector2(Map.NAO.size) / 2, Map.NAO.size)
 		await physics_frame
 		for i in 240:
 			first.advance(world, goal, false, 1.0 / 60)
-			var footprint := Rect2(first.position - Vector2(8, 8), Vector2(16, 16))
+			var footprint: Rect2 = first.ground.footprint()
 			assert(not Rect2(corner, Map.ROOF_SIZE).intersects(footprint))
-			if first.touching(goal):
+			if first.touching(goal_hitbox):
 				break
 			await physics_frame
-		assert(first.touching(goal), str([corner, first.position, goal]))
+		assert(first.touching(goal_hitbox), str([corner, first.position, goal]))
 	run.free()
 	await _replay()
 	print("Runner schedule, contact, blockage, breach, routes, replay and restart passed")

@@ -1,6 +1,6 @@
 extends RefCounted
 
-const BUILD := "P01.5"
+const BUILD := "P01.6"
 const SEED := 1042
 const TILE := 16
 const GRID := Vector2i(80, 45)
@@ -17,6 +17,15 @@ const WALLS := [
 ]
 const TURRETS := [Rect2i(532, 284, 24, 24), Rect2i(724, 412, 24, 24)]
 const NAO := Rect2i(564, 396, 24, 24)
+const BASE := [
+	{"id": "core", "rect": CORE, "sprite": "buildings/core"},
+	{"id": "north_wall", "rect": WALLS[0], "sprite": "buildings/barricade"},
+	{"id": "south_wall", "rect": WALLS[1], "sprite": "buildings/barricade"},
+	{"id": "west_wall", "rect": WALLS[2], "sprite": "buildings/barricade_vertical"},
+	{"id": "east_wall", "rect": WALLS[3], "sprite": "buildings/barricade_vertical"},
+	{"id": "west_turret", "rect": TURRETS[0], "sprite": "buildings/turret"},
+	{"id": "east_turret", "rect": TURRETS[1], "sprite": "buildings/turret"},
+]
 const MOVE_SPEED := 192.0
 const ROOF_SIZE := Vector2i(168, 144)
 
@@ -33,10 +42,13 @@ static func roof_positions() -> Array[Vector2i]:
 const NAO_HP := 100
 const IMMUNITY := 30
 const RUNNER := {
-	"id": "runner", "speed": 82.0, "hp": 30, "notice": 96.0,
+	"id": "runner", "sprite": "enemies/runner", "size": Vector2(16, 16),
+	"speed": 82.0, "hp": 30, "notice": 96.0,
 	"contact": 10, "contact_interval": 72,
 	"melee": 12, "melee_interval": 60,
 }
+# Each variant supplies its own geometry, sprite and tuning regardless of rank.
+const ENEMIES := {"runner": RUNNER}
 const WAVES := [
 	{"tick": 60, "lane": "west", "enemy": "runner", "count": 20, "spacing": 144},
 	{"tick": 90, "lane": "east", "enemy": "runner", "count": 20, "spacing": 144},
@@ -49,18 +61,22 @@ static func durability(rect: Rect2i) -> int:
 	return 72 if rect in WALLS else 96
 
 
-static func schedule_error(entries: Array) -> String:
-	if RUNNER.id.is_empty() or RUNNER.speed <= 0 or RUNNER.hp <= 0:
-		return "P01 runner: invalid identity, speed or HP"
-	if RUNNER.contact_interval <= 0 or RUNNER.melee_interval <= 0:
-		return "P01 runner: invalid attack interval"
+static func schedule_error(entries: Array, enemies := ENEMIES) -> String:
+	for key in enemies:
+		var enemy: Dictionary = enemies[key]
+		if key != enemy.id or enemy.id.is_empty() or enemy.speed <= 0 or enemy.hp <= 0:
+			return "P01 %s: invalid identity, speed or HP" % key
+		if enemy.size.x <= 0 or enemy.size.y <= 0 or enemy.sprite.is_empty():
+			return "P01 %s: invalid footprint or sprite key" % key
+		if enemy.contact_interval <= 0 or enemy.melee_interval <= 0:
+			return "P01 %s: invalid attack interval" % key
 	var previous := 0
 	for i in entries.size():
 		var prefix := "P01 wave %d: " % i
 		if not (entries[i] is Dictionary):
 			return prefix + "invalid entry"
 		var entry: Dictionary = entries[i]
-		if not (entry.get("enemy") is String) or entry.enemy != RUNNER.id:
+		if not (entry.get("enemy") is String) or not enemies.has(entry.enemy):
 			return prefix + "unknown enemy"
 		if not LANES.has(entry.get("lane")):
 			return prefix + "unknown lane"
