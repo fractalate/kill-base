@@ -36,3 +36,9 @@ Provide a commit-ready, editable Kill Base skeleton that opens and runs in Godot
 1. From a clean copy of the proposed source, record the exact editor build with `godot --version`. Run `godot --headless --path game --import` and `godot --headless --path game --quit-after 2`. Expect successful exits and no resource or startup errors.
 2. Follow the README in Godot 4.8 stable. Import `game/project.godot`, press F5 and check the label. Stop, reopen and repeat.
 3. Check `git status --short` against the proposed file set after import. Expect no cache files or unexpected changes. Record results by OS and mark unrun checks unverified.
+
+## Verification
+
+Linux x86_64, Godot 4.8.stable.official.6b1d9928d, Compatibility renderer. Clean source without design/ passed headless import and two-frame launch after installing the container's missing font library. F5 displayed the centered title in a virtual display on both initial open and reopen. The virtual machine lacked audio hardware, so Godot used dummy audio. The project includes the editor-generated configuration header. Final clean headless checks left the source unchanged and generated cache ignored. Windows and macOS remain unverified.
+
+**Awaiting user validation** — Confirm that F5 displays “Kill Base” on your machine, including after reopening the project.

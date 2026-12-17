@@ -1,2 +1,7 @@
 # The game design and specification are symlinked into here in this directory.
 /design
+
+# Godot cache and local builds
+/game/.godot/
+/game/build/
+/build/
