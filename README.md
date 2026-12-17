@@ -24,6 +24,10 @@ Kill Base is a 2D base defense game built with Godot 4.8 stable and the Compatib
 | Run the alley and detour | R | D-pad left |
 | Swap runner art and replay routes | T | D-pad right |
 | Restore the west barricade and replay a breach | B | D-pad down |
+| Enter the lane test or cycle lanes | E | A / Cross |
+| Advance one pixel in the lane test | Space | B / Circle |
+| Reset the current approach | C | Right stick click |
+| Toggle runner padding in the lane test | F | LB / L1 |
 
 Release the right stick to keep aiming in the same direction. If your controller disconnects, reconnect and press A / Cross or use WASD to continue with the same Defender.
 
@@ -37,6 +41,12 @@ Walk down from spawn to pass behind the roof. Mint outlines mark solid ground fo
 - **Contact** — Stand still. The hidden runner turns coral and gets an exclamation mark before its single hit. The warning starts within 48 pixels between hitboxes on a clear approach. Adjust `WARNING_GAP` in [p01.gd](game/content/crosswalk/p01.gd). P01 uses the same cues.
 - **Routes** — The gold path takes a 12-pixel runner through the 16-pixel gap. The pink path takes a 24-pixel runner around the shops. With outlines enabled, compare white footprints after swapping the art. Godot Output reports both paths and the deliberate rejection of the large runner at `blocked_alley`.
 - **Breach** — Wait for the runner to break the west wall and cross its rubble. Repeat to restore the wall and check that the approach stops there again.
+
+### Offscreen entry
+
+Press **E** in P03 to cycle west, east, north, south and a blocked west approach. Each clear approach starts fully offscreen. Tap **Space** to step through 32 pixels. The white footprint can appear before the art. Toggle outlines with **G** for a clear view. From the south, the head appears before the feet. Switching padding should leave every visible pixel in place. The fifth approach reports a blocked entry because a shop projects across the lane. Choose another P03 test to leave entry mode.
+
+P01 runs the same approach automatically from the west and east. The run event log records separate `spawn` and `first_visible` ticks. P03 also prints them in Godot Output.
 
 ## Sprite preview
 

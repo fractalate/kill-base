@@ -39,6 +39,13 @@ func _ready() -> void:
 		return
 	spawned.resize(Preset.WAVES.size())
 	var error := Preset.schedule_error(Preset.WAVES)
+	if error.is_empty():
+		for wave in Preset.WAVES:
+			var variant: Dictionary = Preset.ENEMIES[wave.enemy]
+			var start: Vector2 = Preset.ENTRY[wave.lane].start
+			error = $World.entry_error(wave.lane, variant, start, [variant.sprite])
+			if not error.is_empty():
+				break
 	schedule_valid = error.is_empty()
 	if not schedule_valid:
 		push_error(error)
@@ -94,6 +101,10 @@ func _physics_process(delta: float) -> void:
 		street.advance(nao)
 	for runner in runners:
 		runner.advance($World, nao.position, $World.hp[Preset.CORE] > 0, delta, nao.ground.size)
+		if runner.first_visible($World.catalog):
+			if runner.manual_entry:
+				print("P03 ", runner.entry_lane, " first visible tick ", ticks, " at ", street.steps, " px")
+			events.append([ticks, "first_visible", runner.serial, runner.entry_lane, runner.position])
 	_resolve_hits()
 	if street:
 		street.after_hits()
@@ -107,7 +118,10 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_hud() -> void:
-	if street:
+	var entry := street != null and street.entry_index >= 0
+	if entry:
+		$HUD/MapBackground/MapName.text = street.entry_status()
+	elif street:
 		$HUD/MapBackground/MapName.text = "%s  /  %s  /  %d HP" % [
 			street.scenario, ["Nao", "Tall", "Pad"][street.frame_index], player_hp]
 	else:
@@ -115,10 +129,14 @@ func _update_hud() -> void:
 	nao.modulate = Color("ff9494") if ticks < immune_until else Color.WHITE
 	if controls.disconnected:
 		$HUD/PromptBackground/Prompt.text = "Reconnect pad + press A to rejoin   /   WASD to play"
+	elif entry:
+		$HUD/PromptBackground/Prompt.text = (
+			"A Next lane    B Step 1 px    R3 Reset    LB Padding\nX Outlines    D-pad Other tests    Start Menu" if controls.using_pad
+			else "E Next lane    Space Step 1 px    C Reset    F Padding\nG Outlines    H Contact    R Routes    B Breach    Esc Menu")
 	elif street:
 		$HUD/PromptBackground/Prompt.text = (
-			"X Outlines    Y Push    LB Frame    RB Window    Start Menu\nD-pad    Up Contact    Left Routes    Right Swap    Down Breach" if controls.using_pad
-			else "G Outlines    P Push    F Frame    V Window    Esc Menu\nH Contact    R Routes    T Swap    B Breach")
+			"X Outlines    Y Push    LB Frame    RB Window    A Entry    Start Menu\nD-pad    Up Contact    Left Routes    Right Swap    Down Breach" if controls.using_pad
+			else "G Outlines    P Push    F Frame    V Window    E Entry    Esc Menu\nH Contact    R Routes    T Swap    B Breach")
 	elif controls.using_pad:
 		$HUD/PromptBackground/Prompt.text = "Left stick   Move     Right stick   Aim     Start   Menu"
 	else:
@@ -126,7 +144,11 @@ func _update_hud() -> void:
 	for panel in $HUD.get_children():
 		var home: Rect2 = panel.get_meta("home")
 		var shift := 0
-		if home.grow(32).has_point(nao.position):
+		if entry and panel == $HUD/ClockBackground:
+			shift = 80
+		elif entry and panel == $HUD/PromptBackground:
+			shift = -76
+		elif home.grow(32).has_point(nao.position):
 			shift = -600 if home.position.y > 360 else 600
 		panel.position.y = home.position.y + shift
 
@@ -138,32 +160,37 @@ func _dispatch() -> void:
 		var wave: Dictionary = Preset.WAVES[i]
 		while spawned[i] < wave.count and ticks >= wave.tick + spawned[i] * wave.spacing:
 			spawned[i] += 1
-			var entry := Vector2(Preset.LANES[wave.lane])
-			var inward := (Vector2(Preset.CENTER) - entry).normalized()
+			var lane: String = wave.lane
 			var variant: Dictionary = Preset.ENEMIES[wave.enemy]
-			var start := entry + inward * Vector2(variant.size) / 2
-			var spawn := start + inward.orthogonal() * rng.randi_range(-12, 12)
-			var waypoint := start + inward * 80
-			var error: String = $World.spawn_error(wave.lane, variant, spawn, waypoint)
-			# A blocked random offset need not invalidate the authored center lane.
+			var approach: Dictionary = Preset.ENTRY[lane]
+			var offset: Vector2 = approach.direction.orthogonal() * rng.randi_range(-12, 12)
+			var spawn: Vector2 = approach.start + offset
+			if not $World.entry_error(lane, variant, spawn, [variant.sprite]).is_empty():
+				spawn = approach.start
+			var error := spawn_entry(lane, variant, spawn, false)
 			if not error.is_empty():
-				spawn = start
-				error = $World.spawn_error(wave.lane, variant, spawn, waypoint)
-			if not error.is_empty():
-				events.append([ticks, "rejected", error])
 				push_warning(error)
-				continue
-			var runner := Runner.new(variant)
-			runner.serial = runners.size()
-			runner.position = spawn
-			runner.waypoint = waypoint
-			$World.add_child(runner)
-			runners.append(runner)
-			events.append([ticks, "spawn", runner.serial, wave.lane, runner.position])
+
+
+func spawn_entry(lane: String, variant: Dictionary, spawn: Vector2, stepped: bool) -> String:
+	var error: String = $World.entry_error(lane, variant, spawn, [variant.sprite])
+	if not error.is_empty():
+		events.append([ticks, "rejected", error])
+		return error
+	var runner := Runner.new(variant)
+	runner.serial = runners.size()
+	runner.position = spawn
+	$World.add_child(runner)
+	runner.begin_entry($World, lane, stepped)
+	runners.append(runner)
+	events.append([ticks, "spawn", runner.serial, lane, spawn])
+	return ""
 
 
 func _resolve_hits() -> void:
 	for runner in runners:
+		if runner.manual_entry:
+			continue
 		if not runner.destination.is_finite() and runner.touching(nao.ground.hitbox()) and ticks >= immune_until and ticks >= runner.contact_ready:
 			immune_until = ticks + Preset.IMMUNITY
 			runner.contact_ready = ticks + runner.definition.contact_interval

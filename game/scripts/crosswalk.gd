@@ -10,6 +10,7 @@ const PAINT := Color("8394a2")
 
 
 var catalog := preload("res://scripts/sprite_catalog.gd").new()
+var boundaries := {}
 var structures := {}
 var hp := {}
 var placements: Dictionary[String, Ground] = {}
@@ -27,9 +28,9 @@ func _ready() -> void:
 		structures[rect] = body
 		hp[rect] = Map.durability(rect)
 	for x in [-1, Map.BOUNDS.end.x]:
-		_add_solid(Rect2i(x, 0, 1, Map.BOUNDS.size.y), "limit_x_%d" % x, "")
+		boundaries["west" if x < 0 else "east"] = _add_solid(Rect2i(x, 0, 1, Map.BOUNDS.size.y), "limit_x_%d" % x, "")
 	for y in [-1, Map.BOUNDS.end.y]:
-		_add_solid(Rect2i(0, y, Map.BOUNDS.size.x, 1), "limit_y_%d" % y, "")
+		boundaries["north" if y < 0 else "south"] = _add_solid(Rect2i(0, y, Map.BOUNDS.size.x, 1), "limit_y_%d" % y, "")
 
 
 func _add_solid(rect: Rect2i, id: String, sprite_key: String) -> StaticBody2D:
@@ -54,6 +55,30 @@ func routes(size: Vector2) -> Routes:
 	if not _routes.has(size):
 		_routes[size] = Routes.new(size, foundations)
 	return _routes[size]
+
+
+func entry_error(lane: String, variant: Dictionary, start: Vector2, frames: Array) -> String:
+	var prefix := "%s / %s" % [lane, variant.id]
+	if not Map.ENTRY.has(lane):
+		return prefix + " unknown approach"
+	var inward: Vector2 = Map.ENTRY[lane].direction
+	var size: Vector2 = variant.size
+	var feet := (start + Vector2(0, size.y / 2)).round()
+	for key in frames:
+		if not catalog.frames.has(key):
+			return prefix + " unknown entry frame " + key
+		for mirror in [false, true]:
+			if catalog.frame_rect(key, feet, mirror).intersects(Rect2(Map.BOUNDS)):
+				return prefix + " visible start for " + key
+	var end := start + inward * Map.ENTRY_DISTANCE
+	var sweep := Rect2(start - size / 2, size).merge(Rect2(end - size / 2, size))
+	for rect in foundations:
+		if sweep.intersects(Rect2(rect), true):
+			return prefix + " blocked entry"
+	for rect: Rect2i in structures:
+		if hp[rect] > 0 and sweep.intersects(Rect2(rect), true):
+			return prefix + " blocked entry"
+	return spawn_error(lane, variant, end, Map.ENTRY[lane].start + inward * 104)
 
 
 func spawn_error(lane: String, variant: Dictionary, start: Vector2, goal: Vector2) -> String:

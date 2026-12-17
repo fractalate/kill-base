@@ -7,14 +7,20 @@ const SPAWN := Vector2(196, 410)
 const EDGE_SHOP := Rect2i(-100, 110, 168, 144)
 const PUSH_DISTANCE := 128.0
 const FRAMES := ["defenders/nao", "test/tall", "test/padded"]
-const KEYS := [KEY_G, KEY_P, KEY_F, KEY_V, KEY_H, KEY_R, KEY_T, KEY_B]
+const LANES := ["west", "east", "north", "south", "blocked"]
+const PADDED_RUNNER := "test/padded_runner"
+const KEYS := [KEY_G, KEY_P, KEY_F, KEY_V, KEY_H, KEY_R, KEY_T, KEY_B, KEY_E, KEY_SPACE, KEY_C]
 const BUTTONS := [JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER,
-	JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN]
+	JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN,
+	JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_RIGHT_STICK]
 
 @onready var world := get_parent()
 @onready var run := world.get_parent()
 @onready var player := $"../Nao"
 var pending: Array[int] = []
+var entry_index := -1
+var steps := 0
+var padded_entry := false
 var frame_index := 0
 var swapped := false
 var scenario := "Street"
@@ -33,6 +39,14 @@ func _ready() -> void:
 	var padded := Image.create(36, 52, false, Image.FORMAT_RGBA8)
 	padded.blit_rect(normal, normal.get_used_rect(), normal.get_used_rect().position + Vector2i(9, 4))
 	catalog.register_image(FRAMES[2], Catalog.Frame.new("", padded.get_size(), Vector2(3, -8)), padded)
+	var enemy := catalog.images[Map.RUNNER.sprite]
+	var padded_enemy := Image.create(24, 28, false, Image.FORMAT_RGBA8)
+	padded_enemy.blit_rect(enemy, Rect2i(Vector2i.ZERO, enemy.get_size()), Vector2i(6, 4))
+	catalog.register_image(PADDED_RUNNER, Catalog.Frame.new("", padded_enemy.get_size(), Vector2(2, -4)), padded_enemy)
+	for lane in Map.ENTRY:
+		var error: String = world.entry_error(lane, Map.RUNNER, Map.ENTRY[lane].start, [Map.RUNNER.sprite, PADDED_RUNNER])
+		if not error.is_empty():
+			push_error(error)
 	var window := catalog.images["buildings/street_building"].duplicate() as Image
 	window.fill_rect(Rect2i(76, 12, 16, 38), Color.TRANSPARENT)
 	catalog.register_image("test/window", Catalog.Frame.new("", window.get_size()), window)
@@ -56,6 +70,11 @@ func advance(nao: CharacterBody2D) -> void:
 			0: visible = not visible
 			1: nao.displace(nao.aim * PUSH_DISTANCE)
 			2:
+				if entry_index >= 0:
+					padded_entry = not padded_entry
+					if scenario == "Entry":
+						run.runners[0].ground.sprite_key = PADDED_RUNNER if padded_entry else Map.RUNNER.sprite
+					continue
 				frame_index = (frame_index + 1) % FRAMES.size()
 				nao.ground.sprite_key = FRAMES[frame_index]
 			3:
@@ -67,6 +86,11 @@ func advance(nao: CharacterBody2D) -> void:
 				swapped = not swapped
 				_routes()
 			7: _breach()
+			8: _entry((entry_index + 1) % LANES.size())
+			9: _step()
+			10:
+				if entry_index >= 0:
+					_entry(entry_index)
 	pending.clear()
 	if visible:
 		queue_redraw()
@@ -81,6 +105,7 @@ func _clear_runners() -> void:
 
 func _reset(title: String, at: Vector2) -> void:
 	_clear_runners()
+	entry_index = -1
 	scenario = title
 	player.place(at)
 	run.player_hp = Map.NAO_HP
@@ -104,6 +129,43 @@ func _spawn(lane: String, variant: Dictionary, at: Vector2, goal: Vector2, hunt 
 		print("P03 ", lane, " / ", variant.id, " ", path)
 	world.add_child(runner)
 	run.runners.append(runner)
+
+
+func _entry(index: int) -> void:
+	_reset("Entry", SPAWN)
+	entry_index = index
+	steps = 0
+	var lane: String = LANES[index]
+	var blocked := lane == "blocked"
+	if blocked:
+		lane = "west"
+	var start: Vector2 = Map.ENTRY[lane].start
+	if blocked:
+		start.y = EDGE_SHOP.get_center().y
+	var variant := Map.RUNNER.duplicate()
+	if padded_entry:
+		variant.sprite = PADDED_RUNNER
+	var error: String = run.spawn_entry(lane, variant, start, true)
+	if not error.is_empty():
+		scenario = "Blocked"
+		print("P03 ", error)
+	else:
+		print("P03 ", lane, " spawn tick ", run.ticks)
+
+
+func entry_status() -> String:
+	if scenario == "Blocked":
+		return "West  /  blocked entry"
+	var lane: String = LANES[entry_index]
+	return "%s   %d/32 px   %s" % [lane.capitalize(), steps, "Padded" if padded_entry else "Normal"]
+
+
+func _step() -> void:
+	if scenario != "Entry" or steps >= Map.ENTRY_DISTANCE:
+		return
+	var runner: Runner = run.runners[0]
+	runner.advance_entry(1.0)
+	steps += 1
 
 
 func _encounter() -> void:

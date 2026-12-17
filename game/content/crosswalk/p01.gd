@@ -1,6 +1,6 @@
 extends RefCounted
 
-const BUILD := "P01.7"
+const BUILD := "P01.8"
 const SEED := 1042
 const TILE := 16
 const GRID := Vector2i(80, 45)
@@ -9,6 +9,14 @@ const CENTER := Vector2i(640, 360)
 const LANES := {
 	"north": Vector2i(CENTER.x, 0), "south": Vector2i(CENTER.x, BOUNDS.end.y - 1),
 	"west": Vector2i(0, CENTER.y), "east": Vector2i(BOUNDS.end.x - 1, CENTER.y),
+}
+# The footprint crosses only its designated boundary. P03 steps through 32 pixels.
+const ENTRY_DISTANCE := 32
+const ENTRY := {
+	"west": {"start": Vector2(-16, 360), "direction": Vector2.RIGHT},
+	"east": {"start": Vector2(1296, 360), "direction": Vector2.LEFT},
+	"north": {"start": Vector2(640, -16), "direction": Vector2.DOWN},
+	"south": {"start": Vector2(640, 736), "direction": Vector2.UP},
 }
 const CORE := Rect2i(CENTER - Vector2i(32, 20), Vector2i(64, 40))
 const WALLS := [
@@ -50,9 +58,10 @@ const RUNNER := {
 }
 # Each variant supplies its own geometry, sprite and tuning regardless of rank.
 const ENEMIES := {"runner": RUNNER}
+# Spawn six ticks before the intended visible arrivals at ticks 60 and 90.
 const WAVES := [
-	{"tick": 60, "lane": "west", "enemy": "runner", "count": 20, "spacing": 144},
-	{"tick": 90, "lane": "east", "enemy": "runner", "count": 20, "spacing": 144},
+	{"tick": 54, "lane": "west", "enemy": "runner", "count": 20, "spacing": 144},
+	{"tick": 84, "lane": "east", "enemy": "runner", "count": 20, "spacing": 144},
 ]
 
 
@@ -79,7 +88,7 @@ static func schedule_error(entries: Array, enemies := ENEMIES) -> String:
 		var entry: Dictionary = entries[i]
 		if not (entry.get("enemy") is String) or not enemies.has(entry.enemy):
 			return prefix + "unknown enemy"
-		if not LANES.has(entry.get("lane")):
+		if not ENTRY.has(entry.get("lane")):
 			return prefix + "unknown lane"
 		if not (entry.get("tick") is int) or entry.tick < previous:
 			return prefix + "negative or out-of-order tick"

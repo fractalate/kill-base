@@ -110,6 +110,20 @@ func _replay() -> void:
 		assert(run.defeated and main.restart.has_focus())
 		assert(run.get_node("World").hp[Map.WALLS[2]] == 0)
 		assert(run.get_node("World").hp[Map.CORE] < Map.durability(Map.CORE))
+		var arrivals := {}
+		for event in run.events:
+			if event[0] is String:
+				continue
+			if event[1] == "spawn":
+				assert(not Map.BOUNDS.has_point(Vector2i(event[4])))
+				arrivals[event[2]] = event[0]
+			elif event[1] == "first_visible":
+				assert(arrivals.has(event[2]) and event[0] > arrivals[event[2]])
+				if event[2] < 2:
+					assert(absi(event[0] - (60 if event[2] == 0 else 90)) <= 2)
+				arrivals.erase(event[2])
+		assert(arrivals.is_empty(), str(arrivals))
+		print("Replay ", pass_index, " to tick ", run.ticks, " with ", run.runners.size(), " arrivals")
 		if pass_index == 0:
 			baseline = run.events.duplicate(true)
 		else:

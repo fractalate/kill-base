@@ -1,9 +1,14 @@
 extends CharacterBody2D
 
 const Map := preload("res://content/crosswalk/p01.gd")
+const Catalog := preload("res://scripts/sprite_catalog.gd")
 const Ground := preload("res://scripts/ground.gd")
 const CONTACT_MARGIN := 0.2
 
+var entry_lane := ""
+var entry_boundary: StaticBody2D
+var manual_entry := false
+var revealed := false
 var serial: int
 var definition: Dictionary
 var ground: Ground
@@ -30,9 +35,54 @@ func _ready() -> void:
 			definition.get("hitbox", Rect2()))
 
 
+func begin_entry(world: Node2D, lane: String, stepped: bool) -> void:
+	entry_lane = lane
+	manual_entry = stepped
+	var direction: Vector2 = Map.ENTRY[lane].direction
+	facing = -1 if direction.x < 0 else 1
+	waypoint = Map.ENTRY[lane].start + direction * 104
+	entry_boundary = world.boundaries[lane]
+	add_collision_exception_with(entry_boundary)
+
+
+func advance_entry(distance: float) -> void:
+	var inward: Vector2 = Map.ENTRY[entry_lane].direction
+	var goal := position + inward * distance
+	var hit := move_and_collide(inward * distance, false, 0.0)
+	# Discard subpixel recovery from the restored edge on an unobstructed test step.
+	if manual_entry and not hit and position.distance_to(goal) < 0.001:
+		position = goal
+	if entry_boundary and Rect2(Map.BOUNDS).encloses(ground.footprint()):
+		remove_collision_exception_with(entry_boundary)
+		entry_boundary = null
+
+
+func first_visible(catalog: Catalog) -> bool:
+	if revealed or entry_lane.is_empty():
+		return false
+	var key := ground.sprite_key
+	var rect := Rect2i(catalog.frame_rect(key, ground.anchor().round(), facing < 0))
+	var slice := rect.intersection(Map.BOUNDS)
+	if not slice.has_area():
+		return false
+	var image := catalog.images[key]
+	for y in range(slice.position.y, slice.end.y):
+		for x in range(slice.position.x, slice.end.x):
+			var u := rect.end.x - 1 - x if facing < 0 else x - rect.position.x
+			if image.get_pixel(u, y - rect.position.y).a > 0:
+				revealed = true
+				return true
+	return false
+
+
 func advance(world: Node2D, defender: Vector2, core_alive: bool, delta: float,
 		defender_size := Vector2(Map.NAO.size)) -> void:
 	obstacle = Rect2i()
+	if manual_entry:
+		return
+	if entry_boundary:
+		advance_entry(float(definition.speed) * delta)
+		return
 	var hunt: bool = not core_alive or position.distance_to(defender) <= definition.notice
 	var target := defender if hunt else Vector2(Map.CENTER)
 	# Follow the street to the crossing until a nearby Defender draws pursuit.
