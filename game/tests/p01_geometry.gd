@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Catalog := preload("res://scripts/sprite_catalog.gd")
 const Map := preload("res://content/crosswalk/p01.gd")
 const Run := preload("res://scenes/run.tscn")
 const Runner := preload("res://scripts/runner.gd")
@@ -26,14 +27,15 @@ func _test() -> void:
 	assert(world.placements.size() == Map.BASE.size() + 8)
 
 	# Only the visual's registration changes. Keep the same physics body and inputs.
-	var visual := Sprite2D.new()
-	visual.centered = false
-	nao.add_child(visual)
+	var folder := DirAccess.create_temp("kb_geometry")
+	var path := folder.get_current_dir().path_join("nao.png")
 	var stops := []
 	for height in [40, 64]:
 		nao.ground.sprite_key = "fixture/nao_%d" % height
-		visual.texture = ImageTexture.create_from_image(Image.create(24, height, false, Image.FORMAT_RGBA8))
-		visual.position = nao.ground.anchor() - nao.position - Vector2(12, height)
+		var image := Image.create(24, height, false, Image.FORMAT_RGBA8)
+		image.fill(Color.RED)
+		assert(image.save_png(path) == OK)
+		world.catalog.register(nao.ground.sprite_key, Catalog.Frame.new(path, image.get_size()))
 		var frame_stops := []
 		for x in [-1, 0, 1]:
 			for y in [-1, 0, 1]:
@@ -45,7 +47,8 @@ func _test() -> void:
 				assert(nao.ground.anchor() == expected)
 				assert(Rect2(Map.BOUNDS).encloses(nao.ground.footprint()))
 				if y == -1:
-					assert(visual.global_position.y == 24 - height)
+					var frame: Rect2 = world.catalog.frame_rect(nao.ground.sprite_key, expected)
+					assert(frame.position.y == 24 - height)
 				nao.place(nao.position - direction * 22)
 				await physics_frame
 				nao.displace(direction * 1000)

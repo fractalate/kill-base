@@ -8,6 +8,7 @@ const GOLD := Color("ffbd51")
 const PAINT := Color("8394a2")
 
 
+var catalog := preload("res://scripts/sprite_catalog.gd").new()
 var structures := {}
 var hp := {}
 var placements: Dictionary[String, Ground] = {}
@@ -111,19 +112,6 @@ func _draw() -> void:
 	for rect: Rect2i in structures:
 		if hp[rect] == 0:
 			_rubble(rect)
-			continue
-		if rect == Map.CORE:
-			_vehicle(rect)
-		elif rect in Map.WALLS:
-			_wall(rect)
-		else:
-			_turret(rect)
-		_status(rect)
-	for foundation in foundations:
-		if foundation.size == Map.ROOF_SIZE:
-			_roof(foundation.position, MINT if foundation.position.x < Map.CENTER.x else Color("f27d88"))
-		else:
-			draw_rect(foundation, INK)
 
 
 func _corner(origin: Vector2i) -> void:
@@ -145,91 +133,8 @@ func _corner(origin: Vector2i) -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
-func _roof(origin: Vector2i, accent: Color) -> void:
-	draw_set_transform(origin)
-	draw_rect(Rect2(0, 0, 168, 144), INK)
-	draw_rect(Rect2(3, 3, 162, 109), Color("64748c"))
-	draw_rect(Rect2(6, 6, 156, 103), Color("354760"))
-	for x in [16, 56]:
-		draw_rect(Rect2(x, 18, 34, 36), INK)
-		draw_rect(Rect2(x + 2, 20, 30, 30), Color("536983"))
-		var hub := Vector2(x + 17, 35)
-		draw_circle(hub, 13, INK)
-		for blade in 6:
-			var angle := blade * TAU / 6.0
-			draw_line(hub, hub + (Vector2.RIGHT.rotated(angle) * 10).round(), PAINT, 3)
-		draw_circle(hub, 4, Color("354760"))
-		draw_rect(Rect2(x + 15, 54, 4, 24), PAINT)
-	draw_rect(Rect2(31, 78, 100, 4), PAINT)
-	draw_rect(Rect2(124, 18, 24, 78), INK)
-	for y in range(24, 92, 9):
-		draw_rect(Rect2(128, y, 16, 4), accent)
-	for x in range(10, 160, 14):
-		draw_rect(Rect2(x, 119, 10, 15), accent if x % 3 else PAINT)
-		draw_rect(Rect2(x, 123, 10, 1), INK)
-	draw_set_transform(Vector2.ZERO)
-
-
-func _wall(rect: Rect2i) -> void:
-	draw_set_transform(rect.get_center(), PI / 2 if rect.size.y > rect.size.x else 0.0)
-	draw_rect(Rect2(-25, -7, 50, 15), INK)
-	draw_rect(Rect2(-24, -6, 48, 12), GOLD)
-	for x in range(-20, 21, 10):
-		draw_line(Vector2(x + 2, -5), Vector2(x - 2, 5), INK, 5)
-	draw_set_transform(Vector2.ZERO)
-
-
-func _turret(rect: Rect2i) -> void:
-	var center := Vector2(rect.get_center())
-	var side := -1 if center.x < Map.CENTER.x else 1
-	draw_rect(rect.grow(2), INK)
-	draw_rect(rect, MINT)
-	draw_circle(center, 10, INK)
-	draw_line(center, center + Vector2(22 * side, 0), MINT, 6)
-	draw_circle(center, 6, Color("398788"))
-	_label("TURRET  L1", center + Vector2(0, -18))
-
-
-func _vehicle(rect: Rect2i) -> void:
-	draw_rect(rect.grow(2), INK)
-	draw_rect(rect, Color("418b91"))
-	draw_rect(rect.grow(-3), MINT)
-	for x in [rect.position.x + 6, rect.end.x - 19]:
-		for y in [rect.position.y - 4, rect.end.y - 4]:
-			draw_rect(Rect2(x, y, 13, 8), INK)
-	draw_rect(Rect2(rect.end.x - 16, rect.position.y + 6, 7, 28), INK)
-	_label("CORE", Vector2(rect.get_center()) + Vector2(-5, 4), 12)
-
-
-func _label(text: String, at: Vector2, size := 14) -> void:
-	var font := ThemeDB.fallback_font
-	var width := ceilf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
-	var start := at - Vector2(floorf(width / 2), 0)
-	draw_rect(Rect2(start - Vector2(4, size + 1), Vector2(width + 8, size + 5)), INK)
-	draw_string(font, start, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size)
-
-func _status(rect: Rect2i) -> void:
-	var center := Vector2(rect.get_center())
-	var top := Vector2(center.x, rect.position.y)
-	var maximum := Map.durability(rect)
-	if rect in Map.WALLS:
-		_label("L1", top - Vector2(0, 5), 10)
-		top.y -= 18
-	elif rect in Map.TURRETS:
-		top.y -= 26
-	else:
-		_label("CORE  L1   %d/%d" % [hp[rect], maximum], top - Vector2(0, 16), 12)
-	if hp[rect] < maximum or rect == Map.CORE:
-		var width := 80 if rect == Map.CORE else 40
-		var start := top - Vector2(width / 2.0, 11)
-		draw_rect(Rect2(start - Vector2.ONE, Vector2(width + 2, 7)), INK)
-		draw_rect(Rect2(start, Vector2(roundf(width * float(hp[rect]) / maximum), 5)), Color("67e68f"))
-
-
 func _rubble(rect: Rect2i) -> void:
-	draw_rect(rect, Color("202a3d"))
-	for x in range(rect.position.x, rect.end.x - 3, 10):
-		for y in range(rect.position.y, rect.end.y - 3, 9):
-			draw_rect(Rect2(x + 1, y + 1, 5, 4), PAINT)
-	if rect == Map.CORE:
-		_label("CORE DOWN", Vector2(rect.get_center()) + Vector2(0, 4))
+	# Flat debris can lie along either axis of a breach.
+	draw_set_transform(rect.get_center(), PI / 2 if rect.size.y > rect.size.x else 0.0)
+	catalog.draw_frame(self, "buildings/rubble", Vector2(0, 6))
+	draw_set_transform(Vector2.ZERO)

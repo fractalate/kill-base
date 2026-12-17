@@ -16,6 +16,65 @@ func _press(button: JoyButton) -> void:
 		await process_frame
 
 
+func _key(code: Key) -> void:
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.physical_keycode = code
+		event.pressed = down
+		Input.parse_input_event(event)
+		await process_frame
+
+
+func _street_test(pad: bool) -> void:
+	var main := preload("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	await process_frame
+	var press := _press if pad else _key
+	var down : int = JOY_BUTTON_DPAD_DOWN if pad else KEY_DOWN
+	var select : int = JOY_BUTTON_A if pad else KEY_ENTER
+	var menu : int = JOY_BUTTON_START if pad else KEY_ESCAPE
+	await press.call(down)
+	assert(main.street.has_focus())
+	await press.call(select)
+	assert(main.run.quiet and main.started)
+	var spawn: Vector2 = main.run.nao.position
+	var seed_value: int = main.run.rng.seed
+	for i in 2:
+		assert(main.run.street.visible)
+		assert(main.run.get_node("World").placements.has("edge_shop"))
+		await press.call(JOY_BUTTON_X if pad else KEY_G)
+		assert(not main.run.street.visible)
+		main.run.nao.place(Vector2(1240, 410))
+		await press.call(JOY_BUTTON_Y if pad else KEY_P)
+		await physics_frame
+		assert(absf(main.run.nao.ground.footprint().end.x - 1280) < 0.1)
+		await press.call(menu)
+		await press.call(down)
+		assert(main.restart.has_focus())
+		await press.call(select)
+		assert(main.run.nao.position == spawn and main.run.rng.seed == seed_value)
+	main.run.ticks = 3600
+	await physics_frame
+	await physics_frame
+	assert(main.run.runners.is_empty() and not main.run.defeated)
+	await press.call(menu)
+	await press.call(down)
+	await press.call(down)
+	assert(main.presets.has_focus())
+	await press.call(select)
+	assert(main.primary.has_focus() and not main.started)
+	await press.call(select)
+	assert(main.started and not main.run.street)
+	assert(not main.run.get_node("World").placements.has("edge_shop"))
+	assert(main.run.get_node("HUD/MapBackground/MapName").text.begins_with("NAO"))
+	main.run.ticks = 3600
+	await physics_frame
+	await physics_frame
+	assert(not main.run.runners.is_empty())
+	main.free()
+
+
 func _test() -> void:
 	var main := preload("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
@@ -46,6 +105,8 @@ func _test() -> void:
 		assert(main.find_children("World", "", true, false).size() == 1)
 		assert(main.find_children("HUD", "", true, false).size() == 1)
 	main.free()
+	await _street_test(true)
+	await _street_test(false)
 	var shared := preload("res://scenes/main.tscn").instantiate()
 	shared.multiplayer_run = true
 	root.add_child(shared)
@@ -62,5 +123,5 @@ func _test() -> void:
 	assert(shared.run.ticks > before and clock.text != initial)
 	await _press(JOY_BUTTON_B)
 	assert(shared.run.is_physics_processing())
-	print("Solo menu, restart and shared simulation clock passed")
+	print("P01/P03 keyboard and pad transitions, restart and shared simulation clock passed")
 	quit()

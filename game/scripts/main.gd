@@ -5,6 +5,8 @@ const Preset := preload("res://content/crosswalk/p01.gd")
 
 @onready var primary: Button = $Menu/Panel/Actions/Primary
 @onready var restart: Button = $Menu/Panel/Actions/Restart
+@onready var street: Button = $Menu/Panel/Actions/Street
+@onready var presets: Button = $Menu/Panel/Actions/Presets
 var run: Node
 var started := false
 var multiplayer_run := false
@@ -15,22 +17,25 @@ var menu_device := -1
 func _ready() -> void:
 	pad = not Input.get_connected_joypads().is_empty()
 	$Menu/Panel/Build.text = "BUILD  %s     /     SEED  %d" % [Preset.BUILD, Preset.SEED]
-	for button in [primary, restart]:
+	for button in [primary, street, restart, presets]:
 		var focus := StyleBoxFlat.new()
 		focus.bg_color = Color("ffbd51")
 		button.add_theme_stylebox_override("focus", focus)
 		button.add_theme_color_override("font_focus_color", Color("10192b"))
 	primary.pressed.connect(_resume)
 	restart.pressed.connect(_restart)
+	street.pressed.connect(_start_street)
+	presets.pressed.connect(_select_preset)
 	_new_run()
 	_show_menu()
 
 
-func _new_run() -> void:
+func _new_run(quiet := false) -> void:
 	if run:
 		remove_child(run)
 		run.queue_free()
 	run = Run.instantiate()
+	run.quiet = quiet
 	run.defeat.connect(_show_defeat)
 	add_child(run)
 
@@ -39,6 +44,8 @@ func _show_defeat() -> void:
 	$Menu.visible = true
 	$Menu/Panel/Heading.text = "Test defeat"
 	primary.hide()
+	street.hide()
+	presets.show()
 	restart.show()
 	restart.grab_focus()
 	_update_hints()
@@ -51,6 +58,8 @@ func _show_menu() -> void:
 	$Menu/Panel/Heading.text = "Test menu" if started else "Kill Base"
 	primary.show()
 	primary.text = "Resume" if started else "P01    /    Giant Crosswalk"
+	street.visible = not started
+	presets.visible = started
 	restart.visible = started
 	primary.grab_focus()
 	_update_hints()
@@ -58,7 +67,7 @@ func _show_menu() -> void:
 
 func _resume() -> void:
 	if not started:
-		run.start(multiplayer_run)
+		run.start(multiplayer_run and not run.quiet)
 		started = true
 	run.set_test_menu_open(false)
 	if pad and menu_device >= 0:
@@ -69,10 +78,21 @@ func _resume() -> void:
 	_update_hints()
 
 
+func _select_preset() -> void:
+	started = false
+	_new_run()
+	_show_menu()
+
+
+func _start_street() -> void:
+	_new_run(true)
+	_resume()
+
+
 func _restart() -> void:
 	primary.show()
 	started = false
-	_new_run()
+	_new_run(run.quiet)
 	_resume()
 
 

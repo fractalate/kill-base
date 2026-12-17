@@ -47,13 +47,18 @@ func _test() -> void:
 	await physics_frame
 	var controls = run.controls
 	var nao = run.nao
+	# Cross the vertical aim line by a single pixel on either side.
+	for side in [-1, 0, 1]:
+		_mouse(nao.position + Vector2(side, -200))
+		await physics_frame
+		assert(nao.facing == (-1 if side <= 0 else 1))
 	_key(KEY_W)
 	_key(KEY_D)
 	assert(is_equal_approx(controls.movement().length(), 1.0))
 	_mouse(Vector2(100, 408))
 	await physics_frame
 	assert(nao.position.x > 576 and nao.position.y < 408)
-	assert(nao.aim.x < -0.99)
+	assert(nao.aim.x < -0.99 and nao.facing == -1)
 	_key(KEY_W, false)
 	_key(KEY_D, false)
 	var last: Vector2 = nao.aim
@@ -66,6 +71,11 @@ func _test() -> void:
 	_stick(JOY_AXIS_RIGHT_Y, 1)
 	await physics_frame
 	assert(nao.velocity.x < 0 and nao.aim == Vector2.DOWN)
+	assert(nao.facing == -1)
+	for side in [1, -1, 0]:
+		_stick(JOY_AXIS_RIGHT_X, side)
+		await physics_frame
+		assert(nao.facing == (1 if side > 0 else -1))
 	_stick(JOY_AXIS_RIGHT_Y, 0.05)
 	_stick(JOY_AXIS_LEFT_X, 0)
 	await physics_frame

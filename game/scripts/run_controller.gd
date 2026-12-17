@@ -2,10 +2,13 @@ extends Node
 
 signal defeat
 
+const StreetTest := preload("res://scripts/p03.gd")
 const Runner := preload("res://scripts/runner.gd")
 const Preset := preload("res://content/crosswalk/p01.gd")
 
 @onready var nao := $World/Nao
+var quiet := false
+var street: StreetTest
 var controls := preload("res://scripts/local_input.gd").new(1)
 var _menu_open := true
 var _focused := true
@@ -27,12 +30,17 @@ func _ready() -> void:
 		panel.set_meta("home", panel.get_rect())
 	rng.seed = Preset.SEED
 	events.append(["seed", rng.seed])
+	set_physics_process(false)
+	if quiet:
+		street = StreetTest.new()
+		$World.add_child(street)
+		$HUD/PromptBackground/Prompt.add_theme_font_size_override("font_size", 18)
+		return
 	spawned.resize(Preset.WAVES.size())
 	var error := Preset.schedule_error(Preset.WAVES)
 	schedule_valid = error.is_empty()
 	if not schedule_valid:
 		push_error(error)
-	set_physics_process(false)
 
 
 func start(is_multiplayer_run: bool) -> void:
@@ -44,9 +52,15 @@ func start(is_multiplayer_run: bool) -> void:
 
 func set_test_menu_open(open: bool) -> void:
 	_menu_open = open
-	controls.clear_held()
+	_clear_input()
 	if not _multiplayer_run:
 		set_physics_process(not open and not defeated)
+
+
+func _clear_input() -> void:
+	controls.clear_held()
+	if street:
+		street.push_pending = false
 
 
 func _connection_changed(id: int, connected: bool) -> void:
@@ -57,7 +71,7 @@ func _connection_changed(id: int, connected: bool) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_focused = false
-		controls.clear_held()
+		_clear_input()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_focused = true
 
@@ -65,6 +79,8 @@ func _notification(what: int) -> void:
 func _input(event: InputEvent) -> void:
 	if _focused and not _menu_open:
 		controls.handle(event)
+		if street:
+			street.handle(event, controls.device)
 
 
 func _physics_process(delta: float) -> void:
@@ -73,6 +89,8 @@ func _physics_process(delta: float) -> void:
 	nao.walk(controls.movement() * Preset.MOVE_SPEED)
 	controls.update_aim(nao.position)
 	nao.point_toward(controls.aim)
+	if street:
+		street.advance(nao)
 	for runner in runners:
 		runner.advance($World, nao.position, $World.hp[Preset.CORE] > 0, delta, nao.ground.size)
 	_resolve_hits()
@@ -86,10 +104,14 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_hud() -> void:
-	$HUD/MapBackground/MapName.text = "NAO    %d / %d HP" % [player_hp, Preset.NAO_HP]
+	$HUD/MapBackground/MapName.text = "P03   /   STREET" if street else "NAO    %d / %d HP" % [player_hp, Preset.NAO_HP]
 	nao.modulate = Color("ff9494") if ticks < immune_until else Color.WHITE
 	if controls.disconnected:
 		$HUD/PromptBackground/Prompt.text = "Reconnect pad + press A to rejoin   /   WASD to play"
+	elif street:
+		$HUD/PromptBackground/Prompt.text = (
+			"LS Move   RS Aim   X Outlines   Y Push along aim   Start Menu" if controls.using_pad
+			else "WASD Move   Mouse Aim   G Outlines   P Push along aim   Esc Menu")
 	elif controls.using_pad:
 		$HUD/PromptBackground/Prompt.text = "Left stick   Move     Right stick   Aim     Start   Menu"
 	else:

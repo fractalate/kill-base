@@ -61,19 +61,7 @@ func advance(world: Node2D, defender: Vector2, core_alive: bool, delta: float,
 		if away.dot(axis) < 0:
 			axis = -axis
 		move_and_collide(axis * overlap)
-	queue_redraw()
 
 
 func touching(defender_hitbox: Rect2) -> bool:
 	return ground.hitbox().grow(CONTACT_MARGIN).intersects(defender_hitbox, true)
-
-
-func _draw() -> void:
-	draw_set_transform(Vector2.ZERO, 0, Vector2(facing, 1))
-	draw_rect(Rect2(-8, -6, 16, 13), Color("10192b"))
-	draw_rect(Rect2(-6, -4, 12, 9), Color("95e454"))
-	draw_rect(Rect2(-8, 0, 5, 3), Color("589b46"))
-	draw_rect(Rect2(1, -6, 5, 3), Color("c8fc64"))
-	draw_rect(Rect2(3, -2, 3, 3), Color("10192b"))
-	draw_rect(Rect2(-4, 5, 3, 3), Color("589b46"))
-	draw_rect(Rect2(3, 5, 3, 3), Color("589b46"))

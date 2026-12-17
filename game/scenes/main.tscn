@@ -15,9 +15,9 @@ color = Color(0.025, 0.04, 0.1, 0.54)
 
 [node name="Panel" type="ColorRect" parent="Menu"]
 offset_left = 358.0
-offset_top = 132.0
+offset_top = 100.0
 offset_right = 922.0
-offset_bottom = 588.0
+offset_bottom = 620.0
 color = Color(0.06275, 0.09804, 0.16863, 1)
 
 [node name="Stripe" type="ColorRect" parent="Menu/Panel"]
@@ -48,13 +48,23 @@ theme_override_constants/separation = 16
 custom_minimum_size = Vector2(0, 68)
 theme_override_font_sizes/font_size = 28
 
+[node name="Street" type="Button" parent="Menu/Panel/Actions"]
+custom_minimum_size = Vector2(0, 68)
+theme_override_font_sizes/font_size = 28
+text = "P03    /    Behind the buildings"
+
 [node name="Restart" type="Button" parent="Menu/Panel/Actions"]
 custom_minimum_size = Vector2(0, 68)
 theme_override_font_sizes/font_size = 28
 text = "Restart run"
 
+[node name="Presets" type="Button" parent="Menu/Panel/Actions"]
+custom_minimum_size = Vector2(0, 68)
+theme_override_font_sizes/font_size = 28
+text = "Select preset"
+
 [node name="Hint" type="Label" parent="Menu/Panel"]
-offset_top = 384.0
+offset_top = 464.0
 offset_right = 564.0
 horizontal_alignment = 1
 theme_override_font_sizes/font_size = 22
