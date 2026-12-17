@@ -6,7 +6,7 @@ const Run := preload("res://scenes/run.tscn")
 
 
 func _initialize() -> void:
-	create_timer(90.0).timeout.connect(func(): quit(1))
+	create_timer(240.0).timeout.connect(func(): quit(1))
 	_test.call_deferred()
 
 
@@ -21,7 +21,7 @@ func _test() -> void:
 	run.ticks = 500
 	run._dispatch()
 	run._dispatch()
-	assert(run.spawned == [4, 3])
+	assert(run.spawned == [3, 2, 0, 0])
 	run.free()
 
 	run = Run.instantiate()
@@ -103,7 +103,12 @@ func _replay() -> void:
 	var baseline := []
 	for pass_index in 2:
 		var run: Node = main.run
-		for frame in 1800:
+		for frame in 6000:
+			# Remove cover after the scripted breach to exercise defeat and restart.
+			if frame == 3300:
+				assert(run.core_alive() and not run.get_node("World").standing(Map.BREACH_WALL))
+				for tower in Map.TURRETS:
+					run.get_node("World").show_health(tower, 0)
 			await physics_frame
 			if run.defeated:
 				break

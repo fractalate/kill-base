@@ -37,6 +37,18 @@ Kill Base is a 2D base defense game built with Godot 4.8 stable and the Compatib
 
 Release the right stick to keep aiming in the same direction. If your controller disconnects, reconnect and press A / Cross or use WASD to continue with the same Defender.
 
+## P01 three-minute playtest
+
+Use **P01.14** and **seed 1042**. Connect a controller before F5 and use it through restart. Then stop, disconnect it and repeat with keyboard and mouse. The times below are landmarks on the arena clock. There is no forced timeout.
+
+1. Choose **P01**. Find Nao below and left of the Core, the striped barricades and both turrets. Watch for the first shots and drops around 00:06.
+2. Strafe below the west wall while aiming across the road. Reverse direction without turning the gold arrow. Around **00:33**, go up the west crosswalk through the cyan and gold drops just outside the wall. Aim for **at least 15 BP** and check XP separately. Collect extra drops on the east side if needed.
+3. Go back below the west wall to the damaged barricade south of the Core. Stand still and hold **RB / R1** or **E** for about 1.2 seconds. Release at **54/72 HP**. Check that aiming and swings continue, 3 BP was spent and the HP stays put.
+4. Stay south while the west rush hits **BREACH TEST** around **00:43–00:47**. Watch runners cross, then walk through the rubble from inside. Stop just outside the opening when the rebuild prompt appears. Hold for about five seconds with at least **12 BP**. Check the yellow bar, then try walking back through the solid wall. If you intercepted the rush and saved the wall, restart and give the runners room.
+5. Return to the unfinished south barricade with some BP. Open **Start / Options** or **Esc**, choose **Test Core loss** and try repairing. Check that HP and BP stay put while attacks continue. Choose **Restart run** and check 00:00, full Core and Nao HP, zero rewards, the original walls and the same first arrivals.
+
+Check that switching windows clears held movement and repair. On the controller pass, disconnect, reconnect and press **A / Cross** to rejoin. Report the build, seed, OS, Godot version, controller model, results for each input, first confusing moment and whether you could predict turret coverage.
+
 ## P01 combat
 
 Wait about seven seconds for turret kills on both sides of the crossing. Walk toward the drops from above to take the cyan XP diamond first or from below for the gold BP square. Each runner leaves **5 personal XP** and **2 team BP** until collected. Within 33 pixels, the reward credits immediately and the pickup flies to Nao as she moves. Both counters start at zero. Spend BP on repairs. Level offers are outside this preset.

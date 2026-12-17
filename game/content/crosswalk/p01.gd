@@ -1,6 +1,6 @@
 extends RefCounted
 
-const BUILD := "P01.13"
+const BUILD := "P01.14"
 const SEED := 1042
 const TILE := 16
 const GRID := Vector2i(80, 45)
@@ -72,8 +72,11 @@ const RUNNER := {
 const ENEMIES := {"runner": RUNNER}
 # Spawn six ticks before the intended visible arrivals at ticks 60 and 90.
 const WAVES := [
-	{"tick": 54, "lane": "west", "enemy": "runner", "count": 20, "spacing": 144},
-	{"tick": 84, "lane": "east", "enemy": "runner", "count": 20, "spacing": 144},
+	{"tick": 54, "lane": "west", "enemy": "runner", "count": 10, "spacing": 216},
+	{"tick": 84, "lane": "east", "enemy": "runner", "count": 51, "spacing": 216},
+	# Overwhelm the west turret once, then leave time to cross and rebuild.
+	{"tick": 2214, "lane": "west", "enemy": "runner", "count": 5, "spacing": 45},
+	{"tick": 3600, "lane": "west", "enemy": "runner", "count": 34, "spacing": 216},
 ]
 
 
