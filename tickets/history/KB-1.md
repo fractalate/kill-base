@@ -3,6 +3,7 @@ id: KB-1
 title: "Bootstrap the Kill Base Godot 4.8 project"
 type: ticket
 status: closed
+conclusion: Done
 epic: null
 depends_on: []
 blockers: []

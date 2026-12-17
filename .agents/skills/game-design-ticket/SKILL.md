@@ -1,6 +1,6 @@
 ---
 name: game-design-ticket
-description: Open, inspect, update, close or reopen Kill Base tickets and epics, manage dependencies and blockers, and summarize open work in tickets/.
+description: Open, inspect, update, close Kill Base tickets and epics, manage dependencies and blockers, and summarize open work in tickets/.
 ---
 
 # Manage tickets
@@ -23,6 +23,7 @@ id: KB-1
 title: "Show remaining base health"
 type: ticket
 status: open
+conclusion: null
 epic: null
 depends_on: []
 blockers: []
@@ -30,7 +31,7 @@ design_sha256: {}
 ---
 ```
 
-- Type is `ticket` or `epic`. Status is `open` or `closed`. A child sets `epic` to the parent ID. Derive membership from history, including closed children. Epics have no parent.
+- Type is `ticket` or `epic`. Open records have `status: open` and `conclusion: null`. On closure set `status: closed` and exactly one conclusion, `Done` or `Abandoned`. A child sets `epic` to the parent ID. Derive membership from history, including closed children. Epics have no parent.
 - `depends_on` lists only open tickets whose unfinished work currently prevents this open ticket from proceeding. Derive reverse dependencies from open records only. Awaiting validation alone does not imply a blocker. Use `blockers` for unresolved external conditions or decisions, each with a concrete way to resolve it.
 - A ticket is ready for implementation when open with no blockers, no active prerequisites and no pending user validation. Children inherit applicable blockers and active prerequisites from their open epic. Membership alone never requires waiting for the epic to close. Reject missing references and cycles, including prerequisites that require the parent to finish before a child can start.
 
@@ -47,7 +48,7 @@ Leave the map empty when no files were reviewed. Identify unavailable references
 - Open from the supplied details. Check for overlapping open work first. Create the epic before its children and reconcile its Work links with their IDs. Keep links relative to history.
 - Update current details in place. As soon as work stops blocking another ticket, remove its ID from the affected open record and reassess readiness. On closure, clear remaining references to that ID from open dependency lists. Leave closed records alone.
 - When implementation is ready to test, record **Awaiting user validation** under Verification. Keep the record open and linked. If the user reports a failure, replace the pending marker with the issue and keep the ticket open through fixes and retesting.
-- Close as complete only after the user explicitly confirms the current work functions as expected. Agent checks alone cannot satisfy this requirement. Record the confirmation under Verification and the outcome under Resolution. Epics also require all children closed and user confirmation of the combined behavior.
-- On cancellation, resolve the disposition of open dependents and open children with the user.
-- Closed tickets and epics stay closed and unchanged unless the user explicitly requests reopening that record. Track follow-up work or regressions in a new ticket. An explicit reopen restores only the requested ID and link. Reassess current blockers among open tickets without restoring old dependencies automatically.
-- For an overview, show open IDs and titles grouped by epic with closed/total child counts and standalone tickets separately. List work awaiting user validation separately from ready work. Identify blocking IDs, external blockers and what each blocks. Show the next actionable items or state that none are open.
+- Close with `conclusion: Done` only after the user explicitly confirms the current work functions as expected. Agent checks alone cannot satisfy this requirement. Record the confirmation under Verification and the outcome under Resolution. Epics also require all children closed and user confirmation of the combined behavior.
+- Close with `conclusion: Abandoned` when the user decides to discontinue the work. Record the reason under Resolution. Reassess open dependents and children with the user. Preserve unmet requirements as blockers or replacement work. Abandoned work never counts as delivered.
+- Closure is final for both conclusions. Keep closed records unchanged. Create new tickets for resumed work, follow-ups or regressions.
+- For an overview, show open IDs and titles grouped by epic with separate open, Done and Abandoned child counts and standalone tickets separately. List work awaiting user validation separately from ready work. Identify blocking IDs, external blockers and what each blocks. Show the next actionable items or state that none are open.

@@ -21,7 +21,7 @@ If a source is unavailable, unverified or missing, use the ticket where sufficie
 
 - For a single ticket, stay within its scope. Report unmet prerequisites outside that scope. For an epic, work through ready children in dependency order, rechecking readiness after each closure. Continue independent children when others are blocked.
 - Implement each outcome following repository conventions. Check acceptance criteria with focused tests and relevant regression checks. Exercise gameplay where supported. Record actual results, failed checks and remaining manual steps separately. Give the user precise instructions to reproduce the outcome.
-- Mark tested work as awaiting user validation and keep it open and linked. Apply the ticket skill’s closure rules only after the user confirms it works. Keep incomplete work open and record concrete blockers, including any required playtest that cannot be performed. Resolve design conflicts with the user before implementing disputed behavior.
+- Mark tested work as awaiting user validation and keep it open and linked. Use the ticket skill to close as `Done` only after user validation or as `Abandoned` on user cancellation. Keep incomplete work open and record concrete blockers, including any required playtest that cannot be performed. Resolve design conflicts with the user before implementing disputed behavior.
 - Verify the combined behavior against the epic's acceptance criteria and hand it to the user for validation. A single child request does not authorize implementing siblings.
 
-Summarize changed behavior, IDs completed or still open, verification results and how the user can test the change.
+Summarize changed behavior, IDs grouped by open, Done or Abandoned, verification results and how the user can test the change.
