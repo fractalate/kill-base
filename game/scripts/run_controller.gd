@@ -22,6 +22,9 @@ var next_serial := 0
 var xp := 0
 var shared_bp := 0
 var pickups: Array[Dictionary] = []
+var repair_target := Rect2i()
+var repair_ticks := 0
+var repair_origin := Vector2.INF
 var swing_ready := 1
 var turret_ready := {}
 var player_hp := Preset.NAO_HP
@@ -44,6 +47,7 @@ func _ready() -> void:
 		$HUD/PromptBackground/Prompt.add_theme_font_size_override("font_size", 14)
 		$HUD/MapBackground/MapName.add_theme_font_size_override("font_size", 17)
 		return
+	$World.show_health(Preset.DAMAGED_WALL, Preset.STARTING_WALL_HP)
 	spawned.resize(Preset.WAVES.size())
 	var error := Preset.schedule_error(Preset.WAVES)
 	if error.is_empty():
@@ -74,12 +78,15 @@ func set_test_menu_open(open: bool) -> void:
 
 func _clear_input() -> void:
 	controls.clear_held()
+	_cancel_repair()
 	if street:
 		street.pending.clear()
 
 
 func _connection_changed(id: int, connected: bool) -> void:
 	if not connected:
+		if controls.device == id:
+			_cancel_repair()
 		controls.disconnect_pad(id)
 
 
@@ -94,6 +101,8 @@ func _notification(what: int) -> void:
 func _input(event: InputEvent) -> void:
 	if _focused and not _menu_open:
 		controls.handle(event)
+		if not controls.repair_held:
+			repair_ticks = 0
 		if street:
 			street.handle(event, controls.device)
 
@@ -108,12 +117,12 @@ func _physics_process(delta: float) -> void:
 	nao.point_toward(controls.aim)
 	if street:
 		street.advance(nao)
-	var combat := not quiet or street.scenario == "Combat"
+	var combat := not quiet or street.scenario in ["Combat", "Repair"]
 	for runner in runners:
 		runner.pushed_contact = runner.touching(nao.ground.hitbox())
 		if runner.pushed_contact:
 			runner.yield_to_player(movement, nao.position)
-		runner.advance($World, nao.position, $World.hp[Preset.CORE] > 0, delta, nao.ground.size)
+		runner.advance($World, nao.position, core_alive(), delta, nao.ground.size)
 		if runner.first_visible($World.catalog):
 			if runner.manual_entry:
 				print("P03 ", runner.entry_lane, " first visible tick ", ticks, " at ", street.steps, " px")
@@ -123,6 +132,7 @@ func _physics_process(delta: float) -> void:
 	_resolve_hits()
 	if combat:
 		_resolve_rewards()
+	_maintain()
 	if street:
 		street.after_hits()
 	_update_hud()
@@ -134,8 +144,95 @@ func _physics_process(delta: float) -> void:
 		$HUD/ClockBackground/Clock.text = "%02d:%02d" % [seconds / 60, seconds % 60]
 
 
+func setup_repair_test() -> void:
+	_cancel_repair()
+	controls.repair_held = false
+	shared_bp = 6
+	$World.show_health(Preset.DAMAGED_WALL, Preset.STARTING_WALL_HP)
+
+
+func core_alive() -> bool:
+	return $World.hp[Preset.CORE] > 0
+
+
+func test_core_loss() -> void:
+	if not quiet and core_alive() and not defeated:
+		_damage_structure(Preset.CORE, $World.hp[Preset.CORE], "test")
+		_update_hud()
+
+
+func _damage_structure(rect: Rect2i, amount: int, source: Variant) -> void:
+	var remaining := maxi(0, $World.hp[rect] - amount)
+	$World.show_health(rect, remaining)
+	events.append([ticks, "melee" if source is int else "test_damage", source, rect, remaining])
+	if rect == Preset.CORE and remaining == 0:
+		_cancel_repair()
+		events.append([ticks, "core_down"])
+
+
+func _cancel_repair() -> void:
+	repair_target = Rect2i()
+	repair_ticks = 0
+
+
+func _nearest_damage() -> Rect2i:
+	var footprint: Rect2 = nao.ground.footprint()
+	var best := Rect2i()
+	var limit: float = Preset.REPAIR.reach
+	for entry in Preset.BASE:
+		var rect: Rect2i = entry.rect
+		var hp: int = $World.hp[rect]
+		if hp <= 0 or hp >= Preset.durability(rect):
+			continue
+		var gap := (footprint.get_center() - Rect2(rect).get_center()).abs() - (footprint.size + Vector2(rect.size)) / 2
+		var distance := gap.max(Vector2.ZERO).length()
+		if distance <= limit and (not best.has_area() or distance < limit):
+			best = rect
+			limit = distance
+	return best
+
+
+func _maintain() -> void:
+	if defeated or not core_alive() or (quiet and street.scenario != "Repair"):
+		_cancel_repair()
+		return
+	var target := _nearest_damage()
+	if target != repair_target:
+		repair_ticks = 0
+		repair_target = target
+	var stationary: bool = controls.movement().is_zero_approx() and nao.position.is_equal_approx(repair_origin)
+	repair_origin = nao.position
+	if not target.has_area() or not stationary or not controls.repair_held or shared_bp < Preset.REPAIR.cost:
+		repair_ticks = 0
+		return
+	repair_ticks += 1
+	if repair_ticks < Preset.REPAIR.interval:
+		return
+	repair_ticks = 0
+	var maximum := Preset.durability(target)
+	var restored := mini(maximum, $World.hp[target] + Preset.REPAIR.hp)
+	shared_bp -= Preset.REPAIR.cost
+	$World.show_health(target, restored)
+	events.append([ticks, "repair", target, restored, shared_bp])
+	if restored == maximum:
+		_cancel_repair()
+
+
+func _repair_hint() -> String:
+	var binding := "RB / R1" if controls.using_pad else "E"
+	var hp: int = $World.hp[repair_target]
+	var status := "Hold %s" % binding
+	if shared_bp < Preset.REPAIR.cost:
+		status += "   •   Need %d BP" % Preset.REPAIR.cost
+	elif not controls.movement().is_zero_approx():
+		status += "   •   Stand still"
+	elif controls.repair_held:
+		status = "Repairing   •   %d BP per step" % Preset.REPAIR.cost
+	return "Repair   %d/%d HP    %s" % [hp, Preset.durability(repair_target), status]
+
+
 func _update_hud() -> void:
-	$HUD/Rewards.visible = not quiet or street.scenario == "Combat"
+	$HUD/Rewards.visible = not quiet or street.scenario in ["Combat", "Repair"]
 	$HUD/Rewards/XP.text = "XP  %d" % xp
 	$HUD/Rewards/BP.text = "Team BP  %d" % shared_bp
 	var entry := street != null and street.entry_index >= 0
@@ -149,14 +246,26 @@ func _update_hud() -> void:
 	nao.modulate = Color("ff9494") if ticks < immune_until else Color.WHITE
 	if controls.disconnected:
 		$HUD/PromptBackground/Prompt.text = "Reconnect pad + press A to rejoin   /   WASD to play"
+	elif not core_alive():
+		$HUD/PromptBackground/Prompt.text = "Core down    •    Repairs offline"
+	elif repair_target.has_area():
+		$HUD/PromptBackground/Prompt.text = _repair_hint()
+		if street:
+			$HUD/PromptBackground/Prompt.text += (
+				"\nLB Frame    View Reset    D-pad Other tests" if controls.using_pad
+				else "\nF Frame    M Reset    H Contact    R Routes")
+	elif street and street.scenario == "Repair":
+		$HUD/PromptBackground/Prompt.text = (
+			"View   Reset repair    LB   Frame    D-pad   Other tests" if controls.using_pad
+			else "M   Reset repair    F   Frame    H   Contact    R   Routes")
 	elif entry:
 		$HUD/PromptBackground/Prompt.text = (
 			"A Next lane    B Step 1 px    R3 Reset    LB Padding\nX Outlines    D-pad Other tests    Start Menu" if controls.using_pad
 			else "E Next lane    Space Step 1 px    C Reset    F Padding\nG Outlines    H Contact    R Routes    B Breach    Esc Menu")
 	elif street:
 		$HUD/PromptBackground/Prompt.text = (
-			"X Outlines    Y Push    LB Frame    RB Window    A Entry    L3 Combat    Start Menu\nD-pad    Up Contact    Left Routes    Right Swap    Down Breach" if controls.using_pad
-			else "G Outlines    P Push    F Frame    V Window    E Entry    K Combat    Esc Menu\nH Contact    R Routes    T Swap    B Breach")
+			"X Outlines    Y Push    LB Frame    RB Window    A Entry    L3 Combat    View Repair\nD-pad    Up Contact    Left Routes    Right Swap    Down Breach    Start Menu" if controls.using_pad
+			else "G Outlines    P Push    F Frame    V Window    E Entry    K Combat    M Repair\nH Contact    R Routes    T Swap    B Breach    Esc Menu")
 	elif controls.using_pad:
 		$HUD/PromptBackground/Prompt.text = "Left stick   Move     Right stick   Aim     Start   Menu"
 	else:
@@ -291,9 +400,7 @@ func _resolve_hits() -> void:
 		var rect := runner.obstacle
 		if rect.has_area() and $World.hp[rect] > 0 and ticks >= runner.melee_ready:
 			runner.melee_ready = ticks + runner.definition.melee_interval
-			var remaining := maxi(0, $World.hp[rect] - runner.definition.melee)
-			$World.show_health(rect, remaining)
-			events.append([ticks, "melee", runner.serial, rect, remaining])
+			_damage_structure(rect, runner.definition.melee, runner.serial)
 	if player_hp == 0 and not defeated:
 		defeated = true
 		set_physics_process(false)

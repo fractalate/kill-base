@@ -42,26 +42,31 @@ theme_override_font_sizes/font_size = 70
 offset_left = 48.0
 offset_right = 516.0
 offset_top = 204.0
-theme_override_constants/separation = 16
+theme_override_constants/separation = 10
 
 [node name="Primary" type="Button" parent="Menu/Panel/Actions"]
-custom_minimum_size = Vector2(0, 68)
+custom_minimum_size = Vector2(0, 54)
 theme_override_font_sizes/font_size = 28
 
 [node name="Street" type="Button" parent="Menu/Panel/Actions"]
-custom_minimum_size = Vector2(0, 68)
+custom_minimum_size = Vector2(0, 54)
 theme_override_font_sizes/font_size = 28
 text = "P03    /    Behind the buildings"
 
 [node name="Restart" type="Button" parent="Menu/Panel/Actions"]
-custom_minimum_size = Vector2(0, 68)
+custom_minimum_size = Vector2(0, 54)
 theme_override_font_sizes/font_size = 28
 text = "Restart run"
 
 [node name="Presets" type="Button" parent="Menu/Panel/Actions"]
-custom_minimum_size = Vector2(0, 68)
+custom_minimum_size = Vector2(0, 54)
 theme_override_font_sizes/font_size = 28
 text = "Select preset"
+
+[node name="CoreLoss" type="Button" parent="Menu/Panel/Actions"]
+custom_minimum_size = Vector2(0, 54)
+theme_override_font_sizes/font_size = 26
+text = "Test Core loss"
 
 [node name="Hint" type="Label" parent="Menu/Panel"]
 offset_top = 464.0

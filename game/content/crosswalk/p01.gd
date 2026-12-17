@@ -1,6 +1,6 @@
 extends RefCounted
 
-const BUILD := "P01.9"
+const BUILD := "P01.10"
 const SEED := 1042
 const TILE := 16
 const GRID := Vector2i(80, 45)
@@ -52,6 +52,9 @@ const IMMUNITY := 30
 const WARNING_GAP := 48.0 # Maximum separation between hitboxes in pixels.
 const NAGINATA := {"reach": 52.0, "arc": 120.0, "damage": 30, "interval": 42}
 const TURRET_GUN := {"reach": 244.0, "damage": 15, "interval": 94}
+const DAMAGED_WALL := WALLS[1]
+const STARTING_WALL_HP := 36
+const REPAIR := {"reach": 16.0, "interval": 24, "hp": 6, "cost": 1}
 const PICKUP_REACH := 33.0
 const RUNNER := {
 	"id": "runner", "sprite": "enemies/runner", "size": Vector2(16, 16),

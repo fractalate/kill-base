@@ -9,10 +9,10 @@ const PUSH_DISTANCE := 128.0
 const FRAMES := ["defenders/nao", "test/tall", "test/padded"]
 const LANES := ["west", "east", "north", "south", "blocked"]
 const PADDED_RUNNER := "test/padded_runner"
-const KEYS := [KEY_G, KEY_P, KEY_F, KEY_V, KEY_H, KEY_R, KEY_T, KEY_B, KEY_E, KEY_SPACE, KEY_C, KEY_K]
+const KEYS := [KEY_G, KEY_P, KEY_F, KEY_V, KEY_H, KEY_R, KEY_T, KEY_B, KEY_E, KEY_SPACE, KEY_C, KEY_K, KEY_M]
 const BUTTONS := [JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER,
 	JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN,
-	JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_LEFT_STICK]
+	JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_LEFT_STICK, JOY_BUTTON_BACK]
 
 @onready var world := get_parent()
 @onready var run := world.get_parent()
@@ -60,6 +60,9 @@ func handle(event: InputEvent, device: int) -> void:
 		action = KEYS.find(event.physical_keycode)
 	elif event is InputEventJoypadButton and event.device == device:
 		action = BUTTONS.find(event.button_index)
+	# In the repair fixture E and RB use their live P01 bindings.
+	if scenario == "Repair" and action in [3, 8]:
+		return
 	if action >= 0:
 		pending.append(action)
 
@@ -92,6 +95,9 @@ func advance(nao: CharacterBody2D) -> void:
 				if entry_index >= 0:
 					_entry(entry_index)
 			11: _combat()
+			12:
+				_reset("Repair", Vector2(592, 456))
+				run.setup_repair_test()
 	pending.clear()
 	if visible:
 		queue_redraw()
@@ -106,6 +112,8 @@ func _clear_runners() -> void:
 
 func _reset(title: String, at: Vector2) -> void:
 	_clear_runners()
+	if scenario == "Repair":
+		world.show_health(Map.DAMAGED_WALL, Map.durability(Map.DAMAGED_WALL))
 	entry_index = -1
 	scenario = title
 	player.place(at)
