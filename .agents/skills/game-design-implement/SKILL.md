@@ -1,6 +1,6 @@
 ---
 name: game-design-implement
-description: Implement and verify a Kill Base ticket or epic by KB ID or title, including dependency-aware execution and ticket updates.
+description: Implement or validate a Kill Base ticket or epic, review playtest feedback, flag design gaps and update tickets.
 ---
 
 # Implement ticketed work
@@ -12,6 +12,12 @@ Use [game-design-ticket](../game-design-ticket/SKILL.md) to resolve the requeste
 At the start of each implementation session run `python3 .agents/skills/game-design-implement/scripts/design_state.py` from the repository root. It scans Markdown under design/, skipping nested symlinks. The keys in implementation/design_state.json are relative to design/. A failed scan leaves the prior state intact. Report failures and treat freshness as unknown.
 
 Report changes since the last scan separately from pending review. Review pending files together against rules, scenarios and technical decisions. Record affected tasks, tests and unresolved discrepancies in project tickets before running the same command with `--review SCAN_ID` using the printed ID. This acknowledges the entire scan, so leave partial reviews pending. Review never implies implementation or verification. Keep unfinished tickets visible even on unchanged scans.
+
+## Design feedback
+
+During implementation, testing and user validation, flag missing, ambiguous, conflicting or outdated design guidance as soon as it affects the work, even when the design hashes are unchanged. Tell the user directly and record the finding under **Design feedback** on the active ticket.
+
+Identify the relevant design path and heading, explain the gameplay or testing impact, and suggest a concrete edit or ask the specific question needed to resolve it. Distinguish confirmed behavior from provisional choices. If the implementation violates a clear requirement, treat that as a bug unless the user changes the requirement. Keep design/ read-only and continue unaffected work.
 
 ## Ticket checks
 

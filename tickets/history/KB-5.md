@@ -2,16 +2,17 @@
 id: "KB-5"
 title: "Control Nao with twin sticks or keyboard and mouse"
 type: "ticket"
-status: "open"
-conclusion: null
+status: "closed"
+conclusion: Done
 epic: "KB-2"
 depends_on: []
 blockers: []
 design_sha256:
-  design/specification/README.md: "fe03826fbcfcc490d83f62d53157aa78ef303d7dcf320ccc19db3110090edb3a"
+  design/settings/urban_japan.md: "a56f8e5a9b1a19dd2105e9fa2569eea6bb7464a3edda2a5585d57f905478b19f"
+  design/specification/README.md: "b72f9cdc631d3623eedc8d887eb3310829ff8607b56d420d3433b8f6e89ef8dc"
   design/specification/playtesting.md: "797da935cd284e5114068519dd09fa1bcb55100188d8f19d6d7d9aa6ed16a8c0"
-  design/specification/assets.md: "6001fd1e93ce209d2ee4eb1d7a213f3bcf7b0bcf482aee25f795046a3038e441"
-  design/rules.md: "b23c921d218d55769a2d466ce300dcfb6e3884455fde7b4b65619248077d05fd"
+  design/specification/assets.md: "380cd4d2a41682196e9975c9175d5f80ec877bbf762f8e3874fe85f937367563"
+  design/rules.md: "6b42980db2371b97a9dfaf184fac3e7f194cacca21466d98f66efbfcc471e442"
 ---
 
 ## Overview
@@ -33,4 +34,21 @@ With either setup Nao can reach each approach through gaps, cannot walk through 
 
 ## How to test
 
-Run P01 with a gamepad. Circle the Core with the left stick while holding right-stick aim across the road. Release each stick separately and check for drift or aim snapping. Disconnect while moving and reconnect. Verify one responsive Nao. Repeat with keyboard and mouse. Walk diagonally past the Core while aiming behind Nao. Try each wall and gap. Resize to a letterboxed window, aim at each corner and move the pointer onto Nao. Switch focus while moving and return. Check for stuck keys and aim jumps.
+Run P01 with a gamepad. Circle the Core with the left stick while holding right-stick aim across the road. Release each stick separately and check for drift or aim snapping. Disconnect while moving and reconnect. Verify one responsive Nao. Repeat with keyboard and mouse. Walk diagonally past the Core while aiming behind Nao. Try each wall and gap and walk against all eight surrounding buildings. Resize to a letterboxed window, aim at each corner and move the pointer onto Nao. Switch focus while moving and return. Check for stuck keys and aim jumps.
+
+## Verification
+
+P01.4, seed 1042. The user confirmed movement with keyboard and mouse and a physical gamepad, and reported that collisions feel good. Initial tuning uses 192 pixels per second and a 0.22 radial dead zone per stick. The eight rooftop footprints are solid.
+
+- Linux x86_64, Godot 4.8.stable.official.6b1d9928d. Clean import and startup passed. Checked keyboard movement and mouse direction in a virtual display at 1280 × 720 and with letterboxing at 1280 × 900.
+- `godot --headless --path game -s tests/p01_controls.gd` passed. Covered diagonal speed, aim retention, synthetic sticks, focus loss, simulated disconnect and rejoin, walls, a gap, the Core, a turret, a rooftop and map bounds.
+- `godot --headless --path game -s tests/p01_menu.gd` passed for menu, restart and shared clock behavior.
+- The headless test verified the native 80 × 45 grid and collisions against all eight buildings. Physical disconnect/rejoin, high-DPI hardware, Windows and macOS remain unverified.
+
+## Design feedback
+
+The native canvas and eight solid buildings match the specification. The user confirmed that the narrow seams within each block are intentionally impassable for Nao. Nao’s 24-pixel footprint fits the streets but cannot enter a 16-pixel seam. The headless test verified both cases.
+
+## Resolution
+
+Done. The user validated both control schemes and accepted the building collisions and street layout.

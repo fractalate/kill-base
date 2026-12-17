@@ -8,8 +8,8 @@ epic: "KB-2"
 depends_on: []
 blockers: []
 design_sha256:
-  design/specification/README.md: "fe03826fbcfcc490d83f62d53157aa78ef303d7dcf320ccc19db3110090edb3a"
-  design/rules.md: "b23c921d218d55769a2d466ce300dcfb6e3884455fde7b4b65619248077d05fd"
+  design/specification/README.md: "b72f9cdc631d3623eedc8d887eb3310829ff8607b56d420d3433b8f6e89ef8dc"
+  design/rules.md: "6b42980db2371b97a9dfaf184fac3e7f194cacca21466d98f66efbfcc471e442"
   design/specification/playtesting.md: "797da935cd284e5114068519dd09fa1bcb55100188d8f19d6d7d9aa6ed16a8c0"
 ---
 
@@ -31,8 +31,8 @@ Resolve movement before melee and contact damage. Apply short global immunity an
 
 ## Acceptance
 
-The same seed and inputs reproduce arrivals. Runners damage structures and Nao, block each other and can cross a destroyed wall. Simultaneous contact cannot bypass immunity.
+The same seed and inputs reproduce arrivals. Runners damage structures and Nao, block each other and can cross a destroyed wall. Simultaneous contact cannot bypass immunity. Runners must follow the streets around all eight solid buildings without cutting through corners.
 
 ## How to test
 
-Run P01 twice without input and compare spawn ticks and first damage events. Exercise a crowded contact and a low-HP barricade in deterministic tests. Confirm one initial hit, delayed repeat hits, passable rubble and a clean restart after defeat with each input scheme.
+Run P01 twice without input and compare spawn ticks and first damage events. Send runners toward targets across building corners and verify their full footprints remain outside the buildings. Exercise a crowded contact and a low-HP barricade in deterministic tests. Confirm one initial hit, delayed repeat hits, passable rubble and a clean restart after defeat with each input scheme.

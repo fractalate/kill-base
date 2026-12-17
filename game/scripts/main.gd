@@ -9,6 +9,7 @@ var run: Node
 var started := false
 var multiplayer_run := false
 var pad := false
+var menu_device := -1
 
 
 func _ready() -> void:
@@ -49,6 +50,10 @@ func _resume() -> void:
 		run.start(multiplayer_run)
 		started = true
 	run.set_test_menu_open(false)
+	if pad and menu_device >= 0:
+		run.controls.device = menu_device
+		run.controls.using_pad = true
+		run.controls.disconnected = false
 	$Menu.visible = false
 	_update_hints()
 
@@ -64,10 +69,11 @@ func _update_hints() -> void:
 	if started:
 		hint += "      B / ○   Back" if pad else "      Esc   Back"
 	$Menu/Panel/Hint.text = hint
-	run.get_node("HUD/Prompt").text = ("Start" if pad else "Esc") + "   /   Test menu"
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton and event.pressed:
+		menu_device = event.device
 	if event is InputEventJoypadMotion and absf(event.axis_value) > 0.5:
 		pad = true
 		_update_hints()

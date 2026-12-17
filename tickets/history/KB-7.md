@@ -5,7 +5,7 @@ type: "ticket"
 status: "open"
 conclusion: null
 epic: "KB-2"
-depends_on: ["KB-5", "KB-6"]
+depends_on: ["KB-6"]
 blockers: []
 design_sha256:
   design/specification/README.md: "fe03826fbcfcc490d83f62d53157aa78ef303d7dcf320ccc19db3110090edb3a"

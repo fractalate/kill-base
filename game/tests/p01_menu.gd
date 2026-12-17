@@ -42,7 +42,7 @@ func _test() -> void:
 		await _press(JOY_BUTTON_A)
 		assert(main.run.get_instance_id() != old_id)
 		assert(main.run.rng.seed == old_seed)
-		assert(main.run.get_node("HUD/Clock").text == "00:00")
+		assert(main.run.get_node("HUD/ClockBackground/Clock").text == "00:00")
 		assert(main.find_children("World", "", true, false).size() == 1)
 		assert(main.find_children("HUD", "", true, false).size() == 1)
 	main.free()
@@ -54,7 +54,7 @@ func _test() -> void:
 	await _press(JOY_BUTTON_A)
 	await _press(JOY_BUTTON_START)
 	var before: int = shared.run.ticks
-	var clock: Label = shared.run.get_node("HUD/Clock")
+	var clock: Label = shared.run.get_node("HUD/ClockBackground/Clock")
 	var initial := clock.text
 	for tick in Engine.physics_ticks_per_second + 1:
 		await physics_frame

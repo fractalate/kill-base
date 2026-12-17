@@ -7,6 +7,26 @@ const GOLD := Color("ffbd51")
 const PAINT := Color("8394a2")
 
 
+func _ready() -> void:
+	var solids := [Map.CORE] + Map.WALLS + Map.TURRETS
+	for point in Map.roof_positions():
+		solids.append(Rect2i(point, Map.ROOF_SIZE))
+	var bounds := Map.BOUNDS
+	for x in [-1, bounds.end.x]:
+		solids.append(Rect2i(x, 0, 1, bounds.size.y))
+	for y in [-1, bounds.end.y]:
+		solids.append(Rect2i(0, y, bounds.size.x, 1))
+	for rect: Rect2i in solids:
+		var body := StaticBody2D.new()
+		var collider := CollisionShape2D.new()
+		var box := RectangleShape2D.new()
+		box.size = rect.size
+		collider.shape = box
+		body.position = Rect2(rect).get_center()
+		body.add_child(collider)
+		add_child(body)
+
+
 func _draw() -> void:
 	draw_rect(Map.BOUNDS, Color("334157"))
 	for entrance: Vector2i in Map.LANES.values():
@@ -30,14 +50,14 @@ func _draw() -> void:
 	for turret: Rect2i in Map.TURRETS:
 		_turret(turret)
 	_vehicle(Map.CORE)
-	_defender(Map.NAO)
+	for point in Map.roof_positions():
+		_roof(point, MINT if point.x < Map.CENTER.x else Color("f27d88"))
 
 
 func _corner(origin: Vector2i) -> void:
 	draw_set_transform(origin)
 	var west := origin.x == 0
 	var north := origin.y == 0
-	var accent := MINT if west else Color("f27d88")
 	draw_rect(Rect2(0, 0, 480, 232), Color("263449"))
 	var curb := Vector2i(96 if west else 0, 48 if north else 0)
 	draw_rect(Rect2i(curb, Vector2i(384, 184)), Color("75869a"))
@@ -46,9 +66,6 @@ func _corner(origin: Vector2i) -> void:
 			draw_rect(Rect2i(curb + Vector2i(x, y + 4), Vector2i(15, 15)), Color("46566f"))
 	for y in range(12, 232, 32):
 		draw_rect(Rect2(8 if west else 408, y, 64, 2), Color("4c5f76"))
-	for x in [16, 200]:
-		_roof(origin + curb + Vector2i(x, 16), accent)
-	draw_set_transform(origin)
 	var signal_pos := Vector2(458 if west else 22, 220 if north else 9)
 	draw_rect(Rect2(signal_pos - Vector2(20, 8), Vector2(40, 16)), INK)
 	for i in range(3):
@@ -110,18 +127,6 @@ func _vehicle(rect: Rect2i) -> void:
 			draw_rect(Rect2(x, y, 13, 8), INK)
 	draw_rect(Rect2(rect.end.x - 16, rect.position.y + 6, 7, 28), INK)
 	_label("CORE", Vector2(rect.get_center()) + Vector2(-5, 4), 12)
-
-
-func _defender(rect: Rect2i) -> void:
-	draw_set_transform(rect.position)
-	draw_circle(Vector2(12, 14), 13, INK)
-	draw_rect(Rect2(2, 10, 20, 11), Color("ff5367"))
-	draw_rect(Rect2(5, 0, 14, 13), INK)
-	draw_rect(Rect2(10, 5, 9, 6), Color("ffd2a3"))
-	draw_rect(Rect2(16, 6, 2, 2), INK)
-	draw_rect(Rect2(6, 13, 4, 7), GOLD)
-	_label("NAO", Vector2(12, 37))
-	draw_set_transform(Vector2.ZERO)
 
 
 func _label(text: String, at: Vector2, size := 14) -> void:
