@@ -101,6 +101,15 @@ Replace individual RGBA PNGs under [game/art/](game/art/) and rerun the preview.
 
 The [game/](game/) directory contains the complete Godot project. The external design notes are optional.
 
+## Repository maintenance
+
+From the repository root, use Python 3.10+ and a filesystem with symlink support. These tools use the standard library. They live outside the standalone Godot project.
+
+- `tools/ticket list`, `tools/ticket next` and `tools/ticket search KB-10 --refs` inspect work and references. Use `tools/ticket validate` to check records and links. See [ticket commands and approval rules](.agents/skills/game-design-ticket/SKILL.md).
+- `tools/game-test --clean` imports a temporary copy, launches the main scene headlessly and runs all SceneTree tests. `tools/game-test repairs rebuild` runs matching tests in place. Use `--list` to see names. Set `GODOT` or pass `--godot` for a custom executable. Otherwise the runner looks for godot or godot4 on PATH, then build/godot. Logs go under build/test-logs/.
+- `python3 tools/test_tools.py` tests the commands in temporary workspaces.
+- [Project index proposal and manual audit](implementation/project-index-proposal.md) maps common edits to scripts and focused tests.
+
 ## License
 
 [MIT](LICENSE)

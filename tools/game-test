@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Run headless Godot checks. No filters means all SceneTree tests."""
+import argparse
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+GAME = ROOT / "game"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("filters", nargs="*", help="test name or substring, e.g. repairs p03")
+    parser.add_argument("--list", action="store_true", help="list matching tests without launching Godot")
+    parser.add_argument("--clean", action="store_true", help="import and run in a fresh temporary copy")
+    parser.add_argument("--godot", help="engine executable (default GODOT, godot or godot4)")
+    parser.add_argument("--timeout", type=int, default=120, help="seconds per command")
+    args = parser.parse_args()
+    tests = sorted(p for p in (GAME / "tests").glob("*.gd")
+                   if re.search(r"^extends SceneTree\b", p.read_text(), re.M))
+    for term in args.filters:
+        if not any(term in t.name for t in tests):
+            parser.error(f"unknown filter {term!r}, see --list")
+    tests = [t for t in tests if not args.filters or any(f in t.name for f in args.filters)]
+    if not tests:
+        parser.error("no SceneTree tests found")
+    if args.list:
+        print(*(t.stem for t in tests), sep="\n")
+        return 0
+    engine = args.godot or os.getenv("GODOT") or shutil.which("godot") or shutil.which("godot4")
+    if not engine and (ROOT / "build/godot").is_file():
+        engine = ROOT / "build/godot"
+    if not engine or not shutil.which(str(engine)):
+        parser.error("set GODOT or --godot to the Godot 4.8 executable")
+    engine = str(Path(shutil.which(str(engine))).resolve())
+    logs = ROOT / "build" / "test-logs"
+    logs.mkdir(parents=True, exist_ok=True)
+    logs = Path(tempfile.mkdtemp(dir=logs))
+    start = time.monotonic()
+    with tempfile.TemporaryDirectory() as tmp:
+        project = GAME
+        if args.clean:
+            project = shutil.copytree(GAME, Path(tmp) / "game",
+                                      ignore=shutil.ignore_patterns(".godot", "build"))
+
+        def check(name, *options):
+            cmd = [engine, "--headless", "--path", str(project), *options]
+            log = logs / (name + ".log")
+            with log.open("w") as out:
+                try:
+                    result = subprocess.run(cmd, stdout=out, stderr=subprocess.STDOUT, timeout=args.timeout)
+                    success = result.returncode == 0
+                except subprocess.TimeoutExpired:
+                    print(f"Timeout after {args.timeout}s", file=out)
+                    success = False
+            lines = log.read_text(errors="replace").splitlines()
+            if name == "import" and lines:
+                print(lines[0])
+            error = next((i for i, line in enumerate(lines) if "ERROR:" in line), None)
+            if success and error is None:
+                return True
+            print(f"FAIL {name} ({log})")
+            print("\n".join(lines[-8:] if error is None else lines[error:error + 8]))
+            return False
+
+        if not check("import", "--import") or not check("launch", "--quit-after", "5"):
+            print(f"UNRUN {len(tests)} tests")
+            return 1
+        passed = sum(check(t.stem, "--fixed-fps", "60", "--script", f"res://tests/{t.name}")
+                     for t in tests)
+        print(f"Import and launch passed | {passed}/{len(tests)} tests passed | {time.monotonic()-start:.1f}s")
+        print(f"Logs {logs.relative_to(ROOT)}")
+        return int(passed != len(tests))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,354 @@
+#!/usr/bin/env python3
+"""Manage Kill Base Markdown tickets. Run a command with -h for options."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import sys
+from contextlib import contextmanager, nullcontext
+
+ROOT = Path(__file__).resolve().parents[1]
+QUEUE = ROOT / "tickets"
+HISTORY = QUEUE / "history"
+ID = r"KB-[1-9][0-9]*"
+FIELDS = "id title type status conclusion epic depends_on blockers design_sha256".split()
+PENDING = "**Awaiting user validation.**"
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def parse(path):
+    # The repository uses a restricted YAML header: strings, null, inline
+    # JSON lists and a final indented map of reviewed design hashes.
+    text = path.read_text(encoding="utf8")
+    header, body = text.removeprefix("---\n").split("\n---\n", 1)
+    record = {}
+    for line in header.splitlines():
+        key, value = line.strip().split(":", 1)
+        value = value.strip()
+        target = record["design_sha256"] if line.startswith("  ") else record
+        require(isinstance(target, dict), f"{path}: invalid map")
+        require(key not in target, f"{path}: duplicate {key}")
+        if key == "design_sha256" and not value:
+            target[key] = {}
+        elif value.startswith(('"', '[', '{')) or value == "null":
+            target[key] = json.loads(value)
+        else:
+            target[key] = value
+    require(text.startswith("---\n") and set(record) == set(FIELDS)
+            and record["id"] == path.stem, f"{path}: invalid header or ID")
+    record["body"] = body
+    return record
+
+
+def render(r):
+    lines = ["---"]
+    for k in FIELDS:
+        if k == "design_sha256" and r[k]:
+            lines.append(k + ":")
+            lines.extend(f'  {name}: "{digest}"' for name, digest in r[k].items())
+        else:
+            lines.append(k + ": " + json.dumps(r[k], ensure_ascii=False))
+    return "\n".join(lines + ["---", r["body"]])
+
+
+def children(records, key):
+    return [r for r in records.values() if r["epic"] == key]
+
+
+def inherited(records, r, field):
+    return r[field] + (records[r["epic"]][field] if r["epic"] else [])
+
+
+def validate(records):
+    graph = {}
+    for key, r in records.items():
+        require(re.fullmatch(ID, key) and r["type"] in ("ticket", "epic")
+                and isinstance(r["title"], str) and r["title"].strip(), f"{key}: invalid identity")
+        active = r["status"] == "open"
+        require((active and r["conclusion"] is None) or
+                (r["status"] == "closed" and r["conclusion"] in ("Done", "Abandoned")),
+                f"{key}: invalid status or conclusion")
+        parent = r["epic"]
+        if parent is not None:
+            require(r["type"] == "ticket" and parent in records and records[parent]["type"] == "epic",
+                    f"{key}: invalid epic {parent}")
+            require(not active or records[parent]["status"] == "open",
+                    f"{key}: parent {parent} closed, requires separate explicit reopening")
+        for field in ("depends_on", "blockers"):
+            items = r[field]
+            require(isinstance(items, list) and all(isinstance(v, str) and v.strip() for v in items)
+                    and len(set(items)) == len(items), f"{key}: invalid {field}")
+        require(isinstance(r["design_sha256"], dict), f"{key}: invalid design map")
+        for name, digest in r["design_sha256"].items():
+            require(name.startswith("design/") and ".." not in Path(name).parts
+                    and re.fullmatch("[a-f0-9]{64}", digest), f"{key}: invalid digest for {name}")
+        if active:
+            graph[key] = inherited(records, r, "depends_on")
+            for dep in graph[key]:
+                require(dep in records and records[dep]["type"] == "ticket"
+                        and records[dep]["status"] == "open", f"{key}: invalid prerequisite {dep}")
+    visited = set()
+
+    def visit(key, stack):
+        require(key not in stack, f"dependency cycle at {key}")
+        if key not in visited:
+            for dep in graph[key]:
+                visit(dep, stack | {key})
+            visited.add(key)
+
+    for key in graph:
+        visit(key, set())
+
+
+def load():
+    require(HISTORY.is_dir() and not HISTORY.is_symlink() and not QUEUE.is_symlink(),
+            "expected local tickets/history directory")
+    records = {}
+    for path in sorted(HISTORY.glob("KB-*.md"), key=lambda p: int(p.stem[3:])):
+        require(not path.is_symlink(), f"unexpected history link {path}")
+        records[path.stem] = parse(path)
+    validate(records)
+    links = {p.stem: p for p in QUEUE.glob("KB-*.md")}
+    expected = {key for key, r in records.items() if r["status"] == "open"}
+    require(set(links) == expected, f"open link mismatch: {sorted(set(links) ^ expected)}")
+    for key, link in links.items():
+        require(link.is_symlink() and os.readlink(link) == f"history/{link.name}",
+                f"unexpected link target {link}")
+    return records
+
+
+@contextmanager
+def lock():
+    require(not QUEUE.is_symlink(), "unexpected queue link")
+    directory = QUEUE / ".ticket-lock"
+    try:
+        directory.mkdir()
+    except FileExistsError:
+        raise ValueError(f"another ticket edit holds {directory}") from None
+    try:
+        yield directory
+    finally:
+        for staged in directory.glob("KB-*.md"):
+            staged.unlink()
+        directory.rmdir()
+
+
+def save(records, before, tmp):
+    validate(records)
+    changed = [k for k, r in records.items() if before.get(k) != render(r)]
+    undo = []
+    try:
+        for key in changed:
+            path = HISTORY / f"{key}.md"
+            link = QUEUE / path.name
+            target = f"history/{path.name}"
+            data = render(records[key])
+            if key in before:
+                old = path.read_bytes()
+                require(render(parse(path)) == before[key], f"{key} changed during operation")
+                staged = tmp / path.name
+                staged.write_text(data, encoding="utf8")
+                staged.replace(path)
+                undo.append(lambda p=path, b=old: p.write_bytes(b))
+            else:
+                with path.open("x", encoding="utf8") as output:
+                    undo.append(path.unlink)
+                    output.write(data)
+            if records[key]["status"] == "closed":
+                require(link.is_symlink() and os.readlink(link) == target, f"unexpected {link}")
+                link.unlink()
+                undo.append(lambda p=link, t=target: p.symlink_to(t))
+            elif not link.is_symlink():
+                link.symlink_to(target)
+                undo.append(link.unlink)
+        load()
+    except Exception:
+        for restore in reversed(undo):
+            restore()
+        raise
+
+
+def summary(records, r):
+    key = r["id"]
+    if r["status"] == "closed":
+        state = r["conclusion"]
+    else:
+        reasons = inherited(records, r, "depends_on") + inherited(records, r, "blockers")
+        if PENDING in r["body"]:
+            reasons.append("awaiting user validation")
+        state = ", ".join(reasons) or "ready"
+        if r["type"] == "epic":
+            kids = children(records, key)
+            counts = [sum((c["conclusion"] or "open") == s for c in kids)
+                      for s in ("open", "Done", "Abandoned")]
+            state = "epic %d open, %d Done, %d Abandoned" % tuple(counts) + (
+                " | " + state if reasons else "")
+    return f'{key} [{state}] {r["title"]}'
+
+
+def search(records, args):
+    term = args.term
+    pattern = re.escape(term)
+    if re.fullmatch(ID, term, re.I):
+        pattern = r"\b" + pattern + r"\b"
+    for key, r in records.items():
+        if args.open and r["status"] != "open":
+            continue
+        if args.refs and key == term.upper():
+            continue
+        lines = (HISTORY / f"{key}.md").read_text().splitlines()
+        hits = [(n, line) for n, line in enumerate(lines, 1) if re.search(pattern, line, re.I)]
+        if hits:
+            # Prefer a prose cross-reference to an epic field in the header.
+            if not args.lines:
+                hits.sort(key=lambda hit: hit[1].startswith(("epic:", "depends_on:")))
+            print(summary(records, r))
+            for n, line in hits if args.lines else hits[:1]:
+                pos = max(0, re.search(pattern, line, re.I).start() - 48)
+                print(f"  {n} {line[pos:pos+150]}")
+
+
+def hashes(r, paths):
+    for name in paths:
+        require(re.fullmatch(r"design/[\w./-]+\.md", name) and ".." not in Path(name).parts,
+                f"invalid design path {name}")
+        digest = hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
+        r["design_sha256"][name] = digest
+
+
+def edit(records, args):
+    cmd = args.command
+    if cmd == "new":
+        key = "KB-" + str(max((int(k[3:]) for k in records), default=0) + 1)
+        body = "\n" + "\n\n".join("## " + s for s in ("Overview", "Work", "Acceptance", "How to test")) + "\n"
+        r = dict(id=key, title=args.title, type=args.type, status="open", conclusion=None,
+                 epic=args.epic, depends_on=[], blockers=[], design_sha256={}, body=body)
+        records[key] = r
+    else:
+        key = args.id
+        r = records[key]
+        expected = "closed" if cmd == "reopen" else "open"
+        require(r["status"] == expected, f"{key} must be {expected}")
+    if cmd in ("new", "update"):
+        for field in ("depends_on", "blockers"):
+            value = getattr(args, field)
+            if value is not None:
+                r[field] = value
+        hashes(r, args.reviewed)
+        if args.body:
+            body = sys.stdin.read() if args.body == "-" else Path(args.body).read_text()
+            require(body.strip() and not body.startswith("---"), "supply Markdown body only")
+            r["body"] = "\n" + body.strip() + "\n"
+    else:
+        require(args.note.strip(), "provide a reason or confirmation")
+        r["body"] = r["body"].replace(PENDING + " ", "").replace(PENDING, "").rstrip()
+        if cmd == "reopen":
+            r.update(status="open", conclusion=None)
+            r["body"] += f"\n\n## Reopened\n\n{args.note}\n"
+        else:
+            kids = children(records, key)
+            require(all(c["status"] == "closed" for c in kids), "open children remain")
+            if not args.abandoned:
+                require(not inherited(records, r, "depends_on") and not inherited(records, r, "blockers"),
+                        "unresolved blockers")
+            r.update(status="closed", conclusion="Abandoned" if args.abandoned else "Done")
+            r["body"] += f'\n\n## Resolution\n\n{r["conclusion"]} — {args.note}\n'
+            for other in records.values():
+                if other["status"] == "open" and key in other["depends_on"]:
+                    other["depends_on"].remove(key)
+                    if args.abandoned:
+                        other["blockers"].append(f"Reassess unmet prerequisite {key} with the user")
+                    print("Updated", other["id"])
+    return r
+
+
+def arguments():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("validate")
+    commands.add_parser("next")
+    commands.add_parser("list").add_argument("--all", action="store_true")
+    find = commands.add_parser("search", help="case-insensitive literal search including history")
+    find.add_argument("term")
+    find.add_argument("--refs", action="store_true", help="omit the referenced record itself")
+    find.add_argument("--lines", action="store_true", help="show every matching line")
+    find.add_argument("--open", action="store_true")
+    for cmd in ("show", "check", "new", "update", "close", "reopen"):
+        sub = commands.add_parser(cmd)
+        if cmd == "new":
+            sub.add_argument("title")
+            sub.add_argument("--type", choices=["epic", "ticket"], default="ticket")
+            sub.add_argument("--epic")
+        else:
+            sub.add_argument("id", type=str.upper)
+        if cmd in ("new", "update"):
+            sub.add_argument("--body", help="Markdown body file or - for stdin")
+            sub.add_argument("--depends-on", nargs="*", help="replace prerequisites, empty clears")
+            sub.add_argument("--blockers", nargs="*", help="replace blocker strings, empty clears")
+            sub.add_argument("--reviewed", nargs="+", default=[], help="record reviewed design file hashes")
+        if cmd in ("close", "reopen"):
+            sub.add_argument("--note", required=True, help="user confirmation or reason")
+        if cmd == "close":
+            group = sub.add_mutually_exclusive_group(required=True)
+            group.add_argument("--confirmed", action="store_true")
+            group.add_argument("--abandoned", action="store_true")
+        if cmd == "reopen":
+            sub.add_argument("--user-requested", required=True, action="store_true",
+                             help="only after explicit user request to reopen this ID")
+    return parser.parse_args()
+
+
+def main():
+    args = arguments()
+    cmd = args.command
+    writing = cmd in ("new", "update", "close", "reopen")
+    with lock() if writing else nullcontext() as tmp:
+        records = load()
+        if hasattr(args, "id"):
+            require(args.id in records, f"unknown ticket {args.id}")
+        if writing:
+            before = {k: render(r) for k, r in records.items()}
+            r = edit(records, args)
+            save(records, before, tmp)
+            print(summary(records, r))
+        elif cmd == "validate":
+            print(f"{len(records)} records OK")
+        elif cmd == "search":
+            search(records, args)
+        elif cmd == "show":
+            print((HISTORY / f"{args.id}.md").read_text().rstrip())
+        elif cmd == "check":
+            r = records[args.id]
+            for item in [r] + ([records[r["epic"]]] if r["epic"] else []):
+                print(summary(records, item))
+                for path, old in item["design_sha256"].items():
+                    try:
+                        new = hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
+                        if new != old:
+                            print("CHANGED", path)
+                    except OSError:
+                        print("UNAVAILABLE", path)
+        else:
+            rows = []
+            for r in records.values():
+                if cmd == "next":
+                    if (r["type"] == "ticket" and r["status"] == "open"
+                            and not inherited(records, r, "depends_on")
+                            and not inherited(records, r, "blockers") and PENDING not in r["body"]):
+                        rows.append(summary(records, r))
+                elif args.all or r["status"] == "open":
+                    rows.append(summary(records, r) + (f' ({r["epic"]})' if r["epic"] else ""))
+            print("\n".join(rows) or "None")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        sys.exit(f"ticket: {error}")
