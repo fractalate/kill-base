@@ -9,10 +9,10 @@ const PUSH_DISTANCE := 128.0
 const FRAMES := ["defenders/nao", "test/tall", "test/padded"]
 const LANES := ["west", "east", "north", "south", "blocked"]
 const PADDED_RUNNER := "test/padded_runner"
-const KEYS := [KEY_G, KEY_P, KEY_F, KEY_V, KEY_H, KEY_R, KEY_T, KEY_B, KEY_E, KEY_SPACE, KEY_C]
+const KEYS := [KEY_G, KEY_P, KEY_F, KEY_V, KEY_H, KEY_R, KEY_T, KEY_B, KEY_E, KEY_SPACE, KEY_C, KEY_K]
 const BUTTONS := [JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER,
 	JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN,
-	JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_RIGHT_STICK]
+	JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_LEFT_STICK]
 
 @onready var world := get_parent()
 @onready var run := world.get_parent()
@@ -91,6 +91,7 @@ func advance(nao: CharacterBody2D) -> void:
 			10:
 				if entry_index >= 0:
 					_entry(entry_index)
+			11: _combat()
 	pending.clear()
 	if visible:
 		queue_redraw()
@@ -108,6 +109,7 @@ func _reset(title: String, at: Vector2) -> void:
 	entry_index = -1
 	scenario = title
 	player.place(at)
+	run.reset_combat()
 	run.player_hp = Map.NAO_HP
 	run.immune_until = 0
 	world.show_health(Map.WALLS[2], Map.durability(Map.WALLS[2]))
@@ -166,6 +168,14 @@ func _step() -> void:
 	var runner: Runner = run.runners[0]
 	runner.advance_entry(1.0)
 	steps += 1
+
+
+func _combat() -> void:
+	_reset("Combat", Vector2(184, 488))
+	var variant := Map.RUNNER.duplicate()
+	variant.speed = 40.0
+	variant.notice = 2000
+	_spawn("roof_combat", variant, Vector2(272, 488), player.position, true)
 
 
 func _encounter() -> void:

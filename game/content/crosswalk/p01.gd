@@ -1,6 +1,6 @@
 extends RefCounted
 
-const BUILD := "P01.8"
+const BUILD := "P01.9"
 const SEED := 1042
 const TILE := 16
 const GRID := Vector2i(80, 45)
@@ -50,9 +50,13 @@ static func roof_positions() -> Array[Vector2i]:
 const NAO_HP := 100
 const IMMUNITY := 30
 const WARNING_GAP := 48.0 # Maximum separation between hitboxes in pixels.
+const NAGINATA := {"reach": 52.0, "arc": 120.0, "damage": 30, "interval": 42}
+const TURRET_GUN := {"reach": 244.0, "damage": 15, "interval": 94}
+const PICKUP_REACH := 33.0
 const RUNNER := {
 	"id": "runner", "sprite": "enemies/runner", "size": Vector2(16, 16),
 	"speed": 82.0, "hp": 30, "notice": 96.0,
+	"xp": 5, "bp": 2,
 	"contact": 10, "contact_interval": 72,
 	"melee": 12, "melee_interval": 60,
 }

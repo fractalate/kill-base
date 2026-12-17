@@ -18,6 +18,7 @@ var melee_ready := 0
 var obstacle := Rect2i()
 var facing := 1
 var destination := Vector2.INF
+var pushed_contact := false
 var pursuing := false
 var waypoint := Vector2.INF
 
@@ -121,6 +122,24 @@ func advance(world: Node2D, defender: Vector2, core_alive: bool, delta: float,
 		if away.dot(axis) < 0:
 			axis = -axis
 		move_and_collide(axis * overlap)
+
+
+func yield_to_player(movement: Vector2, defender: Vector2) -> void:
+	if movement.is_zero_approx() or manual_entry or entry_boundary:
+		return
+	var away := position - defender
+	if away.dot(movement) <= 0:
+		return
+	var side := movement.normalized().orthogonal()
+	var offset := away.dot(side)
+	if offset < 0 or (is_zero_approx(offset) and serial % 2 == 1):
+		side = -side
+	# Nao ignores the runner layer. Move the runner sideways against the
+	# other bodies, trying the opposite side if the queue blocks the first.
+	var push := side * movement.length() * 1.5
+	var hit := move_and_collide(push)
+	if hit and hit.get_travel().length() < 0.1:
+		move_and_collide(-push)
 
 
 func touching(defender_hitbox: Rect2) -> bool:

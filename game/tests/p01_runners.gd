@@ -123,7 +123,7 @@ func _replay() -> void:
 					assert(absi(event[0] - (60 if event[2] == 0 else 90)) <= 2)
 				arrivals.erase(event[2])
 		assert(arrivals.is_empty(), str(arrivals))
-		print("Replay ", pass_index, " to tick ", run.ticks, " with ", run.runners.size(), " arrivals")
+		print("Replay ", pass_index, " to tick ", run.ticks, " with ", run.next_serial, " arrivals")
 		if pass_index == 0:
 			baseline = run.events.duplicate(true)
 		else:
@@ -141,5 +141,6 @@ func _replay() -> void:
 		await process_frame
 		assert(main.run != run and main.run.player_hp == Map.NAO_HP)
 		assert(main.run.runners.is_empty() and not main.run.defeated)
+		assert(main.run.pickups.is_empty() and main.run.xp == 0 and main.run.shared_bp == 0)
 		assert(main.run.get_node("World").hp[Map.WALLS[2]] == Map.durability(Map.WALLS[2]))
 	main.free()

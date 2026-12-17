@@ -3,6 +3,7 @@ extends Node
 signal defeat
 
 const StreetTest := preload("res://scripts/p03.gd")
+const Attacks := preload("res://scripts/attacks.gd")
 const Runner := preload("res://scripts/runner.gd")
 const Preset := preload("res://content/crosswalk/p01.gd")
 
@@ -17,6 +18,12 @@ var runners: Array[Runner] = []
 var spawned: Array[int] = []
 var schedule_valid := false
 var events: Array = []
+var next_serial := 0
+var xp := 0
+var shared_bp := 0
+var pickups: Array[Dictionary] = []
+var swing_ready := 1
+var turret_ready := {}
 var player_hp := Preset.NAO_HP
 var immune_until := 0
 var defeated := false
@@ -94,18 +101,28 @@ func _input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	ticks += 1
 	_dispatch()
+	var before: Vector2 = nao.position
 	nao.walk(controls.movement() * Preset.MOVE_SPEED)
+	var movement: Vector2 = nao.position - before
 	controls.update_aim(nao.position)
 	nao.point_toward(controls.aim)
 	if street:
 		street.advance(nao)
+	var combat := not quiet or street.scenario == "Combat"
 	for runner in runners:
+		runner.pushed_contact = runner.touching(nao.ground.hitbox())
+		if runner.pushed_contact:
+			runner.yield_to_player(movement, nao.position)
 		runner.advance($World, nao.position, $World.hp[Preset.CORE] > 0, delta, nao.ground.size)
 		if runner.first_visible($World.catalog):
 			if runner.manual_entry:
 				print("P03 ", runner.entry_lane, " first visible tick ", ticks, " at ", street.steps, " px")
 			events.append([ticks, "first_visible", runner.serial, runner.entry_lane, runner.position])
+	if combat:
+		_attacks()
 	_resolve_hits()
+	if combat:
+		_resolve_rewards()
 	if street:
 		street.after_hits()
 	_update_hud()
@@ -118,6 +135,9 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_hud() -> void:
+	$HUD/Rewards.visible = not quiet or street.scenario == "Combat"
+	$HUD/Rewards/XP.text = "XP  %d" % xp
+	$HUD/Rewards/BP.text = "Team BP  %d" % shared_bp
 	var entry := street != null and street.entry_index >= 0
 	if entry:
 		$HUD/MapBackground/MapName.text = street.entry_status()
@@ -135,8 +155,8 @@ func _update_hud() -> void:
 			else "E Next lane    Space Step 1 px    C Reset    F Padding\nG Outlines    H Contact    R Routes    B Breach    Esc Menu")
 	elif street:
 		$HUD/PromptBackground/Prompt.text = (
-			"X Outlines    Y Push    LB Frame    RB Window    A Entry    Start Menu\nD-pad    Up Contact    Left Routes    Right Swap    Down Breach" if controls.using_pad
-			else "G Outlines    P Push    F Frame    V Window    E Entry    Esc Menu\nH Contact    R Routes    T Swap    B Breach")
+			"X Outlines    Y Push    LB Frame    RB Window    A Entry    L3 Combat    Start Menu\nD-pad    Up Contact    Left Routes    Right Swap    Down Breach" if controls.using_pad
+			else "G Outlines    P Push    F Frame    V Window    E Entry    K Combat    Esc Menu\nH Contact    R Routes    T Swap    B Breach")
 	elif controls.using_pad:
 		$HUD/PromptBackground/Prompt.text = "Left stick   Move     Right stick   Aim     Start   Menu"
 	else:
@@ -178,7 +198,8 @@ func spawn_entry(lane: String, variant: Dictionary, spawn: Vector2, stepped: boo
 		events.append([ticks, "rejected", error])
 		return error
 	var runner := Runner.new(variant)
-	runner.serial = runners.size()
+	runner.serial = next_serial
+	next_serial += 1
 	runner.position = spawn
 	$World.add_child(runner)
 	runner.begin_entry($World, lane, stepped)
@@ -187,11 +208,82 @@ func spawn_entry(lane: String, variant: Dictionary, spawn: Vector2, stepped: boo
 	return ""
 
 
+func reset_combat() -> void:
+	xp = 0
+	shared_bp = 0
+	pickups.clear()
+	turret_ready.clear()
+	swing_ready = ticks
+	$World/Combat.beams.clear()
+	$World/Combat.flights.clear()
+	$World/Combat.swing_tick = ticks - $World/Combat.SWING_TICKS
+	$World/Combat.refresh()
+
+
+func _attacks() -> void:
+	var hits: Array[Dictionary] = []
+	if ticks >= swing_ready:
+		swing_ready = ticks + Preset.NAGINATA.interval
+		$World/Combat.swing_tick = ticks
+		$World/Combat.swing_aim = nao.aim
+		for runner in runners:
+			if Attacks.swept($World, nao.position, nao.aim, runner.ground.hitbox()):
+				hits.append({"target": runner, "damage": Preset.NAGINATA.damage, "source": "nao"})
+	for turret in Preset.TURRETS:
+		if $World.hp[turret] <= 0 or ticks < turret_ready.get(turret, 0):
+			continue
+		var target := Attacks.nearest($World, turret, runners, Preset.TURRET_GUN.reach)
+		if not target:
+			continue
+		turret_ready[turret] = ticks + Preset.TURRET_GUN.interval
+		$World/Combat.fire(ticks, Rect2(turret).get_center(), target.ground.hitbox().get_center())
+		var source: String = "west_turret" if turret == Preset.TURRETS[0] else "east_turret"
+		hits.append({"target": target, "damage": Preset.TURRET_GUN.damage, "source": source})
+	# Select every target from the same snapshot before applying any damage.
+	for hit in hits:
+		var runner: Runner = hit.target
+		runner.hp = maxi(0, runner.hp - hit.damage)
+		events.append([ticks, "hit", hit.source, runner.serial, runner.hp])
+
+
+func _resolve_rewards() -> void:
+	var dead: Array[Runner] = []
+	for runner in runners:
+		if runner.hp <= 0:
+			dead.append(runner)
+	for runner in dead:
+		events.append([ticks, "death", runner.serial, runner.position.round()])
+		runners.erase(runner)
+		$World.remove_child(runner)
+		runner.queue_free()
+	for runner in dead:
+		# Keep both icons distinct even when the kill straddles a map edge.
+		var center := runner.position.round().clamp(Vector2(6, 14), Vector2(Preset.BOUNDS.end) - Vector2(6, 14))
+		for kind in ["xp", "bp"]:
+			var point := center + Vector2(0, -8 if kind == "xp" else 8)
+			pickups.append({"kind": kind, "point": point, "amount": runner.definition[kind], "serial": runner.serial})
+			events.append([ticks, "drop", runner.serial, kind, point])
+	var loose: Array[Dictionary] = []
+	for token in pickups:
+		if nao.position.distance_squared_to(token.point) > Preset.PICKUP_REACH * Preset.PICKUP_REACH:
+			loose.append(token)
+			continue
+		$World/Combat.collect(ticks, token)
+		if token.kind == "xp":
+			xp += token.amount
+		else:
+			shared_bp += token.amount
+		events.append([ticks, "collect", token.serial, token.kind, token.amount])
+	pickups = loose
+	$World/Combat.refresh()
+
+
 func _resolve_hits() -> void:
 	for runner in runners:
 		if runner.manual_entry:
 			continue
-		if not runner.destination.is_finite() and runner.touching(nao.ground.hitbox()) and ticks >= immune_until and ticks >= runner.contact_ready:
+		var contact := runner.pushed_contact or runner.touching(nao.ground.hitbox())
+		if contact and not runner.destination.is_finite() and ticks >= immune_until and ticks >= runner.contact_ready:
 			immune_until = ticks + Preset.IMMUNITY
 			runner.contact_ready = ticks + runner.definition.contact_interval
 			player_hp = maxi(0, player_hp - runner.definition.contact)

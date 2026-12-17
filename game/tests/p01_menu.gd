@@ -38,6 +38,8 @@ func _street_test(pad: bool) -> void:
 	assert(main.street.has_focus())
 	await press.call(select)
 	assert(main.run.quiet and main.started)
+	await press.call(JOY_BUTTON_LEFT_STICK if pad else KEY_K)
+	assert(main.run.street.scenario == "Combat")
 	await press.call(JOY_BUTTON_A if pad else KEY_E)
 	assert(main.run.street.entry_index == 0)
 	await press.call(JOY_BUTTON_B if pad else KEY_SPACE)

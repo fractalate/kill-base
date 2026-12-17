@@ -10,9 +10,9 @@ blockers: []
 design_sha256:
   design/specification/README.md: "b5b652560856548418b589965282b149b0511d9c46ef32ad2a6a147a8ab011d4"
   design/specification/playtesting.md: "b68908b28a8ce54e8d4358ab5a49b8ed88af2d9a9b56c043e5b59edcd2463383"
-  design/specification/assets.md: "fece1db3da9b007801031226cd2695e0413e709ca8ce06d479cb0aa533a77d77"
+  design/specification/assets.md: "8199a3a834e93bae137f9af6512e262f2fb900617b6903f4ce0d1ac01fb16bf3"
   design/settings/urban_japan.md: "a56f8e5a9b1a19dd2105e9fa2569eea6bb7464a3edda2a5585d57f905478b19f"
-  design/rules.md: "f73e8a7cdd37e82ec57694d4754b80090012e999719293141446212226842892"
+  design/rules.md: "4f7e43200b8cc01401934fbc7bbdd4fa3a27ace3b736f6ae822dadff5a63317b"
   design/scenarios.md: "f36cc6038b678c601ffb3f066fcca2addacc302f2b651a608a0bee73f3646197"
 ---
 
