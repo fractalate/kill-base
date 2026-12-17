@@ -1,5 +1,6 @@
 extends Node2D
 
+const Routes := preload("res://scripts/street_routes.gd")
 const Ground := preload("res://scripts/ground.gd")
 const Map := preload("res://content/crosswalk/p01.gd")
 const INK := Color("10192b")
@@ -13,7 +14,7 @@ var structures := {}
 var hp := {}
 var placements: Dictionary[String, Ground] = {}
 var foundations: Array[Rect2i] = []
-var _street_grids := {}
+var _routes := {}
 
 
 func _ready() -> void:
@@ -46,43 +47,49 @@ func add_foundation(id: String, rect: Rect2i, sprite_key := "buildings/street_bu
 	# Keep the full foundation even when only part lies in the viewport.
 	_add_solid(rect, id, sprite_key)
 	foundations.append(rect)
-	_street_grids.clear()
+	_routes.clear()
 
 
-func _build_streets(size: Vector2) -> Dictionary:
-	var streets := AStarGrid2D.new()
-	streets.region = Rect2i(Vector2i.ZERO, Map.GRID)
-	streets.cell_size = Vector2.ONE * Map.TILE
-	streets.offset = streets.cell_size / 2
-	streets.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	streets.update()
-	var obstacles: Array[AABB] = []
-	for foundation in foundations:
-		var clearance := Rect2(Vector2(foundation.position) - size / 2, Vector2(foundation.size) + size)
-		obstacles.append(AABB(Vector3(clearance.position.x, clearance.position.y, -1),
-				Vector3(clearance.size.x, clearance.size.y, 2)))
-		for x in Map.GRID.x:
-			for y in Map.GRID.y:
-				var cell := Vector2i(x, y)
-				if clearance.has_point(streets.get_point_position(cell)):
-					streets.set_point_solid(cell)
-	return {"grid": streets, "obstacles": obstacles}
+func routes(size: Vector2) -> Routes:
+	if not _routes.has(size):
+		_routes[size] = Routes.new(size, foundations)
+	return _routes[size]
 
 
-func street_step(origin: Vector2, target: Vector2, size: Vector2) -> Vector2:
-	# Share the broad route search between actors with identical ground dimensions.
-	if not _street_grids.has(size):
-		_street_grids[size] = _build_streets(size)
-	var streets: AStarGrid2D = _street_grids[size].grid
-	for volume: AABB in _street_grids[size].obstacles:
-		if volume.intersects_segment(Vector3(origin.x, origin.y, 0), Vector3(target.x, target.y, 0)) != null:
-			var start := Vector2i(origin / Map.TILE)
-			var end := Vector2i(target / Map.TILE)
-			var path := streets.get_point_path(start, end, true)
-			if path.size() > 1:
-				return path[1]
+func spawn_error(lane: String, variant: Dictionary, start: Vector2, goal: Vector2) -> String:
+	var size: Vector2 = variant.size
+	var footprint := Rect2(start - size / 2, size)
+	var prefix := "%s / %s" % [lane, variant.id]
+	if not routes(size).clear(start, start):
+		return prefix + " blocked spawn"
+	for rect: Rect2i in structures:
+		if hp[rect] > 0 and footprint.intersects(Rect2(rect)):
+			return prefix + " blocked spawn"
+	if routes(size).path(start, goal).is_empty():
+		return prefix + " unreachable approach"
+	return ""
+
+
+func street_path(origin: Vector2, target: Vector2, size: Vector2) -> PackedVector2Array:
+	var path := routes(size).path(origin, target)
+	# Attackable structures stop the approach at first contact. Read current
+	# solidity on every query so breaches and restorations apply immediately.
+	for i in range(1, path.size()):
+		var a := Vector3(path[i - 1].x, path[i - 1].y, 0)
+		var b := Vector3(path[i].x, path[i].y, 0)
+		var stopped := false
+		for rect: Rect2i in structures:
+			if hp[rect] <= 0:
+				continue
+			var hit = Routes.expanded(rect, size).intersects_segment(a, b)
+			if hit != null:
+				b = hit
+				stopped = true
+		if stopped:
+			path.resize(i + 1)
+			path[i] = Vector2(b.x, b.y)
 			break
-	return target
+	return path
 
 
 func show_health(rect: Rect2i, value: int) -> void:

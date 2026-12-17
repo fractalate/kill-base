@@ -3,6 +3,8 @@ extends Node2D
 const Ground := preload("res://scripts/ground.gd")
 const Map := preload("res://content/crosswalk/p01.gd")
 const World := preload("res://scripts/crosswalk.gd")
+const PLAYER_COLOR := Color("66e2cf")
+const DANGER := Color("ff735e")
 const INK := Color("10192b")
 
 @onready var world: World = get_parent()
@@ -37,6 +39,7 @@ func _draw() -> void:
 		var tint: Color = actor.modulate if actor else Color.WHITE
 		world.catalog.draw_frame(self, ground.sprite_key, ground.anchor().round(), mirrored, tint)
 
+	_visibility(order, actors)
 	for entry in Map.BASE:
 		var rect: Rect2i = entry.rect
 		if world.hp[rect] > 0:
@@ -45,6 +48,57 @@ func _draw() -> void:
 			_status(rect, Vector2(ground.anchor().x, frame.position.y), world.hp[rect])
 		elif rect == Map.CORE:
 			_label("CORE DOWN", Vector2(rect.get_center()) + Vector2(0, 4))
+
+
+# A foreground structure masks only the opaque source pixels it covers.
+func _covered(actor: CharacterBody2D, front: Ground, color: Color) -> bool:
+	var ground: Ground = actor.ground
+	var mirrored: bool = actor.facing < 0
+	var catalog := world.catalog
+	var frame := Rect2i(catalog.frame_rect(ground.sprite_key, ground.anchor().round(), mirrored))
+	var cover := Rect2i(catalog.frame_rect(front.sprite_key, front.anchor().round()))
+	var overlap := frame.intersection(cover).intersection(Map.BOUNDS)
+	if not overlap.has_area():
+		return false
+	var art := catalog.images[ground.sprite_key]
+	var roof := catalog.images[front.sprite_key]
+	var hidden := false
+	for y in range(overlap.position.y, overlap.end.y):
+		var start := -1
+		for x in range(overlap.position.x, overlap.end.x + 1):
+			var u := frame.end.x - 1 - x if mirrored else x - frame.position.x
+			var masked := x < overlap.end.x and art.get_pixel(u, y - frame.position.y).a > 0.0 \
+				and roof.get_pixel(x - cover.position.x, y - cover.position.y).a > 0.0
+			if masked and start < 0:
+				start = x
+			elif not masked and start >= 0:
+				draw_rect(Rect2i(start, y, x - start, 1), color)
+				hidden = true
+				start = -1
+	return hidden
+
+
+func _visibility(order: Array[Ground], actors: Dictionary) -> void:
+	var threats: Array[Vector2] = []
+	var nao := world.get_node("Nao")
+	for ground: Ground in actors:
+		var actor: CharacterBody2D = actors[ground]
+		var defender := actor == nao
+		if not defender and not actor.imminent(nao.ground.hitbox(), world):
+			continue
+		var hidden := false
+		for front in order:
+			if not actors.has(front) and _behind(ground, front):
+				if _covered(actor, front, PLAYER_COLOR if defender else DANGER):
+					hidden = true
+		if hidden and not defender:
+			threats.append(ground.anchor())
+	for feet in threats:
+		var point := (feet - Vector2(0, 33)).clamp(Vector2(10, 10), Vector2(Map.BOUNDS.end) - Vector2(10, 10))
+		draw_circle(point, 10, INK)
+		draw_circle(point, 8, DANGER)
+		draw_rect(Rect2(point - Vector2(1, 5), Vector2(2, 6)), INK)
+		draw_rect(Rect2(point + Vector2(-1, 3), Vector2(2, 2)), INK)
 
 
 func _label(text: String, at: Vector2, size := 14) -> void:

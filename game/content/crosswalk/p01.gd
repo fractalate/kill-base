@@ -41,6 +41,7 @@ static func roof_positions() -> Array[Vector2i]:
 # P01 tuning. Durations and arrival times are in physics ticks.
 const NAO_HP := 100
 const IMMUNITY := 30
+const WARNING_GAP := 48.0 # Maximum separation between hitboxes in pixels.
 const RUNNER := {
 	"id": "runner", "sprite": "enemies/runner", "size": Vector2(16, 16),
 	"speed": 82.0, "hp": 30, "notice": 96.0,

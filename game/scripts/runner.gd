@@ -12,6 +12,8 @@ var contact_ready := 0
 var melee_ready := 0
 var obstacle := Rect2i()
 var facing := 1
+var destination := Vector2.INF
+var pursuing := false
 var waypoint := Vector2.INF
 
 
@@ -39,10 +41,18 @@ func advance(world: Node2D, defender: Vector2, core_alive: bool, delta: float,
 			waypoint = Vector2.INF
 		else:
 			target = waypoint
-	var direction := position.direction_to(world.street_step(position, target, ground.size))
+	if destination.is_finite():
+		target = destination
+	pursuing = hunt and not destination.is_finite()
+	var path: PackedVector2Array = world.street_path(position, target, ground.size)
+	var step := path[1] if path.size() > 1 else position
+	var direction := position.direction_to(step)
 	if absf(direction.x) > 0.01:
 		facing = 1 if direction.x > 0 else -1
 	var motion := direction * float(definition.speed) * delta
+	# Land on turn points before sweeping the next segment.
+	if (path.size() > 2 or step == target) and step.distance_to(position) < motion.length():
+		motion = step - position
 	var hit := move_and_collide(motion)
 	if hit:
 		var body := hit.get_collider()
@@ -65,3 +75,14 @@ func advance(world: Node2D, defender: Vector2, core_alive: bool, delta: float,
 
 func touching(defender_hitbox: Rect2) -> bool:
 	return ground.hitbox().grow(CONTACT_MARGIN).intersects(defender_hitbox, true)
+
+
+func imminent(defender: Rect2, world: Node2D) -> bool:
+	if not pursuing or obstacle.has_area():
+		return false
+	var box := ground.hitbox()
+	var gap := ((box.get_center() - defender.get_center()).abs() - (box.size + defender.size) / 2).max(Vector2.ZERO)
+	if gap.length() > Map.WARNING_GAP:
+		return false
+	var path: PackedVector2Array = world.street_path(position, defender.get_center(), ground.size)
+	return path.size() == 2 and path[1].is_equal_approx(defender.get_center())

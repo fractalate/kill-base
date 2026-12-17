@@ -18,12 +18,25 @@ Kill Base is a 2D base defense game built with Godot 4.8 stable and the Compatib
 | Back to arena | Esc | B / Circle |
 | P03 footprint outlines | G | X / Square |
 | P03 push along aim | P | Y / Triangle |
+| Cycle normal, tall and padded Nao | F | LB / L1 |
+| Toggle the window in the lower-left roof | V | RB / R1 |
+| Start a contact encounter | H | D-pad up |
+| Run the alley and detour | R | D-pad left |
+| Swap runner art and replay routes | T | D-pad right |
+| Restore the west barricade and replay a breach | B | D-pad down |
 
 Release the right stick to keep aiming in the same direction. If your controller disconnects, reconnect and press A / Cross or use WASD to continue with the same Defender.
 
 In solo P01, the test menu pauses the timer. At zero Core HP, runners hunt Nao. At zero Nao HP, select **Restart run** to restore all defenses, health and the original spawn sequence.
 
-In P03, walk down from spawn to pass behind the roof. Mint outlines mark solid ground footprints. The gold box and white dot show Nao’s footprint and feet. Aim toward a map edge or the partial building on the left and trigger a push to test collision. Open the test menu to **Restart run** with the same seed or **Select preset** to switch arenas.
+## P03 street tests
+
+Walk down from spawn to pass behind the roof. Mint outlines mark solid ground footprints. The gold box and white dot show Nao’s footprint and feet. Aim toward a map edge or the partial building on the left and trigger a push to test collision. Open the test menu to **Restart run** with the same seed or **Select preset** to switch arenas.
+
+- **Roof cover** — Only hidden parts of Nao turn mint. Look through the window and switch frames while aiming left and right. The padded frame looks identical to normal. The tall frame is a temporary stretch for testing.
+- **Contact** — Stand still. The hidden runner turns coral and gets an exclamation mark before its single hit. The warning starts within 48 pixels between hitboxes on a clear approach. Adjust `WARNING_GAP` in [p01.gd](game/content/crosswalk/p01.gd). P01 uses the same cues.
+- **Routes** — The gold path takes a 12-pixel runner through the 16-pixel gap. The pink path takes a 24-pixel runner around the shops. With outlines enabled, compare white footprints after swapping the art. Godot Output reports both paths and the deliberate rejection of the large runner at `blocked_alley`.
+- **Breach** — Wait for the runner to break the west wall and cross its rubble. Repeat to restore the wall and check that the approach stops there again.
 
 ## Sprite preview
 

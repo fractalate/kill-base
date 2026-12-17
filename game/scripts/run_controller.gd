@@ -34,7 +34,8 @@ func _ready() -> void:
 	if quiet:
 		street = StreetTest.new()
 		$World.add_child(street)
-		$HUD/PromptBackground/Prompt.add_theme_font_size_override("font_size", 18)
+		$HUD/PromptBackground/Prompt.add_theme_font_size_override("font_size", 14)
+		$HUD/MapBackground/MapName.add_theme_font_size_override("font_size", 17)
 		return
 	spawned.resize(Preset.WAVES.size())
 	var error := Preset.schedule_error(Preset.WAVES)
@@ -60,7 +61,7 @@ func set_test_menu_open(open: bool) -> void:
 func _clear_input() -> void:
 	controls.clear_held()
 	if street:
-		street.push_pending = false
+		street.pending.clear()
 
 
 func _connection_changed(id: int, connected: bool) -> void:
@@ -94,6 +95,8 @@ func _physics_process(delta: float) -> void:
 	for runner in runners:
 		runner.advance($World, nao.position, $World.hp[Preset.CORE] > 0, delta, nao.ground.size)
 	_resolve_hits()
+	if street:
+		street.after_hits()
 	_update_hud()
 	var rate := Engine.physics_ticks_per_second
 	if ticks % rate == 0:
@@ -104,14 +107,18 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_hud() -> void:
-	$HUD/MapBackground/MapName.text = "P03   /   STREET" if street else "NAO    %d / %d HP" % [player_hp, Preset.NAO_HP]
+	if street:
+		$HUD/MapBackground/MapName.text = "%s  /  %s  /  %d HP" % [
+			street.scenario, ["Nao", "Tall", "Pad"][street.frame_index], player_hp]
+	else:
+		$HUD/MapBackground/MapName.text = "NAO    %d / %d HP" % [player_hp, Preset.NAO_HP]
 	nao.modulate = Color("ff9494") if ticks < immune_until else Color.WHITE
 	if controls.disconnected:
 		$HUD/PromptBackground/Prompt.text = "Reconnect pad + press A to rejoin   /   WASD to play"
 	elif street:
 		$HUD/PromptBackground/Prompt.text = (
-			"LS Move   RS Aim   X Outlines   Y Push along aim   Start Menu" if controls.using_pad
-			else "WASD Move   Mouse Aim   G Outlines   P Push along aim   Esc Menu")
+			"X Outlines    Y Push    LB Frame    RB Window    Start Menu\nD-pad    Up Contact    Left Routes    Right Swap    Down Breach" if controls.using_pad
+			else "G Outlines    P Push    F Frame    V Window    Esc Menu\nH Contact    R Routes    T Swap    B Breach")
 	elif controls.using_pad:
 		$HUD/PromptBackground/Prompt.text = "Left stick   Move     Right stick   Aim     Start   Menu"
 	else:
@@ -135,10 +142,21 @@ func _dispatch() -> void:
 			var inward := (Vector2(Preset.CENTER) - entry).normalized()
 			var variant: Dictionary = Preset.ENEMIES[wave.enemy]
 			var start := entry + inward * Vector2(variant.size) / 2
+			var spawn := start + inward.orthogonal() * rng.randi_range(-12, 12)
+			var waypoint := start + inward * 80
+			var error: String = $World.spawn_error(wave.lane, variant, spawn, waypoint)
+			# A blocked random offset need not invalidate the authored center lane.
+			if not error.is_empty():
+				spawn = start
+				error = $World.spawn_error(wave.lane, variant, spawn, waypoint)
+			if not error.is_empty():
+				events.append([ticks, "rejected", error])
+				push_warning(error)
+				continue
 			var runner := Runner.new(variant)
 			runner.serial = runners.size()
-			runner.position = start + inward.orthogonal() * rng.randi_range(-12, 12)
-			runner.waypoint = start + inward * 80
+			runner.position = spawn
+			runner.waypoint = waypoint
 			$World.add_child(runner)
 			runners.append(runner)
 			events.append([ticks, "spawn", runner.serial, wave.lane, runner.position])
@@ -146,7 +164,7 @@ func _dispatch() -> void:
 
 func _resolve_hits() -> void:
 	for runner in runners:
-		if runner.touching(nao.ground.hitbox()) and ticks >= immune_until and ticks >= runner.contact_ready:
+		if not runner.destination.is_finite() and runner.touching(nao.ground.hitbox()) and ticks >= immune_until and ticks >= runner.contact_ready:
 			immune_until = ticks + Preset.IMMUNITY
 			runner.contact_ready = ticks + runner.definition.contact_interval
 			player_hp = maxi(0, player_hp - runner.definition.contact)

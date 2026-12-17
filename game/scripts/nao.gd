@@ -41,8 +41,12 @@ func point_toward(direction: Vector2) -> void:
 
 func _draw() -> void:
 	var label_y := -34 if (aim.y > 0.45 and position.y > 50) or position.y > Map.BOUNDS.end.y - 36 else 29
-	draw_rect(Rect2(-20, label_y - 15, 40, 19), INK)
-	draw_string(ThemeDB.fallback_font, Vector2(-16, label_y), "NAO", HORIZONTAL_ALIGNMENT_CENTER, 32, 14)
-	draw_set_transform(Vector2.ZERO, aim.angle())
+	var label_x := clampf(position.x, 20, Map.BOUNDS.end.x - 20) - position.x
+	draw_rect(Rect2(label_x - 20, label_y - 15, 40, 19), INK)
+	draw_string(ThemeDB.fallback_font, Vector2(label_x - 16, label_y), "NAO", HORIZONTAL_ALIGNMENT_CENTER, 32, 14)
+	# Keep the arrow visible even when the aim ray points out of the arena.
+	var tip := position + aim * 32
+	var inset := tip.clamp(Vector2.ONE, Vector2(Map.BOUNDS.end) - Vector2.ONE) - tip
+	draw_set_transform(inset, aim.angle())
 	draw_colored_polygon(PackedVector2Array([Vector2(16,-8), Vector2(32,0), Vector2(16,8)]), INK)
 	draw_colored_polygon(PackedVector2Array([Vector2(18,-5), Vector2(28,0), Vector2(18,5)]), GOLD)

@@ -83,6 +83,8 @@ func _test() -> void:
 		await RenderingServer.frame_post_draw
 		_check_pixels(root.get_texture().get_image(), catalog.images["buildings/rubble"], Vector2i(616, 258))
 		print("P01 viewport pixels passed")
+		run.free()
+		await _check_masks()
 	print("P01 depth ties, padded anchor, clipping geometry, wall orientations and breach passed")
 	quit()
 
@@ -98,3 +100,56 @@ func _check_pixels(screen: Image, frame: Image, origin: Vector2i, mirrored := fa
 				assert(actual.is_equal_approx(expected), "%s expected %s got %s" % [pixel, expected, actual])
 				checked += 1
 	assert(checked > 0)
+
+
+func _check_masks() -> void:
+	var run := Run.instantiate()
+	run.quiet = true
+	root.add_child(run)
+	var world := run.get_node("World")
+	var catalog: Catalog = world.catalog
+	var nao = run.nao
+	run.street.hide()
+	world.placements.street_112_504.sprite_key = "test/window"
+	var art := catalog.images["defenders/nao"]
+	var window := catalog.images["test/window"]
+	for phase in 3:
+		if phase == 2:
+			world.add_foundation("second", Rect2i(120, 504, 168, 144))
+		nao.place(Vector2(196, 488 if phase else 454))
+		nao.point_toward(Vector2.LEFT if phase else Vector2.RIGHT)
+		nao.ground.sprite_key = "test/padded" if phase else "defenders/nao"
+		await RenderingServer.frame_post_draw
+		var screen := root.get_texture().get_image()
+		var origin := Vector2i(nao.ground.anchor()) - Vector2i(12, 40)
+		var tinted := 0
+		for x in 24:
+			for y in 40:
+				var point := origin + Vector2i(x, y)
+				var pixel := art.get_pixel(23 - x if phase else x, y)
+				var local := point - Vector2i(112, 440)
+				var covered := phase == 2 or (local.y >= 0 and window.get_pixelv(local).a > 0)
+				var actual := screen.get_pixelv(point)
+				if covered and pixel.a > 0:
+					assert(actual.is_equal_approx(Standing.PLAYER_COLOR), str(point))
+					tinted += 1
+				elif pixel.a == 1:
+					assert(actual.is_equal_approx(pixel), str(point))
+				else:
+					assert(not actual.is_equal_approx(Standing.PLAYER_COLOR))
+		assert(tinted > 0)
+	nao.place(Vector2(196, 660))
+	await RenderingServer.frame_post_draw
+	_check_pixels(root.get_texture().get_image(), art, Vector2i(184, 632), true)
+	run.street._encounter()
+	var threat = run.runners[0]
+	threat.pursuing = true
+	threat.position = Vector2(165, 488)
+	await RenderingServer.frame_post_draw
+	var marker := Vector2i(169, 463)
+	assert(root.get_texture().get_image().get_pixelv(marker).is_equal_approx(Standing.DANGER))
+	threat.position.x -= 2
+	await RenderingServer.frame_post_draw
+	assert(not root.get_texture().get_image().get_pixelv(marker).is_equal_approx(Standing.DANGER))
+	run.free()
+	print("Partial, mirrored, padded, transparent and overlapping roof masks passed")

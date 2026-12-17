@@ -38,6 +38,18 @@ func _street_test(pad: bool) -> void:
 	assert(main.street.has_focus())
 	await press.call(select)
 	assert(main.run.quiet and main.started)
+	await press.call(JOY_BUTTON_LEFT_SHOULDER if pad else KEY_F)
+	assert(main.run.street.frame_index == 1)
+	await press.call(JOY_BUTTON_RIGHT_SHOULDER if pad else KEY_V)
+	assert(main.run.get_node("World").placements.street_112_504.sprite_key == "test/window")
+	await press.call(JOY_BUTTON_DPAD_UP if pad else KEY_H)
+	assert(main.run.street.scenario == "Contact")
+	await press.call(JOY_BUTTON_DPAD_LEFT if pad else KEY_R)
+	assert(main.run.street.scenario == "Routes")
+	await press.call(JOY_BUTTON_DPAD_RIGHT if pad else KEY_T)
+	assert(main.run.street.swapped)
+	await press.call(JOY_BUTTON_DPAD_DOWN if pad else KEY_B)
+	assert(main.run.street.scenario == "Breach")
 	var spawn: Vector2 = main.run.nao.position
 	var seed_value: int = main.run.rng.seed
 	for i in 2:
