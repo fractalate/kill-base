@@ -8,10 +8,10 @@ epic: "KB-2"
 depends_on: ["KB-8"]
 blockers: []
 design_sha256:
-  design/specification/README.md: "fe03826fbcfcc490d83f62d53157aa78ef303d7dcf320ccc19db3110090edb3a"
-  design/rules.md: "b23c921d218d55769a2d466ce300dcfb6e3884455fde7b4b65619248077d05fd"
+  design/specification/README.md: "b5b652560856548418b589965282b149b0511d9c46ef32ad2a6a147a8ab011d4"
+  design/rules.md: "f73e8a7cdd37e82ec57694d4754b80090012e999719293141446212226842892"
   design/scenarios.md: "f36cc6038b678c601ffb3f066fcca2addacc302f2b651a608a0bee73f3646197"
-  design/specification/playtesting.md: "797da935cd284e5114068519dd09fa1bcb55100188d8f19d6d7d9aa6ed16a8c0"
+  design/specification/playtesting.md: "b68908b28a8ce54e8d4358ab5a49b8ed88af2d9a9b56c043e5b59edcd2463383"
 ---
 
 ## Overview
@@ -25,7 +25,7 @@ Let both sides exploit a broken wall until the final repair increment. See Caugh
 
 ## Work
 
-Mark a barrier for an early breach. Reuse repair increments on rubble. Show yellow progress, retain partial HP on release and let enemies damage rebuilding structures. Keep rubble passable and turrets silent until full HP. At completion displace occupants safely, restore collision and operation, and refresh routes. Respect normal contact timing after displacement.
+Mark a barrier for an early breach. Reuse repair increments on rubble. Show yellow progress, retain partial HP on release and let enemies damage rebuilding structures. Keep rubble passable and turrets silent until full HP. At completion displace occupants safely, restore collision and operation, and refresh routes. Respect normal contact timing after displacement. Recheck routes for each footprint and keep displaced Defenders inside map bounds.
 
 ## Acceptance
 

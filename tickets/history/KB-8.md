@@ -8,9 +8,9 @@ epic: "KB-2"
 depends_on: ["KB-7"]
 blockers: []
 design_sha256:
-  design/specification/README.md: "fe03826fbcfcc490d83f62d53157aa78ef303d7dcf320ccc19db3110090edb3a"
-  design/rules.md: "b23c921d218d55769a2d466ce300dcfb6e3884455fde7b4b65619248077d05fd"
-  design/specification/playtesting.md: "797da935cd284e5114068519dd09fa1bcb55100188d8f19d6d7d9aa6ed16a8c0"
+  design/specification/README.md: "b5b652560856548418b589965282b149b0511d9c46ef32ad2a6a147a8ab011d4"
+  design/rules.md: "f73e8a7cdd37e82ec57694d4754b80090012e999719293141446212226842892"
+  design/specification/playtesting.md: "b68908b28a8ce54e8d4358ab5a49b8ed88af2d9a9b56c043e5b59edcd2463383"
   design/scenarios.md: "f36cc6038b678c601ffb3f066fcca2addacc302f2b651a608a0bee73f3646197"
 ---
 
@@ -37,4 +37,4 @@ Releasing repair, disconnecting the active device or moving stops spending and k
 
 ## How to test
 
-Collect BP, hold the shoulder button beside the damaged wall while aiming and release halfway. Compare HP and BP. Disconnect during a hold and verify spending stops. Repeat with E and mouse aim. Repeat while moving, taking a hit and out of BP. Trigger Core loss mid-hold. Verify no further spending or healing, continued turret fire and restored maintenance after restart.
+Collect BP, hold the shoulder button beside the damaged wall while aiming and release halfway. Compare HP and BP. Replay P03 step 2 with taller and padded frames and confirm identical repair reach. Disconnect during a hold and verify spending stops. Repeat with E and mouse aim. Repeat while moving, taking a hit and out of BP. Trigger Core loss mid-hold. Verify no further spending or healing, continued turret fire and restored maintenance after restart.

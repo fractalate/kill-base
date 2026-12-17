@@ -8,11 +8,11 @@ epic: null
 depends_on: []
 blockers: []
 design_sha256:
-  design/specification/README.md: "b72f9cdc631d3623eedc8d887eb3310829ff8607b56d420d3433b8f6e89ef8dc"
-  design/specification/playtesting.md: "797da935cd284e5114068519dd09fa1bcb55100188d8f19d6d7d9aa6ed16a8c0"
-  design/specification/assets.md: "380cd4d2a41682196e9975c9175d5f80ec877bbf762f8e3874fe85f937367563"
+  design/specification/README.md: "b5b652560856548418b589965282b149b0511d9c46ef32ad2a6a147a8ab011d4"
+  design/specification/playtesting.md: "b68908b28a8ce54e8d4358ab5a49b8ed88af2d9a9b56c043e5b59edcd2463383"
+  design/specification/assets.md: "fece1db3da9b007801031226cd2695e0413e709ca8ce06d479cb0aa533a77d77"
   design/settings/urban_japan.md: "a56f8e5a9b1a19dd2105e9fa2569eea6bb7464a3edda2a5585d57f905478b19f"
-  design/rules.md: "6b42980db2371b97a9dfaf184fac3e7f194cacca21466d98f66efbfcc471e442"
+  design/rules.md: "f73e8a7cdd37e82ec57694d4754b80090012e999719293141446212226842892"
   design/scenarios.md: "f36cc6038b678c601ffb3f066fcca2addacc302f2b651a608a0bee73f3646197"
 ---
 
@@ -26,14 +26,14 @@ Assume we use editable P01 values for damage, cooldowns and repair economics. Tu
 
 - `design/specification/README.md` — Simulation and content
 - `design/specification/playtesting.md` — P01 | Can I save the crossing?
-- `design/specification/assets.md` — Pixel art
+- `design/specification/assets.md` — Urban Japan MVP pixel art
 - `design/settings/urban_japan.md` — Giant crosswalk
 - `design/rules.md` — An ordinary wave
 - `design/scenarios.md` — A breach in the wall
 
 ## Work
 
-Build one real arena with a seeded test preset. Prefer the order below. KB-3 and KB-4 can start together. After the arena exists, movement and runner pressure can proceed independently. Integrate artwork in KB-10. Each child lists only current blockers.
+Build one real arena with a seeded test preset. Prefer the order below. KB-3 and KB-4 can start together. After the arena exists, movement and runner pressure can proceed independently. Complete the separate [P03 epic](KB-11.md) before KB-7. It brings all 16 sprite drawings and gradual offscreen runner entry into scope before combat. KB-10 checks the integrated result. Each child lists only current blockers.
 
 1. [KB-3 — Launch the Crosswalk arena and restart a seeded run](KB-3.md)
 2. [KB-4 — Supply replaceable sprite blanks and visible fallbacks](KB-4.md)
@@ -53,7 +53,7 @@ Both control schemes must independently support every step from the first menu t
 Run the script twice with the same seed. After F5 use only the gamepad for the first pass. For the second pass disconnect the pad and use keyboard and mouse. Allow about three minutes per pass.
 
 1. Import game/project.godot, press F5 and choose P01 with the device under test. Note build and seed. Locate Nao, command vehicle, barricades and a firing turret before moving.
-2. Strafe with the left stick or WASD. Aim across the street with the right stick or mouse. Check runners funnel through street gaps without clipping building corners. Reverse movement while keeping attacks aimed across the road and collect both drops. Check automatic attacks, personal XP and shared BP.
+2. Strafe with the left stick or WASD. Aim across the street with the right stick or mouse. Watch runners enter gradually from offscreen and check they funnel through street gaps without clipping building corners. Reverse movement while keeping attacks aimed across the road and collect both drops. Check automatic attacks, personal XP and shared BP.
 3. Stand by the damaged barricade, hold the repair shoulder button or E while aiming and release halfway. HP rises, BP falls, attacks continue and repairs persist.
 4. Let the marked wall fall. Cross the rubble and watch enemies cross. Rebuild from the edge. Yellow progress becomes a solid barrier only at full HP.
 5. Trigger Core loss in the test menu. Check that combat continues but repairs stop. Restart and confirm the initial state returns.
