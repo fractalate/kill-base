@@ -1,6 +1,6 @@
 extends RefCounted
 
-const BUILD := "P01.10"
+const BUILD := "P01.13"
 const SEED := 1042
 const TILE := 16
 const GRID := Vector2i(80, 45)
@@ -52,12 +52,17 @@ const IMMUNITY := 30
 const WARNING_GAP := 48.0 # Maximum separation between hitboxes in pixels.
 const NAGINATA := {"reach": 52.0, "arc": 120.0, "damage": 30, "interval": 42}
 const TURRET_GUN := {"reach": 244.0, "damage": 15, "interval": 94}
+const BREACH_WALL := WALLS[2]
 const DAMAGED_WALL := WALLS[1]
 const STARTING_WALL_HP := 36
 const REPAIR := {"reach": 16.0, "interval": 24, "hp": 6, "cost": 1}
 const PICKUP_REACH := 33.0
+const TARGET_RULES := ["nearby_defender", "defender", "core", "building", "wall",
+	"turret", "attacking_building", "nearby_rebuild", "rebuild"]
 const RUNNER := {
 	"id": "runner", "sprite": "enemies/runner", "size": Vector2(16, 16),
+	"priorities": ["nearby_defender", "nearby_rebuild", "core"],
+	"after_core": ["defender"],
 	"speed": 82.0, "hp": 30, "notice": 96.0,
 	"xp": 5, "bp": 2,
 	"contact": 10, "contact_interval": 72,
@@ -83,6 +88,13 @@ static func schedule_error(entries: Array, enemies := ENEMIES) -> String:
 		var enemy: Dictionary = enemies[key]
 		if key != enemy.id or enemy.id.is_empty() or enemy.speed <= 0 or enemy.hp <= 0:
 			return "P01 %s: invalid identity, speed or HP" % key
+		for field in ["priorities", "after_core"]:
+			var rules: Variant = enemy.get(field, enemy.get("priorities"))
+			if not rules is Array or rules.is_empty():
+				return "P01 %s: missing %s" % [key, field]
+			for rule in rules:
+				if not rule in TARGET_RULES:
+					return "P01 %s: unknown target %s" % [key, rule]
 		if enemy.size.x <= 0 or enemy.size.y <= 0 or enemy.sprite.is_empty():
 			return "P01 %s: invalid footprint or sprite key" % key
 		if enemy.contact_interval <= 0 or enemy.melee_interval <= 0:

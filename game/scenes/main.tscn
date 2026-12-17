@@ -68,6 +68,11 @@ custom_minimum_size = Vector2(0, 54)
 theme_override_font_sizes/font_size = 26
 text = "Test Core loss"
 
+[node name="TurretTest" type="Button" parent="Menu/Panel/Actions"]
+custom_minimum_size = Vector2(0, 54)
+theme_override_font_sizes/font_size = 26
+text = "Test turret rebuild"
+
 [node name="Hint" type="Label" parent="Menu/Panel"]
 offset_top = 464.0
 offset_right = 564.0

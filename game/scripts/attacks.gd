@@ -12,7 +12,7 @@ static func clear_line(world: World, start: Vector2, end: Vector2, source := Rec
 		if World.Routes.expanded(rect, Vector2.ZERO).intersects_segment(a, b) != null:
 			return false
 	for rect: Rect2i in world.structures:
-		if rect != source and world.hp[rect] > 0:
+		if rect != source and world.standing(rect):
 			if World.Routes.expanded(rect, Vector2.ZERO).intersects_segment(a, b) != null:
 				return false
 	return true

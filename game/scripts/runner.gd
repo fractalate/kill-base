@@ -15,6 +15,7 @@ var ground: Ground
 var hp: int
 var contact_ready := 0
 var melee_ready := 0
+var building_target := Rect2i()
 var obstacle := Rect2i()
 var facing := 1
 var destination := Vector2.INF
@@ -76,6 +77,56 @@ func first_visible(catalog: Catalog) -> bool:
 	return false
 
 
+func _matches(rule: String, rect: Rect2i, standing: bool) -> bool:
+	match rule:
+		"core": return rect == Map.CORE
+		"building": return true
+		"wall": return rect in Map.WALLS
+		"turret": return rect in Map.TURRETS
+		"attacking_building": return standing and rect in Map.TURRETS
+		"rebuild", "nearby_rebuild": return not standing
+	return false
+
+
+func select_target(world: Node2D, defender: Vector2, core_alive: bool) -> Vector2:
+	pursuing = false
+	building_target = Rect2i()
+	var priorities: Array = definition.priorities
+	if not core_alive:
+		priorities = definition.get("after_core", priorities)
+	for rule in priorities:
+		if rule == "destination":
+			if destination.is_finite():
+				return destination
+			continue
+		if rule in ["defender", "nearby_defender"]:
+			if rule == "defender" or position.distance_to(defender) <= definition.notice:
+				pursuing = true
+				return defender
+			continue
+		var nearest := INF
+		for entry in Map.BASE:
+			var rect: Rect2i = entry.rect
+			if world.hp[rect] <= 0 or (rect == Map.CORE and not core_alive):
+				continue
+			if not _matches(rule, rect, world.standing(rect)):
+				continue
+			var distance := position.distance_to(Rect2(rect).get_center())
+			if rule == "nearby_rebuild" and distance > definition.notice:
+				continue
+			# Authored placement order breaks ties within a priority.
+			if distance < nearest:
+				nearest = distance
+				building_target = rect
+		if building_target.has_area():
+			return Rect2(building_target).get_center()
+	return position
+
+
+func in_melee_range(site: Rect2i) -> bool:
+	return ground.footprint().grow(CONTACT_MARGIN).intersects(Rect2(site), true)
+
+
 func advance(world: Node2D, defender: Vector2, core_alive: bool, delta: float,
 		defender_size := Vector2(Map.NAO.size)) -> void:
 	obstacle = Rect2i()
@@ -84,17 +135,15 @@ func advance(world: Node2D, defender: Vector2, core_alive: bool, delta: float,
 	if entry_boundary:
 		advance_entry(float(definition.speed) * delta)
 		return
-	var hunt: bool = not core_alive or position.distance_to(defender) <= definition.notice
-	var target := defender if hunt else Vector2(Map.CENTER)
-	# Follow the street to the crossing until a nearby Defender draws pursuit.
-	if not hunt and waypoint.is_finite():
+	var target := select_target(world, defender, core_alive)
+	if building_target == Map.CORE and waypoint.is_finite():
 		if position.distance_to(waypoint) < 4:
 			waypoint = Vector2.INF
 		else:
 			target = waypoint
-	if destination.is_finite():
-		target = destination
-	pursuing = hunt and not destination.is_finite()
+	# A runner can stop to attack passable rubble without blocking the lane for others.
+	if building_target.has_area() and not world.standing(building_target) and in_melee_range(building_target):
+		target = position
 	var path: PackedVector2Array = world.street_path(position, target, ground.size)
 	var step := path[1] if path.size() > 1 else position
 	var direction := position.direction_to(step)

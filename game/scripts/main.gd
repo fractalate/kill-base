@@ -8,6 +8,7 @@ const Preset := preload("res://content/crosswalk/p01.gd")
 @onready var street: Button = $Menu/Panel/Actions/Street
 @onready var presets: Button = $Menu/Panel/Actions/Presets
 @onready var core_loss: Button = $Menu/Panel/Actions/CoreLoss
+@onready var turret_test: Button = $Menu/Panel/Actions/TurretTest
 var run: Node
 var started := false
 var multiplayer_run := false
@@ -18,7 +19,7 @@ var menu_device := -1
 func _ready() -> void:
 	pad = not Input.get_connected_joypads().is_empty()
 	$Menu/Panel/Build.text = "BUILD  %s     /     SEED  %d" % [Preset.BUILD, Preset.SEED]
-	for button in [primary, street, restart, presets, core_loss]:
+	for button in [primary, street, restart, presets, core_loss, turret_test]:
 		var focus := StyleBoxFlat.new()
 		focus.bg_color = Color("ffbd51")
 		button.add_theme_stylebox_override("focus", focus)
@@ -28,6 +29,7 @@ func _ready() -> void:
 	street.pressed.connect(_start_street)
 	presets.pressed.connect(_select_preset)
 	core_loss.pressed.connect(_break_core)
+	turret_test.pressed.connect(_test_turret)
 	_new_run()
 	_show_menu()
 
@@ -47,6 +49,7 @@ func _show_defeat() -> void:
 	$Menu/Panel/Heading.text = "Test defeat"
 	primary.hide()
 	core_loss.hide()
+	turret_test.hide()
 	street.hide()
 	presets.show()
 	restart.show()
@@ -64,6 +67,7 @@ func _show_menu() -> void:
 	street.visible = not started
 	presets.visible = started
 	restart.visible = started
+	turret_test.visible = started and run.quiet
 	core_loss.visible = started and not run.quiet and run.core_alive()
 	primary.grab_focus()
 	_update_hints()
@@ -80,6 +84,11 @@ func _resume() -> void:
 		run.controls.disconnected = false
 	$Menu.visible = false
 	_update_hints()
+
+
+func _test_turret() -> void:
+	run.street.start_turret_test()
+	_resume()
 
 
 func _break_core() -> void:

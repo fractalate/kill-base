@@ -2,6 +2,7 @@ extends Node
 
 signal defeat
 
+const Rebuild := preload("res://scripts/rebuild.gd")
 const StreetTest := preload("res://scripts/p03.gd")
 const Attacks := preload("res://scripts/attacks.gd")
 const Runner := preload("res://scripts/runner.gd")
@@ -24,6 +25,7 @@ var shared_bp := 0
 var pickups: Array[Dictionary] = []
 var repair_target := Rect2i()
 var repair_ticks := 0
+var site_blocked := false
 var repair_origin := Vector2.INF
 var swing_ready := 1
 var turret_ready := {}
@@ -48,6 +50,7 @@ func _ready() -> void:
 		$HUD/MapBackground/MapName.add_theme_font_size_override("font_size", 17)
 		return
 	$World.show_health(Preset.DAMAGED_WALL, Preset.STARTING_WALL_HP)
+	$World.mark_breach = true
 	spawned.resize(Preset.WAVES.size())
 	var error := Preset.schedule_error(Preset.WAVES)
 	if error.is_empty():
@@ -117,7 +120,7 @@ func _physics_process(delta: float) -> void:
 	nao.point_toward(controls.aim)
 	if street:
 		street.advance(nao)
-	var combat := not quiet or street.scenario in ["Combat", "Repair"]
+	var combat := not quiet or street.scenario in ["Combat", "Repair", "Turret"]
 	for runner in runners:
 		runner.pushed_contact = runner.touching(nao.ground.hitbox())
 		if runner.pushed_contact:
@@ -133,6 +136,8 @@ func _physics_process(delta: float) -> void:
 	if combat:
 		_resolve_rewards()
 	_maintain()
+	if street and street.scenario == "Breach":
+		$World/Combat.refresh()
 	if street:
 		street.after_hits()
 	_update_hud()
@@ -171,6 +176,7 @@ func _damage_structure(rect: Rect2i, amount: int, source: Variant) -> void:
 
 
 func _cancel_repair() -> void:
+	site_blocked = false
 	repair_target = Rect2i()
 	repair_ticks = 0
 
@@ -182,7 +188,7 @@ func _nearest_damage() -> Rect2i:
 	for entry in Preset.BASE:
 		var rect: Rect2i = entry.rect
 		var hp: int = $World.hp[rect]
-		if hp <= 0 or hp >= Preset.durability(rect):
+		if hp >= Preset.durability(rect):
 			continue
 		var gap := (footprint.get_center() - Rect2(rect).get_center()).abs() - (footprint.size + Vector2(rect.size)) / 2
 		var distance := gap.max(Vector2.ZERO).length()
@@ -193,11 +199,12 @@ func _nearest_damage() -> Rect2i:
 
 
 func _maintain() -> void:
-	if defeated or not core_alive() or (quiet and street.scenario != "Repair"):
+	if defeated or not core_alive() or (quiet and not street.maintenance()):
 		_cancel_repair()
 		return
 	var target := _nearest_damage()
 	if target != repair_target:
+		site_blocked = false
 		repair_ticks = 0
 		repair_target = target
 	var stationary: bool = controls.movement().is_zero_approx() and nao.position.is_equal_approx(repair_origin)
@@ -211,9 +218,19 @@ func _maintain() -> void:
 	repair_ticks = 0
 	var maximum := Preset.durability(target)
 	var restored := mini(maximum, $World.hp[target] + Preset.REPAIR.hp)
+	var rebuilding: bool = not $World.standing(target)
+	if rebuilding and restored == maximum:
+		site_blocked = not Rebuild.clear_site($World, target, [nao] + runners)
+		if site_blocked:
+			return
 	shared_bp -= Preset.REPAIR.cost
 	$World.show_health(target, restored)
-	events.append([ticks, "repair", target, restored, shared_bp])
+	events.append([ticks, "rebuild" if rebuilding else "repair", target, restored, shared_bp])
+	if rebuilding and restored == maximum:
+		if target == Preset.BREACH_WALL:
+			$World.mark_breach = false
+		for runner in runners:
+			_contact(runner)
 	if restored == maximum:
 		_cancel_repair()
 
@@ -221,18 +238,21 @@ func _maintain() -> void:
 func _repair_hint() -> String:
 	var binding := "RB / R1" if controls.using_pad else "E"
 	var hp: int = $World.hp[repair_target]
+	var action := "Repair" if $World.standing(repair_target) else "Rebuild"
 	var status := "Hold %s" % binding
 	if shared_bp < Preset.REPAIR.cost:
 		status += "   •   Need %d BP" % Preset.REPAIR.cost
+	elif site_blocked:
+		status = "Clear the site"
 	elif not controls.movement().is_zero_approx():
 		status += "   •   Stand still"
 	elif controls.repair_held:
-		status = "Repairing   •   %d BP per step" % Preset.REPAIR.cost
-	return "Repair   %d/%d HP    %s" % [hp, Preset.durability(repair_target), status]
+		status = "%s   •   %d BP per step" % [binding, Preset.REPAIR.cost]
+	return "%s   %d/%d HP    %s" % [action, hp, Preset.durability(repair_target), status]
 
 
 func _update_hud() -> void:
-	$HUD/Rewards.visible = not quiet or street.scenario in ["Combat", "Repair"]
+	$HUD/Rewards.visible = not quiet or street.scenario == "Combat" or street.maintenance()
 	$HUD/Rewards/XP.text = "XP  %d" % xp
 	$HUD/Rewards/BP.text = "Team BP  %d" % shared_bp
 	var entry := street != null and street.entry_index >= 0
@@ -250,10 +270,14 @@ func _update_hud() -> void:
 		$HUD/PromptBackground/Prompt.text = "Core down    •    Repairs offline"
 	elif repair_target.has_area():
 		$HUD/PromptBackground/Prompt.text = _repair_hint()
-		if street:
+		if street and street.scenario in ["Breach", "Turret"]:
+			$HUD/PromptBackground/Prompt.text += "\n" + street.rebuild_hint(controls.using_pad)
+		elif street:
 			$HUD/PromptBackground/Prompt.text += (
 				"\nLB Frame    View Reset    D-pad Other tests" if controls.using_pad
 				else "\nF Frame    M Reset    H Contact    R Routes")
+	elif street and street.scenario in ["Breach", "Turret"]:
+		$HUD/PromptBackground/Prompt.text = street.rebuild_hint(controls.using_pad)
 	elif street and street.scenario == "Repair":
 		$HUD/PromptBackground/Prompt.text = (
 			"View   Reset repair    LB   Frame    D-pad   Other tests" if controls.using_pad
@@ -261,11 +285,11 @@ func _update_hud() -> void:
 	elif entry:
 		$HUD/PromptBackground/Prompt.text = (
 			"A Next lane    B Step 1 px    R3 Reset    LB Padding\nX Outlines    D-pad Other tests    Start Menu" if controls.using_pad
-			else "E Next lane    Space Step 1 px    C Reset    F Padding\nG Outlines    H Contact    R Routes    B Breach    Esc Menu")
+			else "E Next lane    Space Step 1 px    C Reset    F Padding\nG Outlines    H Contact    R Routes    B Breach    C Turret    Esc Menu")
 	elif street:
 		$HUD/PromptBackground/Prompt.text = (
-			"X Outlines    Y Push    LB Frame    RB Window    A Entry    L3 Combat    View Repair\nD-pad    Up Contact    Left Routes    Right Swap    Down Breach    Start Menu" if controls.using_pad
-			else "G Outlines    P Push    F Frame    V Window    E Entry    K Combat    M Repair\nH Contact    R Routes    T Swap    B Breach    Esc Menu")
+			"X Outlines    Y Push    LB Frame    RB Window    A Entry    L3 Combat    View Repair\nD-pad    Up Contact    Left Routes    Right Swap    Down Breach    R3 Turret    Start Menu" if controls.using_pad
+			else "G Outlines    P Push    F Frame    V Window    E Entry    K Combat    M Repair\nH Contact    R Routes    T Swap    B Breach    C Turret    Esc Menu")
 	elif controls.using_pad:
 		$HUD/PromptBackground/Prompt.text = "Left stick   Move     Right stick   Aim     Start   Menu"
 	else:
@@ -339,7 +363,7 @@ func _attacks() -> void:
 			if Attacks.swept($World, nao.position, nao.aim, runner.ground.hitbox()):
 				hits.append({"target": runner, "damage": Preset.NAGINATA.damage, "source": "nao"})
 	for turret in Preset.TURRETS:
-		if $World.hp[turret] <= 0 or ticks < turret_ready.get(turret, 0):
+		if not $World.standing(turret) or ticks < turret_ready.get(turret, 0):
 			continue
 		var target := Attacks.nearest($World, turret, runners, Preset.TURRET_GUN.reach)
 		if not target:
@@ -391,16 +415,36 @@ func _resolve_hits() -> void:
 	for runner in runners:
 		if runner.manual_entry:
 			continue
-		var contact := runner.pushed_contact or runner.touching(nao.ground.hitbox())
-		if contact and not runner.destination.is_finite() and ticks >= immune_until and ticks >= runner.contact_ready:
-			immune_until = ticks + Preset.IMMUNITY
-			runner.contact_ready = ticks + runner.definition.contact_interval
-			player_hp = maxi(0, player_hp - runner.definition.contact)
-			events.append([ticks, "contact", runner.serial, player_hp])
+		_contact(runner)
+		if ticks < runner.melee_ready:
+			continue
 		var rect := runner.obstacle
-		if rect.has_area() and $World.hp[rect] > 0 and ticks >= runner.melee_ready:
+		var focus := runner.building_target
+		# Focused and incidental strikes share one melee cooldown. Defender
+		# contact uses its own timer, even while the runner attacks a building.
+		if not rect.has_area() and focus.has_area() and not $World.standing(focus) and runner.in_melee_range(focus):
+			rect = focus
+		if not rect.has_area():
+			for site: Rect2i in $World.structures:
+				if not $World.standing(site) and $World.hp[site] > 0 and runner.in_melee_range(site):
+					rect = site
+					break
+		if rect.has_area() and $World.hp[rect] > 0:
 			runner.melee_ready = ticks + runner.definition.melee_interval
 			_damage_structure(rect, runner.definition.melee, runner.serial)
+
+
+func _contact(runner: Runner) -> void:
+	if runner.manual_entry or (street and street.scenario == "Routes"):
+		return
+	if ticks < immune_until or ticks < runner.contact_ready:
+		return
+	if not runner.pushed_contact and not runner.touching(nao.ground.hitbox()):
+		return
+	immune_until = ticks + Preset.IMMUNITY
+	runner.contact_ready = ticks + runner.definition.contact_interval
+	player_hp = maxi(0, player_hp - runner.definition.contact)
+	events.append([ticks, "contact", runner.serial, player_hp])
 	if player_hp == 0 and not defeated:
 		defeated = true
 		set_physics_process(false)

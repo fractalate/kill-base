@@ -169,10 +169,10 @@ func _increments() -> void:
 	assert(world.hp[WALL] == 72 and run.shared_bp == 4 and run.swing_ready > run.ticks)
 	world.show_health(WALL, 0)
 	await _wait(PERIOD)
-	assert(world.hp[WALL] == 0 and run.shared_bp == 4)
+	assert(world.hp[WALL] == 6 and not world.standing(WALL) and run.shared_bp == 3)
 	world.show_health(WALL, 20)
 	await _wait(PERIOD - 1)
 	run._damage_structure(Map.CORE, 240, 5)
 	await physics_frame
-	assert(run.shared_bp == 4 and world.hp[WALL] == 20 and run.repair_ticks == 0)
+	assert(run.shared_bp == 3 and world.hp[WALL] == 20 and run.repair_ticks == 0)
 	main.free()

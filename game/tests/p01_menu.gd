@@ -38,6 +38,10 @@ func _street_test(pad: bool) -> void:
 	assert(main.street.has_focus())
 	await press.call(select)
 	assert(main.run.quiet and main.started)
+	var spawn: Vector2 = main.run.nao.position
+	await press.call(JOY_BUTTON_RIGHT_STICK if pad else KEY_C)
+	assert(main.run.street.scenario == "Turret" and main.run.shared_bp == 24)
+	await press.call(JOY_BUTTON_DPAD_UP if pad else KEY_H)
 	await press.call(JOY_BUTTON_LEFT_STICK if pad else KEY_K)
 	assert(main.run.street.scenario == "Combat")
 	await press.call(JOY_BUTTON_A if pad else KEY_E)
@@ -47,7 +51,15 @@ func _street_test(pad: bool) -> void:
 	await press.call(JOY_BUTTON_LEFT_SHOULDER if pad else KEY_F)
 	assert(main.run.runners[0].ground.sprite_key == "test/padded_runner")
 	await press.call(JOY_BUTTON_RIGHT_STICK if pad else KEY_C)
-	assert(main.run.street.steps == 0)
+	assert(main.run.street.steps == 0 and main.run.street.scenario == "Entry")
+	await press.call(menu)
+	for i in 3:
+		await press.call(down)
+	assert(main.turret_test.has_focus())
+	await press.call(select)
+	assert(main.run.street.scenario == "Turret" and main.run.shared_bp == 24)
+	assert(main.run.repair_target == main.Preset.TURRETS[0])
+	assert(not main.run.get_node("World").standing(main.run.repair_target))
 	await press.call(JOY_BUTTON_DPAD_UP if pad else KEY_H)
 	await press.call(JOY_BUTTON_LEFT_SHOULDER if pad else KEY_F)
 	assert(main.run.street.frame_index == 1)
@@ -61,7 +73,6 @@ func _street_test(pad: bool) -> void:
 	assert(main.run.street.swapped)
 	await press.call(JOY_BUTTON_DPAD_DOWN if pad else KEY_B)
 	assert(main.run.street.scenario == "Breach")
-	var spawn: Vector2 = main.run.nao.position
 	var seed_value: int = main.run.rng.seed
 	for i in 2:
 		assert(main.run.street.visible)

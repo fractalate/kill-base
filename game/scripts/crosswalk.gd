@@ -11,6 +11,7 @@ const PAINT := Color("8394a2")
 
 var catalog := preload("res://scripts/sprite_catalog.gd").new()
 var boundaries := {}
+var mark_breach := false
 var structures := {}
 var hp := {}
 var placements: Dictionary[String, Ground] = {}
@@ -76,7 +77,7 @@ func entry_error(lane: String, variant: Dictionary, start: Vector2, frames: Arra
 		if sweep.intersects(Rect2(rect), true):
 			return prefix + " blocked entry"
 	for rect: Rect2i in structures:
-		if hp[rect] > 0 and sweep.intersects(Rect2(rect), true):
+		if standing(rect) and sweep.intersects(Rect2(rect), true):
 			return prefix + " blocked entry"
 	return spawn_error(lane, variant, end, Map.ENTRY[lane].start + inward * 104)
 
@@ -88,7 +89,7 @@ func spawn_error(lane: String, variant: Dictionary, start: Vector2, goal: Vector
 	if not routes(size).clear(start, start):
 		return prefix + " blocked spawn"
 	for rect: Rect2i in structures:
-		if hp[rect] > 0 and footprint.intersects(Rect2(rect)):
+		if standing(rect) and footprint.intersects(Rect2(rect)):
 			return prefix + " blocked spawn"
 	if routes(size).path(start, goal).is_empty():
 		return prefix + " unreachable approach"
@@ -104,7 +105,7 @@ func street_path(origin: Vector2, target: Vector2, size: Vector2) -> PackedVecto
 		var b := Vector3(path[i].x, path[i].y, 0)
 		var stopped := false
 		for rect: Rect2i in structures:
-			if hp[rect] <= 0:
+			if not standing(rect):
 				continue
 			var hit = Routes.expanded(rect, size).intersects_segment(a, b)
 			if hit != null:
@@ -117,9 +118,17 @@ func street_path(origin: Vector2, target: Vector2, size: Vector2) -> PackedVecto
 	return path
 
 
+func standing(rect: Rect2i) -> bool:
+	return structures[rect].collision_layer != 0
+
+
 func show_health(rect: Rect2i, value: int) -> void:
+	# A damaged building and a partially rebuilt ruin can have identical HP.
 	hp[rect] = value
-	structures[rect].collision_layer = 1 if value > 0 else 0
+	if value == 0:
+		structures[rect].collision_layer = 0
+	elif value == Map.durability(rect):
+		structures[rect].collision_layer = 1
 	queue_redraw()
 
 
@@ -142,7 +151,7 @@ func _draw() -> void:
 		for y in [0, 488]:
 			_corner(Vector2i(x, y))
 	for rect: Rect2i in structures:
-		if hp[rect] == 0:
+		if not standing(rect):
 			_rubble(rect)
 
 

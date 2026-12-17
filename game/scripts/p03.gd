@@ -60,8 +60,13 @@ func handle(event: InputEvent, device: int) -> void:
 		action = KEYS.find(event.physical_keycode)
 	elif event is InputEventJoypadButton and event.device == device:
 		action = BUTTONS.find(event.button_index)
-	# In the repair fixture E and RB use their live P01 bindings.
-	if scenario == "Repair" and action in [3, 8]:
+	if scenario in ["Breach", "Turret"]:
+		if event is InputEventKey and event.physical_keycode == KEY_N:
+			action = 13
+		elif event is InputEventJoypadButton and event.device == device and event.button_index == JOY_BUTTON_A:
+			action = 13
+	# Maintenance fixtures use the live P01 bindings.
+	if maintenance() and action in [3, 8]:
 		return
 	if action >= 0:
 		pending.append(action)
@@ -90,14 +95,21 @@ func advance(nao: CharacterBody2D) -> void:
 				_routes()
 			7: _breach()
 			8: _entry((entry_index + 1) % LANES.size())
-			9: _step()
+			9:
+				if scenario in ["Breach", "Turret"]:
+					_send_runner()
+				else:
+					_step()
 			10:
 				if entry_index >= 0:
 					_entry(entry_index)
+				else:
+					start_turret_test()
 			11: _combat()
 			12:
 				_reset("Repair", Vector2(592, 456))
 				run.setup_repair_test()
+			13: _send_runner(true)
 	pending.clear()
 	if visible:
 		queue_redraw()
@@ -112,6 +124,8 @@ func _clear_runners() -> void:
 
 func _reset(title: String, at: Vector2) -> void:
 	_clear_runners()
+	if scenario == "Turret":
+		world.show_health(Map.TURRETS[0], Map.durability(Map.TURRETS[0]))
 	if scenario == "Repair":
 		world.show_health(Map.DAMAGED_WALL, Map.durability(Map.DAMAGED_WALL))
 	entry_index = -1
@@ -123,12 +137,15 @@ func _reset(title: String, at: Vector2) -> void:
 	world.show_health(Map.WALLS[2], Map.durability(Map.WALLS[2]))
 
 
-func _spawn(lane: String, variant: Dictionary, at: Vector2, goal: Vector2, hunt := false) -> void:
+func _spawn(lane: String, variant: Dictionary, at: Vector2, goal: Vector2, hunt := false, focus := false) -> void:
 	var error: String = world.spawn_error(lane, variant, at, goal)
 	if not error.is_empty():
 		print("P03 ", error)
 		run.events.append([run.ticks, "rejected", error])
 		return
+	if not hunt:
+		variant = variant.duplicate()
+		variant.priorities = ["rebuild", "destination"] if focus else ["destination", "rebuild"]
 	var runner := Runner.new(variant)
 	runner.serial = run.runners.size()
 	runner.position = at
@@ -211,22 +228,53 @@ func _routes() -> void:
 	_spawn("blocked_alley", large, Vector2(288, 548), Vector2(338, 680))
 
 
+func maintenance() -> bool:
+	return scenario in ["Repair", "Breach", "Turret"]
+
+
+func rebuild_hint(pad: bool) -> String:
+	return ("B Pass    A Focus    R3 Turret    Down Breach    Up Exit    RB Rebuild" if pad
+		else "Space Pass    N Focus    C Turret    B Breach    H Exit    E Rebuild")
+
+
 func _breach() -> void:
-	_reset("Breach", SPAWN)
-	_spawn("west", Map.RUNNER, Vector2(400, 360), Vector2(526, 360))
+	_reset("Breach", Vector2(466, 406))
+	run.shared_bp = 24
+	_send_runner()
+
+
+func start_turret_test() -> void:
+	_reset("Turret", Vector2(514, 296))
+	world.show_health(Map.TURRETS[0], 0)
+	run.shared_bp = 24
+	_spawn("range", Map.RUNNER, Vector2(350, 296), Vector2(350, 296))
+
+
+func _send_runner(focus := false) -> void:
+	_clear_runners()
+	if scenario == "Breach":
+		_spawn("west", Map.RUNNER, Vector2(400, 360), Vector2(570, 360), false, focus)
+	else:
+		_spawn("north", Map.RUNNER, Vector2(544, 172), Vector2(544, 390), false, focus)
 
 
 func after_hits() -> void:
 	if scenario == "Contact" and run.player_hp < Map.NAO_HP:
 		_clear_runners()
 		scenario = "Hit"
-	elif scenario == "Breach" and world.hp[Map.WALLS[2]] == 0:
-		paths[0] = world.street_path(run.runners[0].position, run.runners[0].destination, run.runners[0].ground.size)
+	elif scenario in ["Breach", "Turret"]:
+		if run.runners.is_empty():
+			paths.clear()
+			return
+		var runner: Runner = run.runners[0]
+		var goal := Rect2(runner.building_target).get_center() if runner.building_target.has_area() else runner.destination
+		paths[0] = world.street_path(runner.position, goal, runner.ground.size)
 
 
 func _draw() -> void:
 	for ground in world.placements.values():
-		if world.hp.get(Rect2i(ground.footprint()), 1) > 0:
+		var rect := Rect2i(ground.footprint())
+		if not world.structures.has(rect) or world.standing(rect):
 			draw_rect(ground.footprint(), Color("66e2cf"), false, 2)
 	for i in paths.size():
 		if paths[i].size() > 1:

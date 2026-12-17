@@ -14,7 +14,7 @@ Kill Base is a 2D base defense game built with Godot 4.8 stable and the Compatib
 | Aim | Mouse | Right stick |
 | Navigate | ↑ / ↓ | D-pad or left stick |
 | Select | Enter | A / Cross |
-| Hold to repair a standing structure | E | RB / R1 |
+| Hold to repair or rebuild | E | RB / R1 |
 | P03 repair test or reset | M | View / Select |
 | Open test menu | Esc | Start / Options |
 | Back to arena | Esc | B / Circle |
@@ -26,7 +26,10 @@ Kill Base is a 2D base defense game built with Godot 4.8 stable and the Compatib
 | Start a contact encounter | H | D-pad up |
 | Run the alley and detour | R | D-pad left |
 | Swap runner art and replay routes | T | D-pad right |
-| Restore the west barricade and replay a breach | B | D-pad down |
+| P03 west barricade breach or reset | B | D-pad down |
+| Send a passing runner in Breach or Turret | Space | B / Circle |
+| Send a runner that targets reconstruction | N | A / Cross |
+| P03 turret test outside lane entry | C | Right stick click |
 | Enter the lane test or cycle lanes | E | A / Cross |
 | Advance one pixel in the lane test | Space | B / Circle |
 | Reset the current approach | C | Right stick click |
@@ -46,7 +49,9 @@ In solo P01, the test menu pauses the timer. At zero Core HP, runners hunt Nao. 
 
 The south barricade below the command vehicle starts at 36/72 HP. Collect BP, approach the wall and look for a gold outline around the nearest damaged structure. Stand still and hold **E** or **RB / R1**. The outline turns mint and the green health bar grows. Each 0.4-second increment costs 1 BP and restores up to 6 HP. Nao can aim, attack and take damage throughout. Moving, releasing the button or disconnecting stops spending and preserves completed repairs.
 
-Choose **Test Core loss** in the P01 test menu to destroy the Core and resume play. Repairs stop, runners hunt Nao and surviving turrets keep firing. Restart to restore the Core. Destroyed structures stay passable until a new run.
+Let the west wall marked **BREACH TEST** fall. Hold the repair control beside or on the rubble. The yellow bar tracks reconstruction. A wall takes 12 BP from zero and a turret takes 16 BP if uninterrupted. Both sides can cross until the last increment. Runners damage partial buildings on contact even when pursuing something else. A runner that targets a rebuild stops in melee range and keeps striking. Both strikes use the same building damage cooldown. Empty rubble takes no damage. Completion pushes occupants clear without crush damage. Normal contact damage still applies. If every exit is blocked, clear the area before spending the final BP.
+
+Choose **Test Core loss** in the P01 test menu to destroy the Core and resume play. Repairs and rebuilding stop, runners hunt Nao and surviving turrets keep firing. Restart to restore the Core.
 
 ## P03 street tests
 
@@ -57,7 +62,14 @@ Walk down from spawn to pass behind the roof. Mint outlines mark solid ground fo
 - **Combat** — Press K or click the left stick. Aim right behind the lower-left roof to sweep an approaching runner. Collect the drops. Cycle Nao’s frame with F or LB and repeat the encounter to compare reach. Each encounter resets rewards.
 - **Contact** — Stand still. The hidden runner turns coral and gets an exclamation mark before its single hit. The warning starts within 48 pixels between hitboxes on a clear approach. Adjust `WARNING_GAP` in [p01.gd](game/content/crosswalk/p01.gd). P01 uses the same cues.
 - **Routes** — The gold path takes a 12-pixel runner through the 16-pixel gap. The pink path takes a 24-pixel runner around the shops. With outlines enabled, compare white footprints after swapping the art. Godot Output reports both paths and the deliberate rejection of the large runner at `blocked_alley`.
-- **Breach** — Wait for the runner to break the west wall and cross its rubble. Repeat to restore the wall and check that the approach stops there again.
+- **Breach** — Press B or D-pad down to start with 24 BP. Attacks by Nao and the turrets are disabled in this crossing test. Let the runner break the west wall and cross the rubble. Hold E or RB to rebuild partway. Send another runner with Space or B / Circle and watch the yellow bar drop. Finish from inside the breach and check that Nao moves clear. Send another runner to check that the wall blocks it.
+- **Turret** — Choose **Test turret rebuild** from the P03 test menu. Outside lane entry, press **C** or click the right stick to jump there directly. The west turret starts destroyed with a runner waiting in range. Aim right to leave the target alone. Rebuild and check that the turret only fires once full. Use H or D-pad up to return to the contact test.
+
+### Compare targeting in Breach or Turret
+
+Rebuild to at least 36 HP, release the button and aim left in the turret test. **Space / B** sends a runner across the site. **N / A** sends one that prioritizes reconstruction. Each command replaces the previous runner. Compare the yellow bar after a single passing strike and after several focused strikes. At zero HP the focused runner continues through the rubble.
+
+Each enemy definition in [p01.gd](game/content/crosswalk/p01.gd) supplies ordered priorities. The first eligible rule wins and the nearest match wins within that rule. The P01 runner looks for nearby Nao, nearby rebuilds, then the Core. After Core loss it hunts Nao. Rank does not affect selection.
 
 ### Offscreen entry
 

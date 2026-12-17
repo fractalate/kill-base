@@ -2,6 +2,7 @@ extends Node2D
 
 const Ground := preload("res://scripts/ground.gd")
 const Map := preload("res://content/crosswalk/p01.gd")
+const Runner := preload("res://scripts/runner.gd")
 const World := preload("res://scripts/crosswalk.gd")
 const PLAYER_COLOR := Color("66e2cf")
 const DANGER := Color("ff735e")
@@ -24,7 +25,8 @@ func _draw() -> void:
 	var order: Array[Ground] = []
 	var actors := {}
 	for ground: Ground in world.placements.values():
-		if world.hp.get(Rect2i(ground.footprint()), 1) > 0:
+		var footprint := Rect2i(ground.footprint())
+		if not world.structures.has(footprint) or world.standing(footprint):
 			order.append(ground)
 	for child in world.get_children():
 		if child is CharacterBody2D and child.visible:
@@ -42,12 +44,23 @@ func _draw() -> void:
 	_visibility(order, actors)
 	for entry in Map.BASE:
 		var rect: Rect2i = entry.rect
-		if world.hp[rect] > 0:
+		if world.standing(rect):
 			var ground := world.placements[entry.id]
 			var frame := world.catalog.frame_rect(ground.sprite_key, ground.anchor())
 			_status(rect, Vector2(ground.anchor().x, frame.position.y), world.hp[rect])
 		elif rect == Map.CORE:
 			_label("CORE DOWN", Vector2(rect.get_center()) + Vector2(0, 4))
+		elif world.hp[rect] > 0:
+			var start := Vector2(rect.position.x + rect.size.x * 0.5 - 24, rect.position.y - 10)
+			for actor in actors.values():
+				if actor is Runner and actor.ground.footprint().intersects(Rect2(start, Vector2(48, 6))):
+					start.y = rect.end.y + 6
+					break
+			var progress := float(world.hp[rect]) / Map.durability(rect)
+			draw_rect(Rect2(start - Vector2.ONE, Vector2(50, 8)), INK)
+			draw_rect(Rect2(start, Vector2(roundf(48 * progress), 6)), Color("ffde55"))
+		if world.mark_breach and rect == Map.BREACH_WALL:
+			_label("BREACH TEST", Vector2(rect.get_center().x, rect.position.y - 49), 11)
 
 
 # A foreground structure masks only the opaque source pixels it covers.
