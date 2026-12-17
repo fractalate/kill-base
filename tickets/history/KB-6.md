@@ -2,8 +2,8 @@
 id: "KB-6"
 title: "Send repeatable melee runners against the base"
 type: "ticket"
-status: "open"
-conclusion: null
+status: "closed"
+conclusion: Done
 epic: "KB-2"
 depends_on: []
 blockers: []
@@ -36,3 +36,17 @@ The same seed and inputs reproduce arrivals. Runners damage structures and Nao, 
 ## How to test
 
 Run P01 twice without input and compare spawn ticks and first damage events. Send runners toward targets across building corners and verify their full footprints remain outside the buildings. Exercise a crowded contact and a low-HP barricade in deterministic tests. Confirm one initial hit, delayed repeat hits, passable rubble and a clean restart after defeat with each input scheme.
+
+## Verification
+
+The user confirmed that melee runners target Nao and buildings, damage the base, destroy structures and trigger defeat when Nao dies. Restart worked.
+
+Godot 4.8 stable on Linux passed clean import, launch, movement, menu and runner tests. Two unattended runs produced identical event logs. `godot --headless --path game --fixed-fps 60 -s tests/p01_runners.gd` checked wave validation, dispatch, runner blocking, contact timing, rubble traversal, routing around all eight buildings, defeat and keyboard and simulated gamepad restarts. Physical gamepad restart and other operating systems remain unverified.
+
+## Design feedback
+
+Under Enemy targeting in `design/rules.md`, the priority order is configurable. P01 runners attack blocking defenses en route to the Core, pursue Nao within 96 pixels and hunt her anywhere after Core loss. P01 damage and cooldowns are provisional. Revisit balance after KB-7 adds counterattacks.
+
+## Resolution
+
+Done. P01.5 supports repeatable melee waves, structural damage, defeat and restart.

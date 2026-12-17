@@ -7,24 +7,73 @@ const GOLD := Color("ffbd51")
 const PAINT := Color("8394a2")
 
 
+var structures := {}
+var hp := {}
+var _streets := AStarGrid2D.new()
+var _corners: Array[Rect2] = []
+var _obstacles: Array[AABB] = []
+
+
 func _ready() -> void:
-	var solids := [Map.CORE] + Map.WALLS + Map.TURRETS
+	_streets.region = Rect2i(Vector2i.ZERO, Map.GRID)
+	_streets.cell_size = Vector2.ONE * Map.TILE
+	_streets.offset = _streets.cell_size / 2
+	_streets.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_streets.update()
 	for point in Map.roof_positions():
-		solids.append(Rect2i(point, Map.ROOF_SIZE))
-	var bounds := Map.BOUNDS
-	for x in [-1, bounds.end.x]:
-		solids.append(Rect2i(x, 0, 1, bounds.size.y))
-	for y in [-1, bounds.end.y]:
-		solids.append(Rect2i(0, y, bounds.size.x, 1))
-	for rect: Rect2i in solids:
-		var body := StaticBody2D.new()
-		var collider := CollisionShape2D.new()
-		var box := RectangleShape2D.new()
-		box.size = rect.size
-		collider.shape = box
-		body.position = Rect2(rect).get_center()
-		body.add_child(collider)
-		add_child(body)
+		var roof := Rect2i(point, Map.ROOF_SIZE)
+		_add_solid(roof)
+		var clearance := roof.grow(8)
+		_corners.append(Rect2(clearance))
+		_obstacles.append(AABB(Vector3(clearance.position.x, clearance.position.y, -1),
+				Vector3(clearance.size.x, clearance.size.y, 2)))
+	for cell_x in Map.GRID.x:
+		for cell_y in Map.GRID.y:
+			var cell := Vector2i(cell_x, cell_y)
+			for corner in _corners:
+				if corner.has_point(_streets.get_point_position(cell)):
+					_streets.set_point_solid(cell)
+					break
+	for rect: Rect2i in [Map.CORE] + Map.WALLS + Map.TURRETS:
+		var body := _add_solid(rect)
+		body.set_meta("footprint", rect)
+		structures[rect] = body
+		hp[rect] = Map.durability(rect)
+	for x in [-1, Map.BOUNDS.end.x]:
+		_add_solid(Rect2i(x, 0, 1, Map.BOUNDS.size.y))
+	for y in [-1, Map.BOUNDS.end.y]:
+		_add_solid(Rect2i(0, y, Map.BOUNDS.size.x, 1))
+
+
+func _add_solid(rect: Rect2i) -> StaticBody2D:
+	var body := StaticBody2D.new()
+	var collider := CollisionShape2D.new()
+	var box := RectangleShape2D.new()
+	box.size = rect.size
+	collider.shape = box
+	body.position = Rect2(rect).get_center()
+	body.add_child(collider)
+	add_child(body)
+	return body
+
+
+func street_step(origin: Vector2, target: Vector2) -> Vector2:
+	# Directly pursue in open streets. Route around roofs with full body clearance.
+	for volume in _obstacles:
+		if volume.intersects_segment(Vector3(origin.x, origin.y, 0), Vector3(target.x, target.y, 0)) != null:
+			var start := Vector2i(origin / Map.TILE)
+			var end := Vector2i(target / Map.TILE)
+			var path := _streets.get_point_path(start, end, true)
+			if path.size() > 1:
+				return path[1]
+			break
+	return target
+
+
+func show_health(rect: Rect2i, value: int) -> void:
+	hp[rect] = value
+	structures[rect].collision_layer = 1 if value > 0 else 0
+	queue_redraw()
 
 
 func _draw() -> void:
@@ -45,11 +94,17 @@ func _draw() -> void:
 	for x in [0, 800]:
 		for y in [0, 488]:
 			_corner(Vector2i(x, y))
-	for wall: Rect2i in Map.WALLS:
-		_wall(wall)
-	for turret: Rect2i in Map.TURRETS:
-		_turret(turret)
-	_vehicle(Map.CORE)
+	for rect: Rect2i in structures:
+		if hp[rect] == 0:
+			_rubble(rect)
+			continue
+		if rect == Map.CORE:
+			_vehicle(rect)
+		elif rect in Map.WALLS:
+			_wall(rect)
+		else:
+			_turret(rect)
+		_status(rect)
 	for point in Map.roof_positions():
 		_roof(point, MINT if point.x < Map.CENTER.x else Color("f27d88"))
 
@@ -115,7 +170,7 @@ func _turret(rect: Rect2i) -> void:
 	draw_circle(center, 10, INK)
 	draw_line(center, center + Vector2(22 * side, 0), MINT, 6)
 	draw_circle(center, 6, Color("398788"))
-	_label("TURRET", center + Vector2(0, -18))
+	_label("TURRET  L1", center + Vector2(0, -18))
 
 
 func _vehicle(rect: Rect2i) -> void:
@@ -135,3 +190,29 @@ func _label(text: String, at: Vector2, size := 14) -> void:
 	var start := at - Vector2(floorf(width / 2), 0)
 	draw_rect(Rect2(start - Vector2(4, size + 1), Vector2(width + 8, size + 5)), INK)
 	draw_string(font, start, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size)
+
+func _status(rect: Rect2i) -> void:
+	var center := Vector2(rect.get_center())
+	var top := Vector2(center.x, rect.position.y)
+	var maximum := Map.durability(rect)
+	if rect in Map.WALLS:
+		_label("L1", top - Vector2(0, 5), 10)
+		top.y -= 18
+	elif rect in Map.TURRETS:
+		top.y -= 26
+	else:
+		_label("CORE  L1   %d/%d" % [hp[rect], maximum], top - Vector2(0, 16), 12)
+	if hp[rect] < maximum or rect == Map.CORE:
+		var width := 80 if rect == Map.CORE else 40
+		var start := top - Vector2(width / 2.0, 11)
+		draw_rect(Rect2(start - Vector2.ONE, Vector2(width + 2, 7)), INK)
+		draw_rect(Rect2(start, Vector2(roundf(width * float(hp[rect]) / maximum), 5)), Color("67e68f"))
+
+
+func _rubble(rect: Rect2i) -> void:
+	draw_rect(rect, Color("202a3d"))
+	for x in range(rect.position.x, rect.end.x - 3, 10):
+		for y in range(rect.position.y, rect.end.y - 3, 9):
+			draw_rect(Rect2(x + 1, y + 1, 5, 4), PAINT)
+	if rect == Map.CORE:
+		_label("CORE DOWN", Vector2(rect.get_center()) + Vector2(0, 4))

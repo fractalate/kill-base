@@ -1,6 +1,6 @@
 extends RefCounted
 
-const BUILD := "P01.4"
+const BUILD := "P01.5"
 const SEED := 1042
 const TILE := 16
 const GRID := Vector2i(80, 45)
@@ -27,3 +27,47 @@ static func roof_positions() -> Array[Vector2i]:
 		for y in [64, 504]:
 			positions.append(Vector2i(x, y))
 	return positions
+
+
+# P01 tuning. Durations and arrival times are in physics ticks.
+const NAO_HP := 100
+const IMMUNITY := 30
+const RUNNER := {
+	"id": "runner", "speed": 82.0, "hp": 30, "notice": 96.0,
+	"contact": 10, "contact_interval": 72,
+	"melee": 12, "melee_interval": 60,
+}
+const WAVES := [
+	{"tick": 60, "lane": "west", "enemy": "runner", "count": 20, "spacing": 144},
+	{"tick": 90, "lane": "east", "enemy": "runner", "count": 20, "spacing": 144},
+]
+
+
+static func durability(rect: Rect2i) -> int:
+	if rect == CORE:
+		return 240
+	return 72 if rect in WALLS else 96
+
+
+static func schedule_error(entries: Array) -> String:
+	if RUNNER.id.is_empty() or RUNNER.speed <= 0 or RUNNER.hp <= 0:
+		return "P01 runner: invalid identity, speed or HP"
+	if RUNNER.contact_interval <= 0 or RUNNER.melee_interval <= 0:
+		return "P01 runner: invalid attack interval"
+	var previous := 0
+	for i in entries.size():
+		var prefix := "P01 wave %d: " % i
+		if not (entries[i] is Dictionary):
+			return prefix + "invalid entry"
+		var entry: Dictionary = entries[i]
+		if not (entry.get("enemy") is String) or entry.enemy != RUNNER.id:
+			return prefix + "unknown enemy"
+		if not LANES.has(entry.get("lane")):
+			return prefix + "unknown lane"
+		if not (entry.get("tick") is int) or entry.tick < previous:
+			return prefix + "negative or out-of-order tick"
+		for key in ["count", "spacing"]:
+			if not (entry.get(key) is int) or entry[key] <= 0:
+				return prefix + "invalid " + key
+		previous = entry.tick
+	return ""
