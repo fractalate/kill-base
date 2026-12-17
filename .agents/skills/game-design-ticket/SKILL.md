@@ -31,8 +31,8 @@ design_sha256: {}
 ```
 
 - Type is `ticket` or `epic`. Status is `open` or `closed`. A child sets `epic` to the parent ID. Derive membership from history, including closed children. Epics have no parent.
-- `depends_on` lists prerequisite IDs. Derive reverse dependencies by looking up records that reference this ID. Keep resolved dependencies for context. Use `blockers` for unresolved external conditions or decisions, each with a concrete way to resolve it.
-- A ticket is ready for implementation when open with no blockers, all prerequisites closed and no pending user validation. Children inherit their epic's blockers and prerequisites. Membership alone never requires waiting for the epic to close. Reject missing references and cycles, including prerequisites that require the parent to finish before a child can start.
+- `depends_on` lists only open tickets whose unfinished work currently prevents this open ticket from proceeding. Derive reverse dependencies from open records only. Awaiting validation alone does not imply a blocker. Use `blockers` for unresolved external conditions or decisions, each with a concrete way to resolve it.
+- A ticket is ready for implementation when open with no blockers, no active prerequisites and no pending user validation. Children inherit applicable blockers and active prerequisites from their open epic. Membership alone never requires waiting for the epic to close. Reject missing references and cycles, including prerequisites that require the parent to finish before a child can start.
 
 Use an **Overview** for the goal, scope and design references, **Work** for implementation steps or the epic's ordered child links, **Acceptance** for observable criteria, and **How to test** for setup, actions and expected results. Keep unknowns explicit. Include **Verification** when results exist and **Resolution** on closure.
 
@@ -45,8 +45,9 @@ Leave the map empty when no files were reviewed. Identify unavailable references
 ## Operations
 
 - Open from the supplied details. Check for overlapping open work first. Create the epic before its children and reconcile its Work links with their IDs. Keep links relative to history.
-- Update current details in place. Clear a blocker when resolved and check which work becomes ready.
+- Update current details in place. As soon as work stops blocking another ticket, remove its ID from the affected open record and reassess readiness. On closure, clear remaining references to that ID from open dependency lists. Leave closed records alone.
 - When implementation is ready to test, record **Awaiting user validation** under Verification. Keep the record open and linked. If the user reports a failure, replace the pending marker with the issue and keep the ticket open through fixes and retesting.
 - Close as complete only after the user explicitly confirms the current work functions as expected. Agent checks alone cannot satisfy this requirement. Record the confirmation under Verification and the outcome under Resolution. Epics also require all children closed and user confirmation of the combined behavior.
-- On cancellation, resolve the disposition of dependents and open children with the user. Reopening restores the same ID and link. Reassess parent and dependent status.
+- On cancellation, resolve the disposition of open dependents and open children with the user.
+- Closed tickets and epics stay closed and unchanged unless the user explicitly requests reopening that record. Track follow-up work or regressions in a new ticket. An explicit reopen restores only the requested ID and link. Reassess current blockers among open tickets without restoring old dependencies automatically.
 - For an overview, show open IDs and titles grouped by epic with closed/total child counts and standalone tickets separately. List work awaiting user validation separately from ready work. Identify blocking IDs, external blockers and what each blocks. Show the next actionable items or state that none are open.

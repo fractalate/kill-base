@@ -2,7 +2,7 @@
 id: KB-1
 title: "Bootstrap the Kill Base Godot 4.8 project"
 type: ticket
-status: open
+status: closed
 epic: null
 depends_on: []
 blockers: []
@@ -41,4 +41,8 @@ Provide a commit-ready, editable Kill Base skeleton that opens and runs in Godot
 
 Linux x86_64, Godot 4.8.stable.official.6b1d9928d, Compatibility renderer. Clean source without design/ passed headless import and two-frame launch after installing the container's missing font library. F5 displayed the centered title in a virtual display on both initial open and reopen. The virtual machine lacked audio hardware, so Godot used dummy audio. The project includes the editor-generated configuration header. Final clean headless checks left the source unchanged and generated cache ignored. Windows and macOS remain unverified.
 
-**Awaiting user validation** — Confirm that F5 displays “Kill Base” on your machine, including after reopening the project.
+The user confirmed that Godot displayed “Kill Base” without startup errors and approved closure.
+
+## Resolution
+
+Completed the Godot 4.8 project skeleton, MIT license, README and Git ignore rules.
