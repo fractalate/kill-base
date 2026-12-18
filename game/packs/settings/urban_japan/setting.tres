@@ -1,0 +1,22 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/content_registry/definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "setting.urban_japan"
+data = {
+"maps": ["map.giant_crosswalk"],
+"preferred_roster": "roster.idols",
+"default_enemy": "runner",
+"enemy_packs": ["family.lizards", "family.androids"],
+"buildings": {
+"core": "urban_japan.command_vehicle",
+"wall": "urban_japan.barricade",
+"turret": "urban_japan.turret",
+"foundation": "urban_japan.street_building"
+}
+}
+frames = {
+
+}

@@ -1,0 +1,98 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://core/simulation/run_controller.gd" id="1"]
+[ext_resource type="Script" path="res://core/simulation/world.gd" id="2"]
+[ext_resource type="Script" path="res://gameplay/defenders/defender.gd" id="3"]
+[ext_resource type="Script" path="res://presentation/rendering/standing.gd" id="4"]
+
+[ext_resource type="Script" path="res://presentation/effects/combat_display.gd" id="5"]
+
+[ext_resource type="Script" path="res://presentation/ui/hud/hud.gd" id="6"]
+
+[node name="RunController" type="Node"]
+script = ExtResource("1")
+
+[node name="World" type="Node2D" parent="."]
+script = ExtResource("2")
+
+[node name="Standing" type="Node2D" parent="World"]
+z_index = 1
+script = ExtResource("4")
+
+[node name="Combat" type="Node2D" parent="World"]
+z_index = 2
+script = ExtResource("5")
+
+[node name="Defender" type="CharacterBody2D" parent="World"]
+z_index = 3
+motion_mode = 1
+script = ExtResource("3")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("6")
+visible = false
+
+[node name="ClockBackground" type="ColorRect" parent="HUD"]
+offset_left = 558.0
+offset_top = 14.0
+offset_right = 722.0
+offset_bottom = 64.0
+color = Color(0.06, 0.1, 0.17, 1)
+
+[node name="PromptBackground" type="ColorRect" parent="HUD"]
+offset_left = 590.0
+offset_top = 652.0
+offset_right = 1266.0
+offset_bottom = 698.0
+color = Color(0.06, 0.1, 0.17, 1)
+
+[node name="MapBackground" type="ColorRect" parent="HUD"]
+offset_left = 14.0
+offset_top = 652.0
+offset_right = 280.0
+offset_bottom = 698.0
+color = Color(0.06, 0.1, 0.17, 1)
+
+[node name="Rewards" type="ColorRect" parent="HUD"]
+offset_left = 290.0
+offset_top = 652.0
+offset_right = 580.0
+offset_bottom = 698.0
+color = Color(0.06, 0.1, 0.17, 1)
+
+[node name="XP" type="Label" parent="HUD/Rewards"]
+offset_left = 14.0
+offset_top = 7.0
+theme_override_colors/font_color = Color(0.4, 0.886, 0.812, 1)
+theme_override_font_sizes/font_size = 21
+text = "XP  0"
+
+[node name="BP" type="Label" parent="HUD/Rewards"]
+offset_left = 132.0
+offset_top = 7.0
+theme_override_colors/font_color = Color(1, 0.741, 0.318, 1)
+theme_override_font_sizes/font_size = 21
+text = "Team BP  0"
+
+[node name="MapName" type="Label" parent="HUD/MapBackground"]
+offset_left = 14.0
+offset_top = 4.0
+theme_override_font_sizes/font_size = 24
+text = ""
+
+[node name="Clock" type="Label" parent="HUD/ClockBackground"]
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 164.0
+offset_bottom = 50.0
+theme_override_font_sizes/font_size = 34
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "00:00"
+
+[node name="Prompt" type="Label" parent="HUD/PromptBackground"]
+offset_left = 10.0
+offset_top = 4.0
+offset_right = 664.0
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 2

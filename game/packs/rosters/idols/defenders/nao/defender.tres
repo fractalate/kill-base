@@ -1,0 +1,18 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/content_registry/definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "defender.nao"
+data = {
+"name": "Nao",
+"sprite": "defenders/nao",
+"size": Vector2i(24, 24),
+"hp": 100,
+"speed": 192.0,
+"weapon": "weapon.naginata"
+}
+frames = {
+"defenders/nao": ["art/nao.png", Vector2i(24, 40)]
+}

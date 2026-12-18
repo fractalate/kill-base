@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/content_registry/definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "urban_japan.street_building"
+data = {
+"size": Vector2i(168, 144), "sprite": "buildings/street_building"
+}
+frames = {
+"buildings/street_building": ["art/street_building.png", Vector2i(168, 208)]
+}

@@ -1,0 +1,26 @@
+extends "res://presentation/ui/menus/run_menu.gd"
+
+const Run := preload("res://core/session/run.tscn")
+
+
+func _ready() -> void:
+	# Scenario modules are optional, including in copies without playtests/.
+	if DirAccess.dir_exists_absolute("res://playtests"):
+		for folder in DirAccess.get_directories_at("res://playtests"):
+			var path := "res://playtests/%s/scenario.gd" % folder
+			if ResourceLoader.exists(path):
+				var mode := load(path) as Script
+				if mode.MAP_ID == Content.arena.id:
+					modes.append(mode)
+	modes.append(null) # The map's normal run is always available.
+	setup()
+
+
+func _new_run(mode: Script = null) -> void:
+	if run:
+		remove_child(run)
+		run.queue_free()
+	run = Run.instantiate()
+	run.scenario_script = mode
+	run.defeat.connect(_show_defeat)
+	add_child(run)

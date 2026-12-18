@@ -19,15 +19,20 @@ def main():
     parser.add_argument("filters", nargs="*", help="test name or substring, e.g. repairs p03")
     parser.add_argument("--list", action="store_true", help="list matching tests without launching Godot")
     parser.add_argument("--clean", action="store_true", help="import and run in a fresh temporary copy")
+    parser.add_argument("--no-playtests", action="store_true",
+                        help="test a clean copy with the optional playtests directory removed")
     parser.add_argument("--godot", help="engine executable (default GODOT, godot or godot4)")
     parser.add_argument("--timeout", type=int, default=120, help="seconds per command")
     args = parser.parse_args()
-    tests = sorted(p for p in (GAME / "tests").glob("*.gd")
+    candidates = list((GAME / "tests").rglob("*.gd"))
+    if not args.no_playtests:
+        candidates.extend((GAME / "playtests").glob("*/tests/*.gd"))
+    tests = sorted(p.relative_to(GAME) for p in candidates
                    if re.search(r"^extends SceneTree\b", p.read_text(), re.M))
     for term in args.filters:
-        if not any(term in t.name for t in tests):
+        if not any(term in str(t) for t in tests):
             parser.error(f"unknown filter {term!r}, see --list")
-    tests = [t for t in tests if not args.filters or any(f in t.name for f in args.filters)]
+    tests = [t for t in tests if not args.filters or any(f in str(t) for f in args.filters)]
     if not tests:
         parser.error("no SceneTree tests found")
     if args.list:
@@ -45,9 +50,10 @@ def main():
     start = time.monotonic()
     with tempfile.TemporaryDirectory() as tmp:
         project = GAME
-        if args.clean:
+        if args.clean or args.no_playtests:
+            omitted = ["playtests"] if args.no_playtests else []
             project = shutil.copytree(GAME, Path(tmp) / "game",
-                                      ignore=shutil.ignore_patterns(".godot", "build"))
+                                      ignore=shutil.ignore_patterns(".godot", "build", *omitted))
 
         def check(name, *options):
             cmd = [engine, "--headless", "--path", str(project), *options]
@@ -72,7 +78,7 @@ def main():
         if not check("import", "--import") or not check("launch", "--quit-after", "5"):
             print(f"UNRUN {len(tests)} tests")
             return 1
-        passed = sum(check(t.stem, "--fixed-fps", "60", "--script", f"res://tests/{t.name}")
+        passed = sum(check("-".join(t.with_suffix("").parts), "--fixed-fps", "60", "--script", f"res://{t.as_posix()}")
                      for t in tests)
         print(f"Import and launch passed | {passed}/{len(tests)} tests passed | {time.monotonic()-start:.1f}s")
         print(f"Logs {logs.relative_to(ROOT)}")

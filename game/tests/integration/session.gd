@@ -1,0 +1,51 @@
+extends SceneTree
+
+const Main := preload("res://main.tscn")
+const Content := preload("res://core/content_registry/content.gd")
+
+
+func _initialize() -> void:
+	create_timer(10).timeout.connect(func(): quit(1))
+	_test.call_deferred()
+
+
+func _test() -> void:
+	var main := Main.instantiate()
+	root.add_child(main)
+	await process_frame
+	# Select the ordinary map, regardless of which optional scenarios are installed.
+	var buttons: Array = [main.primary] + main.choices
+	var index: int = main.modes.find(null)
+	assert(index >= 0 and buttons[index].visible)
+	buttons[index].pressed.emit()
+	var baseline := []
+	for attempt in 2:
+		var run: Node = main.run
+		var world := run.get_node("World")
+		assert(main.started and not run.extension and not run.scenario_script)
+		assert(run.ticks == 0 and run.runners.is_empty() and run.drops.tokens.is_empty())
+		assert(run.player.xp == 0 and run.team.bp == 0 and world.markers.is_empty())
+		for site in world.structures:
+			assert(world.standing(site) and world.hp[site] == Content.durability(site))
+		while run.next_serial < 2:
+			await physics_frame
+		if attempt == 0:
+			baseline = run.events.duplicate(true)
+			run.team.credit(3)
+			run.player.xp = 5
+			run.damage_structure(Content.core_site, Content.durability(Content.core_site), "fixture")
+			assert(not run.core_alive())
+			main._show_menu()
+			assert(not main.action.visible)
+			main.restart.pressed.emit()
+		else:
+			assert(run.events == baseline)
+			var lane := "west"
+			var start: Vector2 = Content.entries[lane].start
+			world.add_foundation("blocked", Rect2i(-4, 340, 16, 40))
+			var count: int = run.next_serial
+			assert(run.spawn_entry(lane, Content.default_enemy, start, false).contains("blocked entry"))
+			assert(run.next_serial == count)
+	main.free()
+	print("Normal launch, restart, deterministic spawning and rejected lane passed")
+	quit()

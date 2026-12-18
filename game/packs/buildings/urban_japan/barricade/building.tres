@@ -1,0 +1,16 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/content_registry/definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "urban_japan.barricade"
+data = {
+"hp": 72, "size": Vector2i(48, 12), "sprite": "buildings/barricade",
+"vertical": "buildings/barricade_vertical", "rubble": "buildings/rubble"
+}
+frames = {
+"buildings/barricade": ["art/barricade.png", Vector2i(48, 24)],
+"buildings/barricade_vertical": ["art/barricade_vertical.png", Vector2i(12, 60)],
+"buildings/rubble": ["art/rubble.png", Vector2i(48, 12)]
+}

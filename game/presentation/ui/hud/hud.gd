@@ -1,0 +1,58 @@
+extends CanvasLayer
+
+const Rules := preload("res://gameplay/combat/rules.gd")
+const Content := preload("res://core/content_registry/content.gd")
+
+
+func _ready() -> void:
+	for panel in get_children():
+		panel.set_meta("home", panel.get_rect())
+
+
+func _repair_hint(run: Node) -> String:
+	var binding: String = "RB / R1" if run.controls.using_pad else "E"
+	var hp: int = run.get_node("World").hp[run.repair_target]
+	var action: String = "Repair" if run.get_node("World").standing(run.repair_target) else "Rebuild"
+	var status := "Hold %s" % binding
+	if run.team.bp < Rules.REPAIR.cost:
+		status += "   •   Need %d BP" % Rules.REPAIR.cost
+	elif run.site_blocked:
+		status = "Clear the site"
+	elif not run.controls.movement().is_zero_approx():
+		status += "   •   Stand still"
+	elif run.controls.repair_held:
+		status = "%s   •   %d BP per step" % [binding, Rules.REPAIR.cost]
+	return "%s   %d/%d HP    %s" % [action, hp, Content.durability(run.repair_target), status]
+
+
+func refresh(run: Node) -> void:
+	var mode: Node = run.extension
+	var entry: bool = mode != null and mode.entry_index >= 0
+	$Rewards.visible = not mode or mode.combat_enabled() or mode.maintenance()
+	$Rewards/XP.text = "XP  %d" % run.player.xp
+	$Rewards/BP.text = "Team BP  %d" % run.team.bp
+	$MapBackground/MapName.text = mode.status() if mode else "%s    %d / %d HP" % [
+		Content.defender.name.to_upper(), run.player.hp, Content.defender.hp]
+	var pad: bool = run.controls.using_pad
+	var prompt := _repair_hint(run) if run.repair_target.has_area() else ""
+	if run.controls.disconnected:
+		prompt = "Reconnect pad + press A to rejoin   /   WASD to play"
+	elif not run.core_alive():
+		prompt = "Core down    •    Repairs offline"
+	elif mode:
+		prompt = mode.prompt_for(pad, prompt)
+	elif prompt.is_empty():
+		prompt = "Left stick   Move     Right stick   Aim     Start   Menu" if pad else "WASD   Move     Mouse   Aim     Esc   Menu"
+	$PromptBackground/Prompt.text = prompt
+	var seconds: int = run.ticks / Engine.physics_ticks_per_second
+	$ClockBackground/Clock.text = "%02d:%02d" % [seconds / 60, seconds % 60]
+	for panel in get_children():
+		var home: Rect2 = panel.get_meta("home")
+		var shift := 0
+		if entry and panel == $ClockBackground:
+			shift = 80
+		elif entry and panel == $PromptBackground:
+			shift = -76
+		elif home.grow(32).has_point(run.player.position):
+			shift = -600 if home.position.y > 360 else 600
+		panel.position.y = home.position.y + shift

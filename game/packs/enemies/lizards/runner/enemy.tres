@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/content_registry/definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "enemy.runner"
+data = {
+"id": "runner", "sprite": "enemies/runner", "size": Vector2(16, 16),
+	"priorities": ["nearby_defender", "nearby_rebuild", "core"],
+	"after_core": ["defender"],
+	"speed": 82.0, "hp": 30, "notice": 96.0,
+	"xp": 5, "bp": 2,
+	"contact": 10, "contact_interval": 72,
+	"melee": 12, "melee_interval": 60
+}
+frames = {
+"enemies/runner": ["art/runner.png", Vector2i(16, 20)]
+}
