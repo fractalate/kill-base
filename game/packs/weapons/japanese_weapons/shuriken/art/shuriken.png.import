@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bb8qvy6cgnmm1"
-path="res://.godot/imported/shuriken.png-5bcea4655a4cad047fc97bc04046f428.ctex"
+path="res://.godot/imported/shuriken.png-bf4d4ae5305ad1369ee2d5cc51495d2d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://packs/equipment/traditional_weapons/weapons/shuriken/art/shuriken.png"
-dest_files=["res://.godot/imported/shuriken.png-5bcea4655a4cad047fc97bc04046f428.ctex"]
+source_file="res://packs/weapons/japanese_weapons/shuriken/art/shuriken.png"
+dest_files=["res://.godot/imported/shuriken.png-bf4d4ae5305ad1369ee2d5cc51495d2d.ctex"]
 
 [params]
 
