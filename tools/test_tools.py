@@ -49,6 +49,27 @@ class Tools(unittest.TestCase):
         self.assertIn("accepted", self.cli("show", "KB-2"))
         self.cli("validate")
 
+    def test_list_epics(self):
+        self.assertEqual(self.cli("list", "--epics").strip(), "None")
+        self.cli("new", "Open epic", "--type", "epic")
+        self.cli("new", "Child", "--epic", "KB-1")
+        self.cli("new", "Standalone")
+        self.cli("new", "Closed epic", "--type", "epic")
+        self.cli("close", "KB-4", "--confirmed", "--note", "accepted")
+
+        opened = self.cli("list", "--epics")
+        self.assertEqual([row.split()[0] for row in opened.splitlines()], ["KB-1"])
+        self.assertIn("1 open, 0 Done, 0 Abandoned", opened)
+        history = self.cli("list", "--epics", "--all")
+        self.assertEqual([row.split()[0] for row in history.splitlines()], ["KB-1", "KB-4"])
+        self.assertIn("Closed epic", history)
+        self.assertIn("Child", self.cli("list"))
+        self.assertIn("Standalone", self.cli("list"))
+
+        self.cli("close", "KB-2", "--confirmed", "--note", "accepted")
+        self.cli("close", "KB-1", "--confirmed", "--note", "accepted")
+        self.assertEqual(self.cli("list", "--epics").strip(), "None")
+
     def test_search_and_conflicts(self):
         self.cli("new", "Origin")
         self.cli("new", "Actual", "--body", "-", body="See [KB-1](KB-1.md)")

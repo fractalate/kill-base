@@ -9,6 +9,14 @@ const Rebuild := preload("res://gameplay/buildings/rebuild.gd")
 const Attacks := preload("res://gameplay/combat/attacks.gd")
 const Runner := preload("res://gameplay/enemies/runner.gd")
 const Content := preload("res://core/content_registry/content.gd")
+const RunContext := preload("res://core/session/run_context.gd")
+const RunCommand := preload("res://core/session/command.gd")
+const Ids := preload("res://core/session/ids.gd")
+const LegacyAdapter := preload("res://core/session/legacy_run_adapter.gd")
+
+var context: RunContext
+var participant_id: Ids.ParticipantId
+var defender_entity_id: Ids.EntityId
 
 @onready var player := $World/Defender
 var scenario_script: Script
@@ -54,12 +62,32 @@ func _ready() -> void:
 
 func start(is_multiplayer_run: bool) -> void:
 	# Session mode stays fixed even if a player disconnects.
-	_multiplayer_run = is_multiplayer_run
+	_ensure_context(is_multiplayer_run)
+	if context.closed:
+		return
 	$HUD.visible = true
 	set_physics_process(true)
 
 
+func _ensure_context(is_multiplayer_run: bool) -> void:
+	if context != null:
+		return
+	_multiplayer_run = is_multiplayer_run
+	context = RunContext.new(LegacyAdapter.configuration(is_multiplayer_run, run_seed))
+	participant_id = context.participant_ids().front()
+	defender_entity_id = context.register_entity(participant_id)
+	var bound := context.bind(&"legacy", LegacyAdapter.new(self))
+	assert(bound)
+
+
+func _exit_tree() -> void:
+	if context:
+		context.shutdown()
+
+
 func set_menu_open(open: bool) -> void:
+	if context and context.closed:
+		return
 	_menu_open = open
 	_clear_input()
 	if not _multiplayer_run:
@@ -98,10 +126,13 @@ func _input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_ensure_context(_multiplayer_run)
+	if context.closed:
+		return
 	ticks += 1
 	schedule.dispatch(ticks, rng, $World, spawn_entry)
 	var before: Vector2 = player.position
-	player.walk(controls.movement() * Content.defender.speed)
+	context.submit(RunCommand.new(context.id, participant_id, &"legacy", &"move", {"direction": controls.movement()}, defender_entity_id))
 	var movement: Vector2 = player.position - before
 	controls.update_aim(player.position)
 	player.point_toward(controls.aim)

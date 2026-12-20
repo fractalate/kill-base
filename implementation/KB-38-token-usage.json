@@ -1,0 +1,500 @@
+{
+  "ticket": "KB-38",
+  "session_id": "01a295a7-0b23-7632-9fd7-765808598071",
+  "cutoff": "2026-12-20T23:02:58.873Z",
+  "method": "Actual per-call token_usage_record counters from the current session JSONL. Phase attribution is approximate; tool-written phase markers are aligned to the immediately preceding model-call record that emitted the marker; activities overlap. Reasoning tokens are included in output_tokens. Subsequent verification/final response is excluded.",
+  "summary": {
+    "input_tokens": 2584696,
+    "cached_input_tokens": 2484350,
+    "output_tokens": 27718,
+    "reasoning_output_tokens": 6821,
+    "total_tokens": 2612414,
+    "uncached_input_tokens": 100346
+  },
+  "phases": [
+    {
+      "start": "2026-12-20T22:51:22.285Z",
+      "broad_activity": "Understand",
+      "activity": "Workflow, design reconciliation and code reconnaissance",
+      "model_calls": 7,
+      "input_tokens": 263283,
+      "cached_input_tokens": 211254,
+      "output_tokens": 2748,
+      "reasoning_output_tokens": 1077,
+      "total_tokens": 266031,
+      "uncached_input_tokens": 52029
+    },
+    {
+      "start": "2026-12-20T22:55:29.997Z",
+      "broad_activity": "Implement",
+      "activity": "Run contracts and prototype adapter",
+      "model_calls": 5,
+      "input_tokens": 371966,
+      "cached_input_tokens": 357709,
+      "output_tokens": 8730,
+      "reasoning_output_tokens": 664,
+      "total_tokens": 380696,
+      "uncached_input_tokens": 14257
+    },
+    {
+      "start": "2026-12-20T22:56:56.588Z",
+      "broad_activity": "Integrate and verify",
+      "activity": "Contract fixture, ownership documentation, test environment and compatibility checks",
+      "model_calls": 10,
+      "input_tokens": 850698,
+      "cached_input_tokens": 838315,
+      "output_tokens": 6101,
+      "reasoning_output_tokens": 1244,
+      "total_tokens": 856799,
+      "uncached_input_tokens": 12383
+    },
+    {
+      "start": "2026-12-20T22:59:22.252Z",
+      "broad_activity": "Review",
+      "activity": "Review ownership coverage, record verification and analyze token usage",
+      "model_calls": 8,
+      "input_tokens": 776982,
+      "cached_input_tokens": 763610,
+      "output_tokens": 5723,
+      "reasoning_output_tokens": 2618,
+      "total_tokens": 782705,
+      "uncached_input_tokens": 13372
+    },
+    {
+      "start": "2026-12-20T23:02:27.446Z",
+      "broad_activity": "Analyze",
+      "activity": "Generate and review token/activity report",
+      "model_calls": 3,
+      "input_tokens": 321767,
+      "cached_input_tokens": 313462,
+      "output_tokens": 4416,
+      "reasoning_output_tokens": 1218,
+      "total_tokens": 326183,
+      "uncached_input_tokens": 8305
+    }
+  ],
+  "calls": [
+    {
+      "timestamp": "2026-12-20T22:52:32.749Z",
+      "broad_activity": "Understand",
+      "activity": "Workflow, design reconciliation and code reconnaissance",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 12737,
+      "cached_input_tokens": 10624,
+      "output_tokens": 220,
+      "reasoning_output_tokens": 0,
+      "total_tokens": 12957,
+      "uncached_input_tokens": 2113
+    },
+    {
+      "timestamp": "2026-12-20T22:52:40.144Z",
+      "broad_activity": "Understand",
+      "activity": "Workflow, design reconciliation and code reconnaissance",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 22507,
+      "cached_input_tokens": 12734,
+      "output_tokens": 299,
+      "reasoning_output_tokens": 26,
+      "total_tokens": 22806,
+      "uncached_input_tokens": 9773
+    },
+    {
+      "timestamp": "2026-12-20T22:52:45.127Z",
+      "broad_activity": "Understand",
+      "activity": "Workflow, design reconciliation and code reconnaissance",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 27684,
+      "cached_input_tokens": 22504,
+      "output_tokens": 181,
+      "reasoning_output_tokens": 0,
+      "total_tokens": 27865,
+      "uncached_input_tokens": 5180
+    },
+    {
+      "timestamp": "2026-12-20T22:52:52.626Z",
+      "broad_activity": "Understand",
+      "activity": "Workflow, design reconciliation and code reconnaissance",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 38090,
+      "cached_input_tokens": 27681,
+      "output_tokens": 312,
+      "reasoning_output_tokens": 39,
+      "total_tokens": 38402,
+      "uncached_input_tokens": 10409
+    },
+    {
+      "timestamp": "2026-12-20T22:53:00.092Z",
+      "broad_activity": "Understand",
+      "activity": "Workflow, design reconciliation and code reconnaissance",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 44700,
+      "cached_input_tokens": 38087,
+      "output_tokens": 305,
+      "reasoning_output_tokens": 30,
+      "total_tokens": 45005,
+      "uncached_input_tokens": 6613
+    },
+    {
+      "timestamp": "2026-12-20T22:53:09.463Z",
+      "broad_activity": "Understand",
+      "activity": "Workflow, design reconciliation and code reconnaissance",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 54930,
+      "cached_input_tokens": 44697,
+      "output_tokens": 384,
+      "reasoning_output_tokens": 31,
+      "total_tokens": 55314,
+      "uncached_input_tokens": 10233
+    },
+    {
+      "timestamp": "2026-12-20T22:53:36.583Z",
+      "broad_activity": "Understand",
+      "activity": "Workflow, design reconciliation and code reconnaissance",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 62635,
+      "cached_input_tokens": 54927,
+      "output_tokens": 1047,
+      "reasoning_output_tokens": 951,
+      "total_tokens": 63682,
+      "uncached_input_tokens": 7708
+    },
+    {
+      "timestamp": "2026-12-20T22:55:29.997Z",
+      "broad_activity": "Implement",
+      "activity": "Run contracts and prototype adapter",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 68475,
+      "cached_input_tokens": 62632,
+      "output_tokens": 5596,
+      "reasoning_output_tokens": 516,
+      "total_tokens": 74071,
+      "uncached_input_tokens": 5843
+    },
+    {
+      "timestamp": "2026-12-20T22:55:35.434Z",
+      "broad_activity": "Implement",
+      "activity": "Run contracts and prototype adapter",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 74128,
+      "cached_input_tokens": 68472,
+      "output_tokens": 186,
+      "reasoning_output_tokens": 80,
+      "total_tokens": 74314,
+      "uncached_input_tokens": 5656
+    },
+    {
+      "timestamp": "2026-12-20T22:55:43.098Z",
+      "broad_activity": "Implement",
+      "activity": "Run contracts and prototype adapter",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 76037,
+      "cached_input_tokens": 74125,
+      "output_tokens": 304,
+      "reasoning_output_tokens": 18,
+      "total_tokens": 76341,
+      "uncached_input_tokens": 1912
+    },
+    {
+      "timestamp": "2026-12-20T22:55:49.007Z",
+      "broad_activity": "Implement",
+      "activity": "Run contracts and prototype adapter",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 76449,
+      "cached_input_tokens": 76034,
+      "output_tokens": 218,
+      "reasoning_output_tokens": 35,
+      "total_tokens": 76667,
+      "uncached_input_tokens": 415
+    },
+    {
+      "timestamp": "2026-12-20T22:56:42.117Z",
+      "broad_activity": "Implement",
+      "activity": "Run contracts and prototype adapter",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 76877,
+      "cached_input_tokens": 76446,
+      "output_tokens": 2426,
+      "reasoning_output_tokens": 15,
+      "total_tokens": 79303,
+      "uncached_input_tokens": 431
+    },
+    {
+      "timestamp": "2026-12-20T22:56:56.588Z",
+      "broad_activity": "Integrate and verify",
+      "activity": "Contract fixture, ownership documentation, test environment and compatibility checks",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 79377,
+      "cached_input_tokens": 76874,
+      "output_tokens": 596,
+      "reasoning_output_tokens": 443,
+      "total_tokens": 79973,
+      "uncached_input_tokens": 2503
+    },
+    {
+      "timestamp": "2026-12-20T22:58:11.298Z",
+      "broad_activity": "Integrate and verify",
+      "activity": "Contract fixture, ownership documentation, test environment and compatibility checks",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 80113,
+      "cached_input_tokens": 79358,
+      "output_tokens": 3406,
+      "reasoning_output_tokens": 38,
+      "total_tokens": 83519,
+      "uncached_input_tokens": 755
+    },
+    {
+      "timestamp": "2026-12-20T22:58:14.613Z",
+      "broad_activity": "Integrate and verify",
+      "activity": "Contract fixture, ownership documentation, test environment and compatibility checks",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 83564,
+      "cached_input_tokens": 80110,
+      "output_tokens": 102,
+      "reasoning_output_tokens": 9,
+      "total_tokens": 83666,
+      "uncached_input_tokens": 3454
+    },
+    {
+      "timestamp": "2026-12-20T22:58:24.471Z",
+      "broad_activity": "Integrate and verify",
+      "activity": "Contract fixture, ownership documentation, test environment and compatibility checks",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 83791,
+      "cached_input_tokens": 83540,
+      "output_tokens": 337,
+      "reasoning_output_tokens": 74,
+      "total_tokens": 84128,
+      "uncached_input_tokens": 251
+    },
+    {
+      "timestamp": "2026-12-20T22:58:29.451Z",
+      "broad_activity": "Integrate and verify",
+      "activity": "Contract fixture, ownership documentation, test environment and compatibility checks",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 84728,
+      "cached_input_tokens": 83772,
+      "output_tokens": 175,
+      "reasoning_output_tokens": 64,
+      "total_tokens": 84903,
+      "uncached_input_tokens": 956
+    },
+    {
+      "timestamp": "2026-12-20T22:58:45.895Z",
+      "broad_activity": "Integrate and verify",
+      "activity": "Contract fixture, ownership documentation, test environment and compatibility checks",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 85292,
+      "cached_input_tokens": 84712,
+      "output_tokens": 694,
+      "reasoning_output_tokens": 516,
+      "total_tokens": 85986,
+      "uncached_input_tokens": 580
+    },
+    {
+      "timestamp": "2026-12-20T22:58:51.999Z",
+      "broad_activity": "Integrate and verify",
+      "activity": "Contract fixture, ownership documentation, test environment and compatibility checks",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 87147,
+      "cached_input_tokens": 85273,
+      "output_tokens": 230,
+      "reasoning_output_tokens": 23,
+      "total_tokens": 87377,
+      "uncached_input_tokens": 1874
+    },
+    {
+      "timestamp": "2026-12-20T22:59:00.746Z",
+      "broad_activity": "Integrate and verify",
+      "activity": "Contract fixture, ownership documentation, test environment and compatibility checks",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 88502,
+      "cached_input_tokens": 87131,
+      "output_tokens": 244,
+      "reasoning_output_tokens": 31,
+      "total_tokens": 88746,
+      "uncached_input_tokens": 1371
+    },
+    {
+      "timestamp": "2026-12-20T22:59:04.016Z",
+      "broad_activity": "Integrate and verify",
+      "activity": "Contract fixture, ownership documentation, test environment and compatibility checks",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 89078,
+      "cached_input_tokens": 88483,
+      "output_tokens": 44,
+      "reasoning_output_tokens": 9,
+      "total_tokens": 89122,
+      "uncached_input_tokens": 595
+    },
+    {
+      "timestamp": "2026-12-20T22:59:10.782Z",
+      "broad_activity": "Integrate and verify",
+      "activity": "Contract fixture, ownership documentation, test environment and compatibility checks",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 89106,
+      "cached_input_tokens": 89062,
+      "output_tokens": 273,
+      "reasoning_output_tokens": 37,
+      "total_tokens": 89379,
+      "uncached_input_tokens": 44
+    },
+    {
+      "timestamp": "2026-12-20T22:59:22.252Z",
+      "broad_activity": "Review",
+      "activity": "Review ownership coverage, record verification and analyze token usage",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 91210,
+      "cached_input_tokens": 89103,
+      "output_tokens": 437,
+      "reasoning_output_tokens": 258,
+      "total_tokens": 91647,
+      "uncached_input_tokens": 2107
+    },
+    {
+      "timestamp": "2026-12-20T22:59:37.916Z",
+      "broad_activity": "Review",
+      "activity": "Review ownership coverage, record verification and analyze token usage",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 93270,
+      "cached_input_tokens": 91191,
+      "output_tokens": 604,
+      "reasoning_output_tokens": 516,
+      "total_tokens": 93874,
+      "uncached_input_tokens": 2079
+    },
+    {
+      "timestamp": "2026-12-20T23:00:00.919Z",
+      "broad_activity": "Review",
+      "activity": "Review ownership coverage, record verification and analyze token usage",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 94428,
+      "cached_input_tokens": 93267,
+      "output_tokens": 1074,
+      "reasoning_output_tokens": 369,
+      "total_tokens": 95502,
+      "uncached_input_tokens": 1161
+    },
+    {
+      "timestamp": "2026-12-20T23:00:11.084Z",
+      "broad_activity": "Review",
+      "activity": "Review ownership coverage, record verification and analyze token usage",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 95578,
+      "cached_input_tokens": 94412,
+      "output_tokens": 378,
+      "reasoning_output_tokens": 132,
+      "total_tokens": 95956,
+      "uncached_input_tokens": 1166
+    },
+    {
+      "timestamp": "2026-12-20T23:00:20.104Z",
+      "broad_activity": "Review",
+      "activity": "Review ownership coverage, record verification and analyze token usage",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 99206,
+      "cached_input_tokens": 95559,
+      "output_tokens": 366,
+      "reasoning_output_tokens": 217,
+      "total_tokens": 99572,
+      "uncached_input_tokens": 3647
+    },
+    {
+      "timestamp": "2026-12-20T23:00:36.861Z",
+      "broad_activity": "Review",
+      "activity": "Review ownership coverage, record verification and analyze token usage",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 99835,
+      "cached_input_tokens": 99203,
+      "output_tokens": 725,
+      "reasoning_output_tokens": 507,
+      "total_tokens": 100560,
+      "uncached_input_tokens": 632
+    },
+    {
+      "timestamp": "2026-12-20T23:00:55.536Z",
+      "broad_activity": "Review",
+      "activity": "Review ownership coverage, record verification and analyze token usage",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 101059,
+      "cached_input_tokens": 99819,
+      "output_tokens": 791,
+      "reasoning_output_tokens": 581,
+      "total_tokens": 101850,
+      "uncached_input_tokens": 1240
+    },
+    {
+      "timestamp": "2026-12-20T23:01:24.314Z",
+      "broad_activity": "Review",
+      "activity": "Review ownership coverage, record verification and analyze token usage",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 102396,
+      "cached_input_tokens": 101056,
+      "output_tokens": 1348,
+      "reasoning_output_tokens": 38,
+      "total_tokens": 103744,
+      "uncached_input_tokens": 1340
+    },
+    {
+      "timestamp": "2026-12-20T23:02:27.446Z",
+      "broad_activity": "Analyze",
+      "activity": "Generate and review token/activity report",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 103851,
+      "cached_input_tokens": 102393,
+      "output_tokens": 3003,
+      "reasoning_output_tokens": 516,
+      "total_tokens": 106854,
+      "uncached_input_tokens": 1458
+    },
+    {
+      "timestamp": "2026-12-20T23:02:35.313Z",
+      "broad_activity": "Analyze",
+      "activity": "Generate and review token/activity report",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 107224,
+      "cached_input_tokens": 103848,
+      "output_tokens": 315,
+      "reasoning_output_tokens": 186,
+      "total_tokens": 107539,
+      "uncached_input_tokens": 3376
+    },
+    {
+      "timestamp": "2026-12-20T23:02:58.873Z",
+      "broad_activity": "Analyze",
+      "activity": "Generate and review token/activity report",
+      "model": "gpt-6.1-sol",
+      "input_tokens": 110692,
+      "cached_input_tokens": 107221,
+      "output_tokens": 1098,
+      "reasoning_output_tokens": 516,
+      "total_tokens": 111790,
+      "uncached_input_tokens": 3471
+    }
+  ],
+  "tool_output": {
+    "characters": 265674,
+    "responses_containing_truncation_notice": 5,
+    "largest": [
+      {
+        "timestamp": "2026-12-20T22:52:32.856Z",
+        "characters": 40146
+      },
+      {
+        "timestamp": "2026-12-20T22:53:00.193Z",
+        "characters": 40113
+      },
+      {
+        "timestamp": "2026-12-20T22:52:45.186Z",
+        "characters": 40063
+      },
+      {
+        "timestamp": "2026-12-20T22:53:09.616Z",
+        "characters": 31136
+      },
+      {
+        "timestamp": "2026-12-20T22:52:52.767Z",
+        "characters": 20941
+      }
+    ]
+  }
+}

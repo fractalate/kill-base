@@ -273,7 +273,9 @@ def arguments():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("validate")
     commands.add_parser("next")
-    commands.add_parser("list").add_argument("--all", action="store_true")
+    listing = commands.add_parser("list")
+    listing.add_argument("--all", action="store_true", help="include closed records")
+    listing.add_argument("--epics", action="store_true", help="show only epics")
     find = commands.add_parser("search", help="case-insensitive literal search including history")
     find.add_argument("term")
     find.add_argument("--refs", action="store_true", help="omit the referenced record itself")
@@ -342,7 +344,7 @@ def main():
                             and not inherited(records, r, "depends_on")
                             and not inherited(records, r, "blockers") and PENDING not in r["body"]):
                         rows.append(summary(records, r))
-                elif args.all or r["status"] == "open":
+                elif (args.all or r["status"] == "open") and (not args.epics or r["type"] == "epic"):
                     rows.append(summary(records, r) + (f' ({r["epic"]})' if r["epic"] else ""))
             print("\n".join(rows) or "None")
 

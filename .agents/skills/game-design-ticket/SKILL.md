@@ -7,7 +7,7 @@ description: Search, plan, maintain and validate Kill Base tickets and epics. Us
 
 Use `tools/ticket` from the repository root. Each command supports `-h`. Keep queries read-only and design/ untouched.
 
-- `next` lists ready tickets in ID order. Use epic Work order for recommendations. `list` includes blocked and pending work, epic counts and parents. Add `--all` for history.
+- `next` lists ready tickets in ID order. Use epic Work order for recommendations. `list` includes blocked and pending work, epic counts and parents. Use `list --epics` for open epics only. Add `--all` to either listing for history.
 - `search KB-10 --refs` finds inbound references across history, including metadata. `search "Core loss" --open` checks overlap. Add `--lines` for all matching lines. `show KB-22` reads a record. `check KB-22` reports readiness and changed or unavailable design sources for ticket and parent.
 - `new "Title" --body -` reads Markdown from stdin. Use `--type epic` first, then `--epic KB-N` for children. Omit the body to create a skeleton. Write Overview, Work, Acceptance and How to test. Include scope, assumptions, design headings and relative links to ordered children.
 - `update KB-N --depends-on KB-A KB-B --blockers "Decision needed and how to resolve it"` replaces supplied lists. Pass an empty option to clear. Include only active prerequisites. Remove them as soon as work unblocks, even before validation.
