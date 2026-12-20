@@ -5,7 +5,9 @@ description: Implement or validate Kill Base tickets and epics, investigate play
 
 # Implement ticketed work
 
-Use [game-design-ticket](../game-design-ticket/SKILL.md) for ticket changes. From the repository root run `tools/ticket check KB-N`, read the requested record and relevant parent criteria. Resolve ambiguous targets. Keep a single ticket scoped to its work. For an epic, work through ready children independently and verify the combined behavior.
+Use [game-design-ticket](../game-design-ticket/SKILL.md) for ticket changes. From the repository root run `tools/ticket check KB-N`, read the requested record and relevant parent criteria. Resolve ambiguous targets. Treat implementation handoffs as starting points, checking current code and affected callers. Make adjacent changes needed for a coherent outcome; record discoveries, revised seams and follow-up ownership. Preserve acceptance and distinguish newly requested product scope from necessary integration. For an epic, work through independently verifiable children and verify the combined behavior.
+
+Start discovery with paths, symbols and relevant headings; expand when evidence needs it. Bound the combined output of batched reads, avoid unrelated tool discovery and reuse already-read context. Establish the required Godot/test environment early for game code changes; documentation-only work does not need engine setup. Migrate a small coherent path and check imports/types before extending a broad caller migration.
 
 ## Design
 
@@ -15,6 +17,6 @@ Report changed or missing ticket and parent references from `check`. Reconcile r
 
 ## Verification
 
-- `tools/game-test --list` discovers headless tests. Run focused checks by substring, e.g. `tools/game-test repairs rebuild`. Run `tools/game-test --clean` for a fresh import, main launch and full suite. Use GODOT or `--godot` for a custom editor. Read detailed logs only when useful.
+- `tools/game-test --list` discovers headless tests. Run focused checks by substring, e.g. `tools/game-test repairs rebuild`. Before the final `tools/game-test --clean`, review the relevant ownership, phase/reentrancy, pause and teardown boundaries so integration fixes land before that fresh import, main launch and full suite. Repeat checks after code changes, failures or unresolved concerns. Use GODOT or `--godot` for a custom editor. Read detailed logs only when useful.
 - Exercise relevant gameplay and visuals separately. Distinguish simulated input from hardware. Record actual results, failed checks, unrun checks, remaining manual steps and blockers. Keep incomplete work visible. Mark tested work awaiting user validation.
 - Summarize behavior, affected IDs by status, verification and precise reproduction steps. Close only after user confirmation.
