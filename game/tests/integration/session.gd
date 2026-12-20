@@ -1,7 +1,8 @@
 extends SceneTree
 
 const Main := preload("res://main.tscn")
-const Content := preload("res://core/content_registry/content.gd")
+const ContentSource := preload("res://core/content_registry/content.gd")
+var Content: ContentSource = ContentSource.prototype()
 
 
 func _initialize() -> void:
@@ -26,6 +27,7 @@ func _test() -> void:
 		assert(main.started and not run.extension and not run.scenario_script)
 		assert(run.context != null and run.context.config.play_mode == "solo")
 		assert(run.context.config.snapshot().seed == run.run_seed)
+		assert(run.Content.config.snapshot() == run.context.config.snapshot())
 		if old_context:
 			assert(old_context.closed and old_context.id != run.context.id)
 		assert(run.ticks == 0 and run.runners.is_empty() and run.drops.tokens.is_empty())

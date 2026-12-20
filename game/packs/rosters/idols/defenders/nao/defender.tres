@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+kind = "defender"
 id = "defender.nao"
 data = {
 "name": "Nao",

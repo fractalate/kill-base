@@ -1,6 +1,5 @@
 extends RefCounted
 
-const Content := preload("res://core/content_registry/content.gd")
 const Runner := preload("res://gameplay/enemies/runner.gd")
 const World := preload("res://core/simulation/world.gd")
 
@@ -18,7 +17,9 @@ static func clear_line(world: World, start: Vector2, end: Vector2, source := Rec
 	return true
 
 
-static func swept(world: World, origin: Vector2, aim: Vector2, box: Rect2, weapon := Content.weapon) -> bool:
+static func swept(world: World, origin: Vector2, aim: Vector2, box: Rect2, weapon = null) -> bool:
+	if weapon == null:
+		weapon = world.Content.weapon
 	# A sector can catch a corner, the nearest point on a face, or either
 	# radial edge can cross the box without enclosing any of its corners.
 	var reach: float = weapon.reach

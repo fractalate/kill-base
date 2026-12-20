@@ -1,7 +1,8 @@
 extends Node2D
 
 const Ground := preload("res://gameplay/navigation/ground.gd")
-const Content := preload("res://core/content_registry/content.gd")
+const ContentSource := preload("res://core/content_registry/content.gd")
+var Content: ContentSource = ContentSource.prototype()
 const Runner := preload("res://gameplay/enemies/runner.gd")
 const World := preload("res://core/simulation/world.gd")
 const PLAYER_COLOR := Color("66e2cf")
@@ -46,7 +47,7 @@ func _draw() -> void:
 		var rect: Rect2i = entry.rect
 		if world.standing(rect):
 			var ground := world.placements[entry.id]
-			var frame := world.catalog.frame_rect(ground.sprite_key, ground.anchor())
+			var frame: Rect2 = world.catalog.frame_rect(ground.sprite_key, ground.anchor())
 			_status(rect, Vector2(ground.anchor().x, frame.position.y), world.hp[rect])
 		elif rect == Content.core_site:
 			_label("CORE DOWN", Vector2(rect.get_center()) + Vector2(0, 4))
@@ -73,14 +74,14 @@ func _covered(actor: CharacterBody2D, front: Ground, color: Color) -> bool:
 	var overlap := frame.intersection(cover).intersection(Content.bounds)
 	if not overlap.has_area():
 		return false
-	var art := catalog.images[ground.sprite_key]
-	var roof := catalog.images[front.sprite_key]
+	var art: Image = catalog.images[ground.sprite_key]
+	var roof: Image = catalog.images[front.sprite_key]
 	var hidden := false
 	for y in range(overlap.position.y, overlap.end.y):
 		var start := -1
 		for x in range(overlap.position.x, overlap.end.x + 1):
 			var u := frame.end.x - 1 - x if mirrored else x - frame.position.x
-			var masked := x < overlap.end.x and art.get_pixel(u, y - frame.position.y).a > 0.0 \
+			var masked: bool = x < overlap.end.x and art.get_pixel(u, y - frame.position.y).a > 0.0 \
 				and roof.get_pixel(x - cover.position.x, y - cover.position.y).a > 0.0
 			if masked and start < 0:
 				start = x
@@ -137,3 +138,7 @@ func _status(rect: Rect2i, top: Vector2, health: int) -> void:
 		var start := top - Vector2(width / 2.0, 11)
 		draw_rect(Rect2(start - Vector2.ONE, Vector2(width + 2, 7)), INK)
 		draw_rect(Rect2(start, Vector2(roundf(width * float(health) / maximum), 5)), Color("67e68f"))
+
+
+func _ready() -> void:
+	Content = world.Content

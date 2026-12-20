@@ -2,7 +2,8 @@ extends SceneTree
 
 const Rules := preload("res://gameplay/combat/rules.gd")
 
-const Content := preload("res://core/content_registry/content.gd")
+const ContentSource := preload("res://core/content_registry/content.gd")
+var Content: ContentSource = ContentSource.prototype()
 const Runner := preload("res://gameplay/enemies/runner.gd")
 var WALL := Content.walls[1]
 const PERIOD: int = Rules.REPAIR.interval
@@ -35,6 +36,15 @@ func _test() -> void:
 	run.drops.tokens.append({"kind":"bp", "amount":4, "point":run.player.position, "serial":0})
 	await _wait(PERIOD - 1)
 	assert(run.repair_ticks == PERIOD - 1 and run.team.bp == 4)
+	# The real solo menu freezes the repair increment and every gameplay deadline.
+	var frozen_tick: int = run.ticks
+	var frozen_swing: int = run.player.swing_ready
+	run.set_menu_open(true)
+	await _wait(10)
+	assert(run.ticks == frozen_tick and run.repair_ticks == PERIOD - 1)
+	assert(world.hp[WALL] == 36 and run.team.bp == 4 and run.player.swing_ready == frozen_swing)
+	run.set_menu_open(false)
+	run.controls.repair_held = true
 	var actor := Runner.new()
 	actor.position = run.player.position - Vector2(20, 0)
 	world.add_child(actor)

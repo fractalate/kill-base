@@ -17,7 +17,7 @@ class Frame:
 
 static func declarations() -> Dictionary:
 	var result := {}
-	var frames := preload("res://core/content_registry/content.gd").frames
+	var frames := preload("res://core/content_registry/content.gd").catalog().frames()
 	for key in frames:
 		var args: Array = frames[key]
 		result[key] = Frame.new(args[0], args[1], args[2])
@@ -102,3 +102,21 @@ func draw_frame(canvas: CanvasItem, key: String, feet: Vector2, mirrored := fals
 		var at := Vector2(rect.get_center().x - width * 0.5, rect.position.y - 4).round()
 		canvas.draw_string_outline(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 3, Color.BLACK)
 		canvas.draw_string(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11)
+
+
+func first_visible(actor: CharacterBody2D, bounds: Rect2i) -> bool:
+	if actor.revealed or actor.entry_lane.is_empty():
+		return false
+	var key: String = actor.ground.sprite_key
+	var rect := Rect2i(frame_rect(key, actor.ground.anchor().round(), actor.facing < 0))
+	var slice := rect.intersection(bounds)
+	if not slice.has_area():
+		return false
+	var image: Image = images[key]
+	for y in range(slice.position.y, slice.end.y):
+		for x in range(slice.position.x, slice.end.x):
+			var u := rect.end.x - 1 - x if actor.facing < 0 else x - rect.position.x
+			if image.get_pixel(u, y - rect.position.y).a > 0:
+				actor.revealed = true
+				return true
+	return false

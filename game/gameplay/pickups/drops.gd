@@ -1,6 +1,7 @@
 extends RefCounted
 
-const Content := preload("res://core/content_registry/content.gd")
+const ContentSource := preload("res://core/content_registry/content.gd")
+var Content: ContentSource = ContentSource.prototype()
 
 var tokens: Array[Dictionary] = []
 var reach: float = Content.data("rewards").reach

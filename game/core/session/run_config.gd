@@ -5,6 +5,18 @@ const POOLS := ["rosters", "defenders", "weapons", "gear", "enemies", "buildings
 
 # Copy on entry and read. Backing fields are private by convention in GDScript.
 var _data: Dictionary
+var setting_id: String:
+	get: return _data.get("setting_id", "")
+var map_id: String:
+	get: return _data.get("map_id", "")
+var seed: int:
+	get: return _data.get("seed", 0)
+var eligible_content: Dictionary:
+	get: return _data.get("eligible_content", {}).duplicate(true)
+var resolved_content: Dictionary:
+	get: return _data.get("resolved_content", {}).duplicate(true)
+var modifiers: Dictionary:
+	get: return _data.get("modifiers", {}).duplicate(true)
 var play_mode: String:
 	get: return _data.get("play_mode", "")
 var run_type: String:
@@ -41,6 +53,9 @@ func errors() -> PackedStringArray:
 	if not _data.get("modifiers") is Dictionary:
 		problems.append("modifiers must be an explicit dictionary")
 		return problems
+	for flag in ["allow_duplicate_defenders", "enemy_fire_spread_to_defenders"]:
+		if _data.modifiers.has(flag) and not _data.modifiers[flag] is bool:
+			problems.append("modifiers." + flag + " must be boolean")
 	var pools: Variant = _data.get("eligible_content")
 	if not pools is Dictionary:
 		problems.append("eligible_content must explicitly list every pool")

@@ -4,7 +4,8 @@ const Schedule := preload("res://gameplay/spawning/schedule.gd")
 
 const Rules := preload("res://gameplay/combat/rules.gd")
 
-const Content := preload("res://core/content_registry/content.gd")
+const ContentSource := preload("res://core/content_registry/content.gd")
+var Content: ContentSource = ContentSource.prototype()
 const Runner := preload("res://gameplay/enemies/runner.gd")
 const Run := preload("res://core/session/run.tscn")
 
@@ -34,10 +35,10 @@ func _test() -> void:
 	var first := _add(run, run.player.position + Vector2.LEFT * 20)
 	var second := _add(run, run.player.position + Vector2.RIGHT * 20)
 	run._resolve_hits()
-	assert(run.player.hp == 90)
-	run.ticks = Rules.IMMUNITY - 1
+	assert(run.player.hp == 80)
+	run.ticks = Rules.HIT_FLASH_TICKS - 1
 	run._resolve_hits()
-	assert(run.player.hp == 90)
+	assert(run.player.hp == 80)
 	run.ticks += 1
 	run._resolve_hits()
 	assert(run.player.hp == 80)

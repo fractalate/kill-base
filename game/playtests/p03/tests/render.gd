@@ -1,7 +1,8 @@
 extends SceneTree
 
 const Catalog := preload("res://presentation/rendering/sprite_catalog.gd")
-const Content := preload("res://core/content_registry/content.gd")
+const ContentSource := preload("res://core/content_registry/content.gd")
+var Content: ContentSource = ContentSource.prototype()
 const Run := preload("res://core/session/run.tscn")
 const Runner := preload("res://gameplay/enemies/runner.gd")
 const Standing := preload("res://presentation/rendering/standing.gd")

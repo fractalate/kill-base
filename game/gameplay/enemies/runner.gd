@@ -2,8 +2,8 @@ extends CharacterBody2D
 
 const Rules := preload("res://gameplay/combat/rules.gd")
 
-const Content := preload("res://core/content_registry/content.gd")
-const Catalog := preload("res://presentation/rendering/sprite_catalog.gd")
+const ContentSource := preload("res://core/content_registry/content.gd")
+var Content: ContentSource = ContentSource.prototype()
 const Ground := preload("res://gameplay/navigation/ground.gd")
 const CONTACT_MARGIN := 0.2
 
@@ -26,8 +26,8 @@ var pursuing := false
 var waypoint := Vector2.INF
 
 
-func _init(variant := Content.default_enemy) -> void:
-	definition = variant
+func _init(variant: Dictionary = {}) -> void:
+	definition = variant if not variant.is_empty() else Content.default_enemy
 	hp = definition.hp
 
 
@@ -40,6 +40,7 @@ func _ready() -> void:
 
 
 func begin_entry(world: Node2D, lane: String, stepped: bool) -> void:
+	Content = world.Content
 	entry_lane = lane
 	manual_entry = stepped
 	var direction: Vector2 = Content.entries[lane].direction
@@ -61,22 +62,9 @@ func advance_entry(distance: float) -> void:
 		entry_boundary = null
 
 
-func first_visible(catalog: Catalog) -> bool:
-	if revealed or entry_lane.is_empty():
-		return false
-	var key := ground.sprite_key
-	var rect := Rect2i(catalog.frame_rect(key, ground.anchor().round(), facing < 0))
-	var slice := rect.intersection(Content.bounds)
-	if not slice.has_area():
-		return false
-	var image := catalog.images[key]
-	for y in range(slice.position.y, slice.end.y):
-		for x in range(slice.position.x, slice.end.x):
-			var u := rect.end.x - 1 - x if facing < 0 else x - rect.position.x
-			if image.get_pixel(u, y - rect.position.y).a > 0:
-				revealed = true
-				return true
-	return false
+func first_visible(catalog: RefCounted) -> bool:
+	# Compatibility for visual diagnostics; gameplay never queries painted pixels.
+	return catalog.first_visible(self, Content.bounds)
 
 
 func _matches(rule: String, rect: Rect2i, standing: bool) -> bool:
@@ -130,7 +118,7 @@ func in_melee_range(site: Rect2i) -> bool:
 
 
 func advance(world: Node2D, defender: Vector2, core_alive: bool, delta: float,
-		defender_size := Vector2(Content.spawn_rect.size)) -> void:
+		defender_size := Vector2(24, 24)) -> void:
 	obstacle = Rect2i()
 	if manual_entry:
 		return

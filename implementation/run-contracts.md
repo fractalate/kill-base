@@ -1,4 +1,4 @@
-# Run contracts (KB-38)
+# Run contracts (KB-38, KB-39, KB-40)
 
 Start here when changing run ownership. The executable seam is
 [`run_context.gd`](../game/core/session/run_context.gd); the focused fixture is
@@ -21,7 +21,10 @@ flowchart LR
 ```
 
 1. Resolve content, freeze a configuration, then create a context at Start.
-   `RunConfig.errors()` checks the envelope; catalog reference validation is KB-39.
+   `RunConfig.errors()` checks the envelope; `Catalog.configuration_errors()`
+   checks authored types, references, complete rosters and explicit pools.
+   `Catalog.resolve()` returns a detached config containing concrete definition
+   snapshots, or null on errors. Resolve before constructing the scene.
 2. The context issues participant IDs from the starting lineup. No join method
    exists after Start. Disconnect, death and spectator membership never edit the
    lineup. Those live states belong to the participant/session services.
@@ -58,9 +61,12 @@ Trusted transport adapters derive the acting participant from the authenticated
 connection/local seat; they must never trust an arbitrary participant in a packet.
 
 Authored content IDs are strings. Definitions contain configuration and art
-metadata only: no HP, cooldowns, live actor references, inventory or RNG state.
-The currently shared content facade is read-only by convention; KB-39 replaces
-the global selection and validates references. Contracts use deep value copies.
+metadata only: no current HP, cooldowns, live actor references, inventory or RNG state.
+`Catalog` snapshots authored definitions at construction; its public accessors
+return copies. `Content.new(resolved_config)` builds a run's detached geometry,
+Defender and starting weapon. `Content.prototype()` is a compatibility factory
+for an independent default view, never a mutable global selection. Contracts
+use deep value copies. Authored HP is a maximum, never current actor health.
 GDScript backing fields prefixed `_` are private by convention; callers use the
 public accessors. Do not mutate backing dictionaries or authored Resources.
 
@@ -92,7 +98,8 @@ range, affordability and other current rules before changing anything. Shared
 entities have no participant owner; their service decides the allowed actions.
 Even an ID belonging to this run does not authorize every operation on it.
 
-`CommandResult` contains `accepted`, a stable `code` and detached value `data`.
+`CommandResult` contains `accepted`, a stable `code`, detached value `data`,
+plus authority `tick` and command admission `sequence`.
 Boundary rejection codes are `run_closed`, `not_authority`, `wrong_run`,
 `unknown_participant`, `invalid_payload`, `unknown_entity`, `entity_not_owned`,
 `unknown_attack`, `attack_source_mismatch` and `unknown_service`. Services add
@@ -101,16 +108,28 @@ specific codes such as `unsupported_operation`, `invalid_target` and
 An accepted command means its service committed the operation. It does not
 promise a subsequent attack hit or a future building task completed.
 
-[`run_service.gd`](../game/core/session/run_service.gd) provides the implemented
-ports `execute(Command) -> CommandResult`, `read_model() -> Dictionary`, and
-`shutdown()`. Returned models/results are values, never writable live state.
-The current context delegates immediately; KB-40 owns serial command queues,
-tick-stamped results, semantic event envelopes and named RNG/clock services.
-Those consumers use EventId for idempotence; live-run persistence/event sourcing
-and exact cross-platform physics replay are not requirements.
-The semantic event envelope to implement in KB-40 is `event_id: EventId`,
-`tick: int`, `kind: StringName`, optional typed participant/entity/attack IDs and
-a value-only payload. Events report settled facts, never UI instructions.
+[`run_service.gd`](../game/core/session/run_service.gd) provides
+`execute(Command) -> CommandResult`, `advance_phase(phase, tick, delta)`,
+`read_model() -> Dictionary` and `shutdown()`. Returned models/results are
+values. Gameplay adapters call `enqueue()`, which copies the command and returns
+an admission sequence, not an acceptance. At the next unpaused authority tick,
+commands execute in admission order against current membership/state, then
+`command_completed(sequence, result)` reports the outcome. Commands enqueued by
+callbacks wait for the next tick. `submit()` is a synchronous tooling port: it
+drains older queued commands before its own and returns its result. Reentrant
+synchronous submissions return `command_phase_closed`; paused solo submissions
+return `run_paused`. Neither means that a gameplay operation committed.
+
+`RunEvent` exposes a scoped `id: EventId`, `tick`, `kind` and detached `data`.
+`event_emitted` delivers it to views; `events_after(sequence)` returns detached
+value envelopes (`run_id`, `sequence`, `tick`, `kind`, `data`). Event numbering
+is independent of participant/entity issuance and belongs to one run. The
+prototype reports spawn, swing/fire, applied health changes, deaths, collections,
+repairs, Core loss and settled defeat. Its diagnostic `run.events` array remains
+for P01/P03 tooling; pixel visibility diagnostics never enter semantic events.
+Future services add typed identity fields when needed. Consumers use EventId
+for idempotence; live-run persistence/event sourcing and exact cross-platform
+physics replay are not requirements.
 
 ## State owners and extraction ports
 
@@ -120,15 +139,15 @@ does not require a new class for each row or field.
 
 | State | Current owner | Destination service inputs → outputs | Ticket |
 | --- | --- | --- | --- |
-| Frozen selections/pools | RunConfig; static Content facade supplies prototype defaults | Catalog resolves definition IDs → immutable definitions/config | KB-39 |
+| Frozen selections/pools | Catalog → resolved RunConfig → per-run Content view | Catalog resolves definition IDs → immutable definitions/config | KB-39 |
 | Membership, IDs, bound service lifetimes | RunContext | Starting lineup, entity/attack registration → scoped IDs, validation | KB-38 |
-| Tick, seed/RNG, spawn schedule, serials, diagnostic arrays, defeat | RunController; Schedule owns prepared spawn queue | Clock/dispatcher/WaveDirector/Lifecycle: config, commands, settled casualties → ticks, events, outcome | KB-40, KB-69, KB-71 |
+| Tick, seed/RNG, spawn schedule, serials, diagnostic arrays, defeat | RunContext owns clock/RNG/dispatcher/events; Schedule owns prepared spawn queue; controller owns prototype serials/diagnostics | Clock/dispatcher/WaveDirector/Lifecycle: config, commands, settled casualties → ticks, events, outcome | KB-40, KB-69, KB-71 |
 | Device, held keys/sticks/mouse, focus/menu state | LocalInput; controller focus/menu; RunMenu navigation | Input/session adapter: local events/connection → ID/value commands | KB-54, KB-79, KB-84 |
-| Defender HP/XP, immunity, swing timer, aim/facing/physics position | Defender node | Participant/Health/Loadout/Stat services: IDs, intent, modifiers → state snapshots and damage/attack requests | KB-45, KB-49, KB-54, KB-58 |
+| Defender HP/XP, hit-flash deadline, swing timer, aim/facing/physics position | Defender node | Participant/Health/Loadout/Stat services: IDs, intent, modifiers → state snapshots and damage/attack requests | KB-45, KB-49, KB-54, KB-58 |
 | Runner HP, navigation, entry, contact/melee timers, physics position | Each Runner node | Enemy/TargetQuery: definition, clock, geometry, targets → motion/attack requests | KB-60 |
 | Building HP/lifecycle, markers, solids, geometry/routes caches | World.BuildingState; World owns physical/cached representation | Building/MapRoot: IDs, damage/action results → operational state, geometry changes | KB-42, KB-66 |
 | BP | Team balance | TeamWallet: serial credit/payment requests → accepted/rejected balance changes | KB-66 |
-| Repair target/time/origin/block flag, turret timers | RunController | BuildingAction/Attack service: actor intent, clock, wallet, geometry → work state/payment/attacks | KB-58, KB-66 |
+| Repair target/time/origin/block flag, turret timers | PrototypeRules writes controller-owned transitional fields | BuildingAction/Attack service: actor intent, clock, wallet, geometry → work state/payment/attacks | KB-58, KB-66 |
 | Drops and pickup serials | Drops | Pickup/XP/Offer: deaths, eligibility, claim order, frozen lineup → exclusive claims, hundredth XP, banked offers | KB-64, KB-65 |
 | Stats/status timers, critical sample, damage/death attribution | Prototype direct fields/calculations; new state awaits owning tickets | Stats/Status/Attack/Health: IDs, modifiers, components → effective values, one sample/attack, exactly-once casualty | KB-45–KB-52 |
 | Beams/flights/flash/draw caches, sprite images, HUD labels | CombatDisplay, Standing, SpriteCatalog, HUD | Presentation: read models/events → visuals; never a gameplay mutation owner | KB-40, KB-72 |
@@ -137,44 +156,80 @@ does not require a new class for each row or field.
 
 ## Tick-phase contract
 
-KB-40 implements these authority phases; services must not independently advance
-gameplay time from wall-clock callbacks. All gameplay RNG uses named run streams
-(waves, combat, drops, offers); presentation randomness is separate.
+The implemented 60 Hz authority clock advances only through `context.step()`.
+It and `RandomStreams` can be injected into the context and claim one owner;
+services receive explicit dependencies. Named deterministic streams are
+`waves`, `combat`, `drops` and `offers`; `cosmetic` has a separate fixed salt.
+Drawing or requesting an unrelated stream cannot consume gameplay draws.
+The current wave scheduler uses `waves`; later combat/drop/offer services use
+their reserved streams. There are no wall-clock gameplay timers.
 
-1. Admit and serially validate commands against current state; serialize claims
-   and payments. No particular winner is promised for simultaneous claims.
-2. Expire statuses, temporary modifiers and gameplay timers on the run clock.
-3. Dispatch scheduled arrivals, move actors, update targets and geometry.
-4. Form attacks from the relevant snapshot, sample once per AttackId, then settle
-   damage/statuses and attack effects through their owners.
-5. Settle deaths/revivals, attribution, rewards, pickup claims, XP and building
-   work. Exactly-once death settlement precedes outcome evaluation.
-6. Evaluate wipe/clear/continuation after casualties settle. A simultaneous
-   final kill and unrecoverable team wipe is a loss. Publish read models/events.
+Services receive these ordered phase names:
 
-Solo pause stops every gameplay phase/timer. Multiplayer menus do not pause the
-authority. Difficulty and the original lineup remain fixed through departures.
+1. `commands`: serial validation and committed operations, including movement
+   input in the existing prototype adapter. Claims/payments share this ordering.
+2. `expiry`: expire timed effects; the prototype also dispatches due arrivals
+   here, before movement and targeting.
+3. `movement_targeting`: move actors, update targets and geometry.
+4. `attacks_hits`: form attacks from a snapshot, then settle hits/contact.
+5. `deaths_rewards`: settle casualties, drops, collections and credits.
+6. `building_work`: apply repair increments after rewards; safe rebuild pushes
+   can cause normal contact before outcome settlement.
+7. `outcome`: evaluate wipe/clear/continuation after the preceding effects.
+
+The prototype's defeat is now evaluated after the whole tick, rather than
+inside an individual contact hit. Later lifecycle services implement stage
+clear/continuation and revival. Solo pause stops every phase/timer, including
+repair progress. Inputs are cleared at menu transitions; work rechecks held
+input/range on resumption. Multiplayer menus keep the authority advancing.
+Difficulty and the original lineup remain fixed through departures.
 
 ## Prototype migration and verification
 
-[`legacy_run_adapter.gd`](../game/core/session/legacy_run_adapter.gd) wraps the
-current controller by weak reference. At first Start it captures the configured
-P01/P03 seed and current prototype content IDs. `legacy.move` validates a bounded
-direction and the participant-owned Defender EntityId, then calls the existing
-physics movement. Ordinary controller ticks use this command. Its read model
-exposes clock, HP, XP, BP and defeat without retaining a HUD or local device.
-The prototype multiplayer flag changes pause rules only; it does not add seats
-or promise working network play. Its authored difficulty remains one.
+[`legacy_run_adapter.gd`](../game/core/session/legacy_run_adapter.gd) holds a
+weak controller reference, validates `legacy.move`, and bridges phase callbacks.
+[`prototype_rules.gd`](../game/core/simulation/prototype_rules.gd) owns the
+existing attack/hit, repair, casualty/reward and defeat calculations during the
+service migration. The controller assembles the run and orchestrates phases.
+There is one production implementation, also used by the fixtures. Remaining
+controller fields and direct diagnostic mutation ports are transitional state
+for the later domain tickets, not a second gameplay implementation.
 
-The remaining prototype fields, legacy event arrays/serials, scenario hooks,
-sprite-aware entry checks and direct debug mutations stay with their existing
-owners during extraction. This ticket does not make the entire old run headless
-or able to select two independent maps; KB-39/40 deliver those behaviors.
-When extracting a service, move its state and callers together, route mutations
-through its port, remove the migrated legacy field/path, and run the focused
-fixture plus session compatibility checks. Do not mirror live state in both.
+The normal menu resolves an explicit curated scenario from `setting.tres`.
+Every pack has a definition kind; art-only shuriken/enemy drawings keep their
+IDs and paths but cannot masquerade as implemented equipment/enemies. Typed
+`MeleeWeapon` properties remain editor-editable. Bad definitions/reference or
+pool errors produce a scrollable pre-Start file/field error screen. Neither
+catalog nor simulation reads `design/` at runtime.
 
-Run `tools/game-test run_contracts session controls` for the boundary and normal
-adapter path; `tools/game-test --clean` includes P03 integration and rendering
-fixtures. See [KB-38](../tickets/history/KB-38.md) for actual results and remaining
-manual verification. No proposed phases or future service rows imply completion.
+For a custom run, construct a draft `RunConfig`, inspect
+`catalog.configuration_errors(draft)`, call `catalog.resolve(draft)`, and assign
+the result to `run.configuration` before adding the scene to the tree. Set
+`run.presentation_enabled = false` before entry for authority-only operation.
+It removes the HUD/standing/effect nodes before readiness and never constructs
+the lazy sprite catalog or loads textures. Entry checks use footprints and
+optional declared frame bounds (`FrameGeometry`); painted-pixel visibility and
+occlusion live in presentation. With views attached, CombatDisplay subscribes
+to semantic events. Physics and headless execution use the same rules.
+
+Concurrent physics runs need separate Godot `World2D` spaces, e.g. one
+`SubViewport` with its own `world_2d = World2D.new()` for each run. The live
+catalog fixture exercises two such worlds, movement, damage, BP spending and
+restart isolation. This is a local isolation seam, not a new multiplayer server
+or a deployment decision. The prototype still drives one Defender; additional
+seats, complete menus, authored Crosswalk copies, domain services, wave scaling
+and remote co-op remain with their owning tickets. Rin/second-map definitions
+in the catalog fixture are controlled authoring fixtures, not new shipped
+content or finalized Rin tuning.
+
+Shutdown closes admission, stops the clock, discards pending commands, shuts
+services down, removes physics actors and clears view/result subscriptions and
+registries. Restart constructs a new context with a new scope and fresh streams.
+
+Run `tools/game-test content_catalog run_services repairs session` for the new
+catalog, dispatcher, timer, replay and ordinary adapter checks. Run
+`tools/game-test --clean` for a fresh import/launch and all checks. The P03
+`render`, `entry` and `menu` scripts also run with an actual graphics display;
+headless render checks alone do not exercise their pixel assertions. Actual
+verification and remaining user validation are recorded in
+[KB-39](../tickets/history/KB-39.md) and [KB-40](../tickets/history/KB-40.md).

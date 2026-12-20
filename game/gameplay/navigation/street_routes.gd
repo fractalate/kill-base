@@ -2,7 +2,6 @@ extends RefCounted
 
 # Sweep the center against foundations expanded by half the footprint.
 # A visibility graph keeps sub-tile alleys usable without snapping to tile centers.
-const Content := preload("res://core/content_registry/content.gd")
 const CORNER_MARGIN := 0.25
 
 var limits: Rect2
@@ -15,8 +14,8 @@ static func expanded(rect: Rect2, size: Vector2) -> AABB:
 		Vector3(rect.size.x + size.x, rect.size.y + size.y, 2))
 
 
-func _init(size: Vector2, foundations: Array[Rect2i]) -> void:
-	limits = Rect2(size / 2, Vector2(Content.bounds.size) - size)
+func _init(size: Vector2, foundations: Array[Rect2i], bounds: Rect2i = Rect2i(0, 0, 1280, 720)) -> void:
+	limits = Rect2(size / 2, Vector2(bounds.size) - size)
 	for rect in foundations:
 		solids.append(expanded(rect, size))
 

@@ -3,6 +3,8 @@ extends RefCounted
 const Values := preload("res://core/session/values.gd")
 var accepted: bool
 var code: StringName
+var tick := 0
+var sequence := 0
 var _data: Dictionary
 var data: Dictionary:
 	get: return _data.duplicate(true)

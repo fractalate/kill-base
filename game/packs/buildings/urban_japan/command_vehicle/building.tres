@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+kind = "building"
 id = "urban_japan.command_vehicle"
 data = {
 "hp": 240, "size": Vector2i(64, 40), "sprite": "buildings/core"

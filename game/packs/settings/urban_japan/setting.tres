@@ -4,9 +4,18 @@
 
 [resource]
 script = ExtResource("1")
+kind = "setting"
 id = "setting.urban_japan"
 data = {
 "maps": ["map.giant_crosswalk"],
+"scenario": {
+"rosters": ["roster.idols"],
+"defenders": ["defender.nao"],
+"weapons": ["weapon.naginata"],
+"gear": [],
+"enemies": ["enemy.runner"],
+"buildings": ["urban_japan.command_vehicle", "urban_japan.barricade", "urban_japan.turret", "urban_japan.street_building"]
+},
 "preferred_roster": "roster.idols",
 "default_enemy": "runner",
 "enemy_packs": ["family.lizards", "family.androids"],

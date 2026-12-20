@@ -2,7 +2,8 @@ extends SceneTree
 
 const Rules := preload("res://gameplay/combat/rules.gd")
 
-const Content := preload("res://core/content_registry/content.gd")
+const ContentSource := preload("res://core/content_registry/content.gd")
+var Content: ContentSource = ContentSource.prototype()
 const Runner := preload("res://gameplay/enemies/runner.gd")
 const Run := preload("res://core/session/run.tscn")
 const Rebuild := preload("res://gameplay/buildings/rebuild.gd")
@@ -40,11 +41,11 @@ func _displace() -> void:
 	var actor := Runner.new()
 	world.add_child(actor)
 	run.runners.append(actor)
-	for mode in ["normal", "immune", "cooldown", "both"]:
+	for mode in ["normal", "flashing", "cooldown", "both"]:
 		world.set_health(WALL, 0)
 		world.set_health(WALL, 66)
 		run.player.hp = 100
-		run.player.immune_until = 60 if mode == "immune" else 0
+		run.player.flash_until = 60 if mode == "flashing" else 0
 		actor.contact_ready = 60 if mode == "cooldown" else 0
 		actor.position = Vector2(492, 360)
 		run.player.place(Vector2(496, 380) if mode == "both" else Vector2(462, 340))
@@ -53,7 +54,7 @@ func _displace() -> void:
 		assert(not actor.ground.footprint().intersects(Rect2(WALL)))
 		assert(not run.player.ground.footprint().intersects(Rect2(WALL)))
 		assert(not actor.ground.footprint().intersects(run.player.ground.footprint()))
-		assert(run.player.hp == (90 if mode == "normal" else 100), str([mode, run.player.position, actor.position]))
+		assert(run.player.hp == (90 if mode in ["normal", "flashing"] else 100), str([mode, run.player.position, actor.position]))
 	# At the viewport boundary the shorter outward push would leave the arena.
 	run.player.place(Vector2(12, 360))
 	var edge := Rect2i(0, 336, 30, 48)

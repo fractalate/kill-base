@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+kind = "weapon"
 id = "weapon.naginata"
 sprite = "weapons/naginata"
 reach = 52.0

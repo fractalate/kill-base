@@ -21,5 +21,9 @@ func read_model() -> Dictionary:
 	return {}
 
 
+func advance_phase(_phase: StringName, _tick: int, _delta: float) -> void:
+	pass
+
+
 func shutdown() -> void:
 	pass

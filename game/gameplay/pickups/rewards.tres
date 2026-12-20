@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+kind = "rewards"
 id = "rewards"
 data = {
 "reach": 33.0

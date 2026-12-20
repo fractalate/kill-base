@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+kind = "gear"
 id = "gear.portable_wifi"
 data = {
 "name": "Portable Wi-Fi"

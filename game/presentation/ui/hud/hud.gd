@@ -1,7 +1,8 @@
 extends CanvasLayer
 
 const Rules := preload("res://gameplay/combat/rules.gd")
-const Content := preload("res://core/content_registry/content.gd")
+const ContentSource := preload("res://core/content_registry/content.gd")
+var Content: ContentSource = ContentSource.prototype()
 
 
 func _ready() -> void:
@@ -26,6 +27,7 @@ func _repair_hint(run: Node) -> String:
 
 
 func refresh(run: Node) -> void:
+	Content = run.Content
 	var mode: Node = run.extension
 	var entry: bool = mode != null and mode.entry_index >= 0
 	$Rewards.visible = not mode or mode.combat_enabled() or mode.maintenance()
@@ -44,7 +46,7 @@ func refresh(run: Node) -> void:
 	elif prompt.is_empty():
 		prompt = "Left stick   Move     Right stick   Aim     Start   Menu" if pad else "WASD   Move     Mouse   Aim     Esc   Menu"
 	$PromptBackground/Prompt.text = prompt
-	var seconds: int = run.ticks / Engine.physics_ticks_per_second
+	var seconds: int = run.ticks / preload("res://core/session/run_clock.gd").RATE
 	$ClockBackground/Clock.text = "%02d:%02d" % [seconds / 60, seconds % 60]
 	for panel in get_children():
 		var home: Rect2 = panel.get_meta("home")

@@ -3,7 +3,8 @@ extends Node2D
 const Rules := preload("res://gameplay/combat/rules.gd")
 
 const Catalog := preload("res://presentation/rendering/sprite_catalog.gd")
-const Content := preload("res://core/content_registry/content.gd")
+const ContentSource := preload("res://core/content_registry/content.gd")
+var Content: ContentSource = ContentSource.prototype()
 const GOLD := Color("ffbd51")
 const MINT := Color("66e2cf")
 const INK := Color("10192b")
@@ -17,6 +18,29 @@ var swing_tick := -SWING_TICKS
 var swing_aim := Vector2.RIGHT
 var flights: Array[Dictionary] = []
 var beams: Array[Dictionary] = []
+
+
+func attach(context: RefCounted) -> void:
+	Content = run.Content
+	context.event_emitted.connect(_event)
+
+
+func _event(event: RefCounted) -> void:
+	match event.kind:
+		&"weapon_swung":
+			swing_tick = event.tick
+			swing_aim = event.data.aim
+		&"turret_fired":
+			fire(event.tick, event.data.origin, event.data.target)
+		&"pickup_collected":
+			collect(event.tick, event.data)
+
+
+func reset() -> void:
+	beams.clear()
+	flights.clear()
+	swing_tick = run.ticks - SWING_TICKS
+	refresh()
 
 
 func collect(tick: int, token: Dictionary) -> void:

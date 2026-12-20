@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+kind = "map"
 id = "map.giant_crosswalk"
 data = {
 "name": "Giant Crosswalk",

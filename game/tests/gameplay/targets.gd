@@ -2,7 +2,8 @@ extends SceneTree
 
 const Schedule := preload("res://gameplay/spawning/schedule.gd")
 
-const Content := preload("res://core/content_registry/content.gd")
+const ContentSource := preload("res://core/content_registry/content.gd")
+var Content: ContentSource = ContentSource.prototype()
 const Run := preload("res://core/session/run.tscn")
 const Runner := preload("res://gameplay/enemies/runner.gd")
 var WALL := Content.walls[2]

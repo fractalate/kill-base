@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+kind = "art"
 id = "art.boss"
 data = {
 "sprite": "enemies/boss"

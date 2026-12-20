@@ -1,6 +1,7 @@
 extends SceneTree
 
-const Content := preload("res://core/content_registry/content.gd")
+const ContentSource := preload("res://core/content_registry/content.gd")
+var Content: ContentSource = ContentSource.prototype()
 var run: Node
 
 

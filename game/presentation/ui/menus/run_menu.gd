@@ -2,7 +2,8 @@ extends Node
 
 var modes: Array[Script] = []
 var choices: Array[Button] = []
-const Content := preload("res://core/content_registry/content.gd")
+const ContentSource := preload("res://core/content_registry/content.gd")
+var Content: ContentSource = ContentSource.prototype()
 
 @onready var primary: Button = $Menu/Panel/Actions/Primary
 @onready var restart: Button = $Menu/Panel/Actions/Restart

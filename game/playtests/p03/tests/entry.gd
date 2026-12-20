@@ -1,6 +1,7 @@
 extends SceneTree
 
-const Content := preload("res://core/content_registry/content.gd")
+const ContentSource := preload("res://core/content_registry/content.gd")
+var Content: ContentSource = ContentSource.prototype()
 const Run := preload("res://core/session/run.tscn")
 const Street := preload("res://playtests/p03/scenario.gd")
 

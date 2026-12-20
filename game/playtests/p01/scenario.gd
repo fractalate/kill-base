@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Content := preload("res://core/content_registry/content.gd")
+const ContentSource := preload("res://core/content_registry/content.gd")
 const MAP_ID := "map.giant_crosswalk"
 const TITLE := "P01    /    Giant Crosswalk"
 const ACTION := "Test Core loss"
@@ -14,6 +14,7 @@ const WAVES := [
 
 
 static func configure(run: Node) -> void:
+	var Content = run.Content
 	run.schedule.waves = WAVES
 	run.run_seed = 1042
 	var world := run.get_node("World")
@@ -26,5 +27,6 @@ static func available(run: Node) -> bool:
 
 
 static func perform(run: Node) -> void:
+	var Content = run.Content
 	run.damage_structure(Content.core_site, Content.durability(Content.core_site), "test")
 	run._update_hud()

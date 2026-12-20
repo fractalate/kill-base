@@ -2,8 +2,16 @@ extends Node2D
 
 const Routes := preload("res://gameplay/navigation/street_routes.gd")
 const Ground := preload("res://gameplay/navigation/ground.gd")
-const Content := preload("res://core/content_registry/content.gd")
-var catalog := preload("res://presentation/rendering/sprite_catalog.gd").new()
+const ContentSource := preload("res://core/content_registry/content.gd")
+var Content: ContentSource = ContentSource.prototype()
+var presentation_enabled := true
+var _catalog: RefCounted
+var catalog: RefCounted:
+	get:
+		if _catalog == null and presentation_enabled:
+			_catalog = load("res://presentation/rendering/sprite_catalog.gd").new()
+		return _catalog
+var entry_frames: RefCounted
 var boundaries := {}
 var markers := {}
 var structures := {}
@@ -16,6 +24,7 @@ var _routes := {}
 
 
 func _ready() -> void:
+	entry_frames = preload("res://core/content_registry/frame_geometry.gd").new(Content.frames)
 	for point in Content.roof_positions():
 		add_foundation("street_%d_%d" % [point.x, point.y], Rect2i(point, Content.foundation_size))
 	for entry in Content.placements:
@@ -42,7 +51,9 @@ func _add_solid(rect: Rect2i, id: String, sprite_key: String) -> StaticBody2D:
 	return body
 
 
-func add_foundation(id: String, rect: Rect2i, sprite_key: String = Content.buildings.foundation.sprite) -> void:
+func add_foundation(id: String, rect: Rect2i, sprite_key: String = "") -> void:
+	if sprite_key.is_empty():
+		sprite_key = Content.buildings.foundation.sprite
 	# Keep the full foundation even when only part lies in the viewport.
 	_add_solid(rect, id, sprite_key)
 	foundations.append(rect)
@@ -51,7 +62,7 @@ func add_foundation(id: String, rect: Rect2i, sprite_key: String = Content.build
 
 func routes(size: Vector2) -> Routes:
 	if not _routes.has(size):
-		_routes[size] = Routes.new(size, foundations)
+		_routes[size] = Routes.new(size, foundations, Content.bounds)
 	return _routes[size]
 
 
@@ -63,10 +74,10 @@ func entry_error(lane: String, variant: Dictionary, start: Vector2, frames: Arra
 	var size: Vector2 = variant.size
 	var feet := (start + Vector2(0, size.y / 2)).round()
 	for key in frames:
-		if not catalog.frames.has(key):
+		if not entry_frames.frames.has(key):
 			return prefix + " unknown entry frame " + key
 		for mirror in [false, true]:
-			if catalog.frame_rect(key, feet, mirror).intersects(Rect2(Content.bounds)):
+			if entry_frames.frame_rect(key, feet, mirror).intersects(Rect2(Content.bounds)):
 				return prefix + " visible start for " + key
 	var end := start + inward * Content.ENTRY_DISTANCE
 	var sweep := Rect2(start - size / 2, size).merge(Rect2(end - size / 2, size))
@@ -125,8 +136,31 @@ func set_health(rect: Rect2i, value: int) -> void:
 	queue_redraw()
 
 
+func shutdown() -> void:
+	presentation_enabled = false
+	for actor in get_children():
+		if actor is CanvasItem:
+			actor.hide()
+		actor.set_process(false)
+		if actor is PhysicsBody2D:
+			remove_child(actor)
+			actor.queue_free()
+	boundaries.clear()
+	markers.clear()
+	structures.clear()
+	placements.clear()
+	foundations.clear()
+	_routes.clear()
+	buildings = preload("res://gameplay/buildings/building_state.gd").new()
+
+
 func _draw() -> void:
-	Content.arena.draw_ground(self, Content.bounds)
+	if not presentation_enabled:
+		return
+	if Content.arena.has_method("draw_ground"):
+		Content.arena.draw_ground(self, Content.bounds)
+	else:
+		draw_rect(Content.bounds, Color("334157"))
 	for rect: Rect2i in structures:
 		if not standing(rect):
 			_rubble(rect)

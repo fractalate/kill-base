@@ -1,0 +1,21 @@
+{
+  "tickets": [
+    "KB-39",
+    "KB-40"
+  ],
+  "session_id": "01a295b6-5391-7b11-b46d-a07af5a18c0d",
+  "started_at": "2026-12-20T23:08:03.866Z",
+  "cutoff": "2026-12-20T23:29:12.450Z",
+  "method": "Final cumulative token_count before 23:30 UTC; excludes the subsequent user-requested postmortem. Only token counters were extracted, not private reasoning text. Usage updates are deduplicated by cumulative counters.",
+  "usage_updates": 53,
+  "elapsed_seconds": 1268.584,
+  "summary": {
+    "input_tokens": 6328765,
+    "cached_input_tokens": 6150874,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 55701,
+    "reasoning_output_tokens": 19955,
+    "total_tokens": 6384466,
+    "uncached_input_tokens": 177891
+  }
+}

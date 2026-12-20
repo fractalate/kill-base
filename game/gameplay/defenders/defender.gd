@@ -1,13 +1,15 @@
 extends CharacterBody2D
 
 const Ground := preload("res://gameplay/navigation/ground.gd")
-const Content := preload("res://core/content_registry/content.gd")
+const ContentSource := preload("res://core/content_registry/content.gd")
+var Content: ContentSource = ContentSource.prototype()
 const INK := Color("10192b")
 const GOLD := Color("ffbd51")
 
+var presentation_enabled := true
 var hp: int = Content.defender.hp
 var xp := 0
-var immune_until := 0
+var flash_until := 0
 var swing_ready := 1
 var weapon := Content.weapon
 var ground: Ground
@@ -45,6 +47,8 @@ func point_toward(direction: Vector2) -> void:
 
 
 func _draw() -> void:
+	if not presentation_enabled:
+		return
 	var label_y := -34 if (aim.y > 0.45 and position.y > 50) or position.y > Content.bounds.end.y - 36 else 29
 	var label_x := clampf(position.x, 20, Content.bounds.end.x - 20) - position.x
 	draw_rect(Rect2(label_x - 20, label_y - 15, 40, 19), INK)

@@ -1,6 +1,7 @@
 extends RefCounted
 
-const Content := preload("res://core/content_registry/content.gd")
+const ContentSource := preload("res://core/content_registry/content.gd")
+var Content: ContentSource = ContentSource.prototype()
 const TARGET_RULES := ["nearby_defender", "defender", "core", "building", "wall",
 	"turret", "attacking_building", "nearby_rebuild", "rebuild"]
 
@@ -12,7 +13,7 @@ var valid := false
 
 func prepare(world: Node) -> String:
 	spawned.resize(waves.size())
-	var error := schedule_error(waves)
+	var error := schedule_error(waves, Content.enemies, Content.entries)
 	if error.is_empty():
 		for wave in waves:
 			var variant: Dictionary = Content.enemies[wave.enemy]
@@ -43,7 +44,11 @@ func dispatch(ticks: int, rng: RandomNumberGenerator, world: Node, emit_entry: C
 				push_warning(error)
 
 
-static func schedule_error(entries: Array, enemies := Content.enemies) -> String:
+static func schedule_error(entries: Array, enemies: Dictionary = {}, lanes: Dictionary = {}) -> String:
+	if enemies.is_empty():
+		enemies = ContentSource.prototype().enemies
+	if lanes.is_empty():
+		lanes = ContentSource.prototype().entries
 	for key in enemies:
 		var enemy: Dictionary = enemies[key]
 		if key != enemy.id or enemy.id.is_empty() or enemy.speed <= 0 or enemy.hp <= 0:
@@ -67,7 +72,7 @@ static func schedule_error(entries: Array, enemies := Content.enemies) -> String
 		var entry: Dictionary = entries[i]
 		if not (entry.get("enemy") is String) or not enemies.has(entry.enemy):
 			return prefix + "unknown enemy"
-		if not Content.entries.has(entry.get("lane")):
+		if not lanes.has(entry.get("lane")):
 			return prefix + "unknown lane"
 		if not (entry.get("tick") is int) or entry.tick < previous:
 			return prefix + "negative or out-of-order tick"

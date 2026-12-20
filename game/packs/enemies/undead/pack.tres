@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+kind = "enemy_pack"
 id = "family.undead"
 data = {
 "name": "Undead",

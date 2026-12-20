@@ -1,0 +1,377 @@
+extends RefCounted
+
+const Definition := preload("res://core/content_registry/definition.gd")
+const MeleeWeapon := preload("res://gameplay/equipment/melee_weapon.gd")
+const Config := preload("res://core/session/run_config.gd")
+const Values := preload("res://core/session/values.gd")
+const KINDS := ["setting", "map", "roster", "defender", "weapon", "gear", "enemy_pack", "enemy", "building", "art", "rewards"]
+const TARGETS := ["nearby_defender", "defender", "core", "building", "wall", "turret", "attacking_building", "nearby_rebuild", "rebuild"]
+var _records := {}
+var _frames := {}
+var _errors := PackedStringArray()
+
+
+func _init(folders: Array = ["res://packs", "res://gameplay/pickups"], authored: Dictionary = {}) -> void:
+	for folder in folders:
+		_collect(folder)
+	for path in authored:
+		_add(authored[path], path)
+	_validate()
+
+
+func errors() -> PackedStringArray:
+	return _errors.duplicate()
+
+
+func record(id: String) -> Dictionary:
+	return _records.get(id, {}).duplicate(true)
+
+
+func frames() -> Dictionary:
+	return _frames.duplicate(true)
+
+
+func _error(path: String, field: String, message: String) -> void:
+	_errors.append("%s: %s: %s" % [path, field, message])
+
+
+func _collect(folder: String) -> void:
+	var files := ResourceLoader.list_directory(folder)
+	files.sort()
+	for file in files:
+		var path: String = folder.path_join(file)
+		if file.ends_with("/"):
+			_collect(path)
+		elif file.ends_with(".tres"):
+			var item := load(path) as Definition
+			if item == null:
+				_error(path, "resource", "expected a supported Definition")
+				continue
+			_add(item, path)
+
+
+# Also accepts in-memory authored fixtures; the same validator serves both.
+func _add(item: Definition, path: String) -> void:
+	if item.id.is_empty() or _records.has(item.id):
+		_error(path, "id", "empty or duplicate ID '%s' (first: %s)" % [item.id, _records.get(item.id, {}).get("source", "")])
+		return
+	var data := item.data.duplicate(true)
+	if item.kind == "weapon":
+		if not item is MeleeWeapon:
+			_error(path, "script", "unsupported weapon implementation; expected MeleeWeapon")
+		else:
+			for field in ["sprite", "reach", "arc", "damage", "interval"]:
+				data[field] = item.get(field)
+	_records[item.id] = {"id": item.id, "kind": item.kind, "data": data, "source": path,
+		"script": item.get_script().resource_path}
+	for key in item.frames:
+		var frame: Variant = item.frames[key]
+		if not key is String or _frames.has(key):
+			_error(path, "frames", "duplicate or invalid sprite key '%s'" % key)
+			continue
+		if not frame is Array or frame.size() < 2 or frame.size() > 3 or not frame[0] is String or frame[0].is_empty() or not frame[1] is Vector2i or frame[1].x <= 0 or frame[1].y <= 0 or (frame.size() == 3 and (not frame[2] is Vector2 or not frame[2].is_finite())):
+			_error(path, "frames." + str(key), "expected [relative PNG path, positive Vector2i size, optional Vector2 offset]")
+			continue
+		_frames[key] = [path.get_base_dir().path_join(frame[0]), frame[1], frame[2] if frame.size() == 3 else Vector2.ZERO]
+
+
+func _ref(source: String, field: String, id: Variant, kind: String) -> bool:
+	if not id is String or not _records.has(id) or _records[id].kind != kind:
+		_error(source, field, "expected %s ID, got '%s'" % [kind, id])
+		return false
+	return true
+
+
+func _list(source: String, field: String, ids: Variant, kind: String) -> void:
+	if not ids is Array:
+		_error(source, field, "expected explicit ID array")
+		return
+	var seen := {}
+	for id in ids:
+		_ref(source, field, id, kind)
+		if seen.has(id):
+			_error(source, field, "duplicate ID '%s'" % id)
+		seen[id] = true
+
+
+func _positive(source: String, data: Dictionary, fields: Array) -> void:
+	for field in fields:
+		var value: Variant = data.get(field)
+		if (not value is int and not value is float) or not is_finite(float(value)) or value <= 0:
+			_error(source, "data." + field, "expected positive finite number")
+
+
+func _integers(source: String, data: Dictionary, fields: Array) -> void:
+	for field in fields:
+		if not data.get(field) is int or data[field] <= 0:
+			_error(source, "data." + field, "expected positive integer")
+
+
+func _size(source: String, field: String, size: Variant) -> bool:
+	if (not size is Vector2 and not size is Vector2i) or size.x <= 0 or size.y <= 0:
+		_error(source, field, "expected positive Vector2 footprint")
+		return false
+	return true
+
+
+func _validate() -> void:
+	for item in _records.values():
+		var d: Dictionary = item.data
+		var p: String = item.source
+		if item.kind not in KINDS:
+			_error(p, "kind", "unsupported definition kind '%s'" % item.kind)
+			continue
+		if not Values.valid(d):
+			_error(p, "data", "expected finite authored values only")
+			continue
+		match item.kind:
+			"setting":
+				_list(p, "data.maps", d.get("maps"), "map")
+				if d.get("maps") is Array and d.maps.is_empty():
+					_error(p, "data.maps", "expected at least one map")
+				_ref(p, "data.preferred_roster", d.get("preferred_roster"), "roster")
+				_list(p, "data.enemy_packs", d.get("enemy_packs"), "enemy_pack")
+				if not d.get("buildings") is Dictionary:
+					_error(p, "data.buildings", "expected named building roles")
+				else:
+					for role in ["core", "wall", "turret", "foundation"]:
+						_ref(p, "data.buildings." + role, d.buildings.get(role), "building")
+					for role in d.buildings:
+						_ref(p, "data.buildings." + role, d.buildings[role], "building")
+				if not d.get("scenario") is Dictionary:
+					_error(p, "data.scenario", "expected explicit curated pools")
+				else:
+					for pool in Config.POOLS:
+						_list(p, "data.scenario." + pool, d.scenario.get(pool), _pool_kind(pool))
+					for pool in ["rosters", "defenders"]:
+						if d.scenario.get(pool) is Array and d.scenario[pool].is_empty():
+							_error(p, "data.scenario." + pool, "expected at least one eligible ID")
+				var aliases := {}
+				var families: Array = d.enemy_packs if d.get("enemy_packs") is Array else []
+				for family in families:
+					var members: Variant = _records.get(family, {}).get("data", {}).get("enemies", [])
+					if not members is Array:
+						continue
+					for enemy in members:
+						var alias: Variant = _records.get(enemy, {}).get("data", {}).get("id")
+						if aliases.has(alias):
+							_error(p, "data.enemy_packs", "duplicate enemy alias '%s'" % alias)
+						aliases[alias] = true
+				if not aliases.has(d.get("default_enemy")):
+					_error(p, "data.default_enemy", "missing enemy alias")
+			"roster":
+				_list(p, "data.defenders", d.get("defenders"), "defender")
+			"defender":
+				_ref(p, "data.weapon", d.get("weapon"), "weapon")
+				_size(p, "data.size", d.get("size"))
+				_positive(p, d, ["hp", "speed"])
+				_integers(p, d, ["hp"])
+				if not d.get("name") is String or d.name.is_empty():
+					_error(p, "data.name", "expected Defender display name")
+			"weapon":
+				_positive(p, d, ["reach", "arc", "damage", "interval"])
+				if (d.get("arc") is int or d.get("arc") is float) and d.arc > 360:
+					_error(p, "data.arc", "must be at most 360 degrees")
+			"enemy_pack":
+				_list(p, "data.enemies", d.get("enemies"), "enemy")
+				_list(p, "data.art_only", d.get("art_only", []), "art")
+			"enemy":
+				_positive(p, d, ["speed", "hp", "contact_interval", "melee_interval"])
+				_integers(p, d, ["hp", "contact_interval", "melee_interval"])
+				_size(p, "data.size", d.get("size"))
+				if not d.get("id") is String or d.id.is_empty():
+					_error(p, "data.id", "expected enemy alias")
+				for field in ["notice", "xp", "bp", "contact", "melee"]:
+					var v: Variant = d.get(field)
+					if (not v is int and not v is float) or float(v) < 0:
+						_error(p, "data." + field, "expected nonnegative number")
+				for field in ["priorities", "after_core"]:
+					if not d.get(field) is Array or d[field].is_empty():
+						_error(p, "data." + field, "expected nonempty target rules")
+					else:
+						for target in d[field]:
+							if target not in TARGETS:
+								_error(p, "data." + field, "unsupported target '%s'" % target)
+			"building":
+				_size(p, "data.size", d.get("size"))
+				if d.has("hp"):
+					_integers(p, d, ["hp"])
+				if d.has("gun"):
+					if not d.gun is Dictionary:
+						_error(p, "data.gun", "expected gun definition")
+					else:
+						_positive(p + ": data.gun", d.gun, ["reach", "damage", "interval"])
+						_integers(p + ": data.gun", d.gun, ["damage", "interval"])
+			"map":
+				_validate_map(item)
+			"rewards":
+				_positive(p, d, ["reach"])
+		if item.kind in ["defender", "enemy", "weapon", "building"]:
+			for field in ["sprite", "vertical", "rubble"]:
+				if field == "sprite" or d.has(field):
+					if not _frames.has(d.get(field)):
+						_error(p, "data." + field, "unknown sprite key '%s'" % d.get(field))
+
+
+func _validate_map(item: Dictionary) -> void:
+	var d: Dictionary = item.data
+	var p: String = item.source
+	if not d.get("grid") is Vector2i or not _size(p, "data.grid", d.get("grid")):
+		_error(p, "data.grid", "expected positive Vector2i grid")
+	_positive(p, d, ["tile"])
+	_integers(p, d, ["tile"])
+	for field in ["spawn", "core"]:
+		if not d.get(field) is Vector2i:
+			_error(p, "data." + field, "expected Vector2i position")
+	for field in ["walls", "turrets", "entry"]:
+		if not d.get(field) is Dictionary:
+			_error(p, "data." + field, "expected dictionary")
+	if d.get("walls") is Dictionary:
+		for key in d.walls:
+			var wall: Variant = d.walls[key]
+			if key == "core" or not wall is Array or wall.size() != 2 or not wall[0] is Vector2i or not wall[1] is bool:
+				_error(p, "data.walls." + str(key), "expected [Vector2i position, bool vertical]")
+	if d.get("turrets") is Dictionary:
+		for key in d.turrets:
+			if not d.turrets[key] is Vector2i or key == "core" or (d.get("walls") is Dictionary and d.walls.has(key)):
+				_error(p, "data.turrets." + str(key), "invalid position or duplicate placement ID")
+	if not d.get("foundations") is Array:
+		_error(p, "data.foundations", "expected position array")
+	else:
+		for point in d.foundations:
+			if not point is Vector2i:
+				_error(p, "data.foundations", "expected Vector2i position")
+	if d.get("entry") is Dictionary:
+		for lane in d.entry:
+			var entry: Variant = d.entry[lane]
+			if lane not in ["west", "east", "north", "south"] or not entry is Dictionary or not entry.get("start") is Vector2 or not entry.get("direction") is Vector2 or not entry.direction.is_equal_approx({"west": Vector2.RIGHT, "east": Vector2.LEFT, "north": Vector2.DOWN, "south": Vector2.UP}.get(lane, Vector2.ZERO)):
+				_error(p, "data.entry." + str(lane), "expected boundary lane with Vector2 start and inward unit direction")
+	if not d.get("waves") is Array:
+		_error(p, "data.waves", "expected wave array")
+		return
+	var previous := 0
+	var lanes: Dictionary = d.entry if d.get("entry") is Dictionary else {}
+	for i in d.waves.size():
+		var wave: Variant = d.waves[i]
+		if not wave is Dictionary or not wave.get("tick") is int or wave.tick < previous or not wave.get("count") is int or wave.count <= 0 or not wave.get("spacing") is int or wave.spacing <= 0 or not lanes.has(wave.get("lane")):
+			_error(p, "data.waves[%d]" % i, "expected ordered nonnegative tick, positive count/spacing and known lane")
+			continue
+		previous = wave.tick
+		var found := false
+		for enemy in _records.values():
+			if enemy.kind == "enemy" and enemy.data.get("id") == wave.get("enemy"):
+				found = true
+		if not found:
+			_error(p, "data.waves[%d].enemy" % i, "unknown enemy alias '%s'" % wave.get("enemy"))
+
+
+func _pool_kind(pool: String) -> String:
+	return {"rosters": "roster", "defenders": "defender", "weapons": "weapon", "gear": "gear", "enemies": "enemy", "buildings": "building"}[pool]
+
+
+func configuration_errors(config: Config) -> PackedStringArray:
+	var problems := errors()
+	problems.append_array(config.errors())
+	if not problems.is_empty():
+		return problems
+	var c := config.snapshot()
+	if not _records.has("rewards") or _records.rewards.kind != "rewards":
+		problems.append("RunConfig: missing supported rewards definition 'rewards'")
+	var required := {"setting_id": "setting", "map_id": "map"}
+	for field in required:
+		if not _records.has(c[field]) or _records[c[field]].kind != required[field]:
+			problems.append("RunConfig.%s: unknown %s '%s'" % [field, required[field], c[field]])
+	if not problems.is_empty():
+		return problems
+	var setting: Dictionary = _records[c.setting_id].data
+	if c.map_id not in setting.maps:
+		problems.append("RunConfig.map_id: map does not belong to setting")
+	var pools: Dictionary = c.eligible_content
+	for pool in Config.POOLS:
+		for id in pools[pool]:
+			if not _records.has(id) or _records[id].kind != _pool_kind(pool):
+				problems.append("RunConfig.eligible_content.%s: unknown or unsupported ID '%s'" % [pool, id])
+	if not problems.is_empty():
+		return problems
+	var roster_members := []
+	for roster in pools.rosters:
+		roster_members.append_array(_records[roster].data.defenders)
+	for member in roster_members:
+		if member not in pools.defenders:
+			problems.append("RunConfig.eligible_content.defenders: missing unselected roster member '%s'" % member)
+	for defender_id in pools.defenders:
+		if defender_id not in roster_members:
+			problems.append("RunConfig.eligible_content.defenders: '%s' has no eligible roster" % defender_id)
+		var starter: String = _records[defender_id].data.weapon
+		if starter not in pools.weapons:
+			problems.append("RunConfig.eligible_content.weapons: missing starter '%s' for '%s'" % [starter, defender_id])
+	for role in setting.buildings:
+		var building_id: String = setting.buildings[role]
+		if building_id not in pools.buildings:
+			problems.append("RunConfig.eligible_content.buildings: missing %s '%s'" % [role, building_id])
+		var building: Dictionary = _records[building_id].data
+		if role != "foundation" and not building.has("hp"):
+			problems.append("%s: data.hp: required for role %s" % [_records[building_id].source, role])
+		if role == "wall" and (not building.has("vertical") or not building.has("rubble")):
+			problems.append("%s: data: wall requires vertical and rubble sprites" % _records[building_id].source)
+		if role == "turret" and not building.has("gun"):
+			problems.append("%s: data.gun: required for turret" % _records[building_id].source)
+	var aliases := []
+	for enemy_id in pools.enemies:
+		var alias: String = _records[enemy_id].data.id
+		if alias in aliases:
+			problems.append("RunConfig.eligible_content.enemies: duplicate alias '%s'" % alias)
+		aliases.append(alias)
+	for wave in _records[c.map_id].data.waves:
+		if wave.enemy not in aliases:
+			problems.append("%s: data.waves.enemy: '%s' outside eligible_content.enemies" % [_records[c.map_id].source, wave.enemy])
+	if setting.default_enemy not in aliases:
+		problems.append("RunConfig.eligible_content.enemies: missing default enemy '%s'" % setting.default_enemy)
+	return problems
+
+
+func resolve(config: Config) -> Config:
+	if not configuration_errors(config).is_empty():
+		return null
+	var c := config.snapshot()
+	var ids := [c.setting_id, c.map_id, "rewards"]
+	for pool in Config.POOLS:
+		ids.append_array(c.eligible_content[pool])
+	var records := {}
+	for id in ids:
+		if _records.has(id):
+			records[id] = record(id)
+	c.resolved_content = {"records": records, "frames": frames()}
+	return Config.new(c)
+
+
+func startup_errors() -> PackedStringArray:
+	var draft := default_request()
+	if draft:
+		return configuration_errors(draft)
+	var problems := errors()
+	if problems.is_empty():
+		problems.append("project.godot: content/setting: unknown setting '%s'" % ProjectSettings.get_setting("content/setting"))
+	return problems
+
+
+func default_configuration(multiplayer_run := false, seed_value := 1) -> Config:
+	var draft := default_request(multiplayer_run, seed_value)
+	return resolve(draft) if draft else null
+
+
+func default_request(multiplayer_run := false, seed_value := 1) -> Config:
+	var setting_id: String = ProjectSettings.get_setting("content/setting")
+	var setting: Dictionary = _records.get(setting_id, {}).get("data", {})
+	if setting.is_empty() or not errors().is_empty():
+		return null
+	var pools: Dictionary = setting.scenario.duplicate(true)
+	return Config.new({
+		"game_version": ProjectSettings.get_setting("application/config/version"),
+		"setting_id": setting_id, "map_id": ProjectSettings.get_setting("content/map", setting.maps.front()),
+		"play_mode": "multiplayer" if multiplayer_run else "solo", "run_type": "stage",
+		"difficulty_count": 1, "seed": seed_value,
+		"starting_lineup": [{"slot": "prototype.1", "defender_id": pools.defenders.front()}],
+		"modifiers": {"allow_duplicate_defenders": false, "enemy_fire_spread_to_defenders": false},
+		"eligible_content": pools,
+	})

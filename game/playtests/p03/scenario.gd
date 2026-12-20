@@ -1,6 +1,7 @@
 extends Node2D
 
-const Content := preload("res://core/content_registry/content.gd")
+const ContentSource := preload("res://core/content_registry/content.gd")
+var Content: ContentSource = ContentSource.prototype()
 const Catalog := preload("res://presentation/rendering/sprite_catalog.gd")
 const Runner := preload("res://gameplay/enemies/runner.gd")
 const MAP_ID := "map.giant_crosswalk"
@@ -86,6 +87,7 @@ func _ready() -> void:
 	var padded_enemy := Image.create(24, 28, false, Image.FORMAT_RGBA8)
 	padded_enemy.blit_rect(enemy, Rect2i(Vector2i.ZERO, enemy.get_size()), Vector2i(6, 4))
 	catalog.register_image(PADDED_RUNNER, Catalog.Frame.new("", padded_enemy.get_size(), Vector2(2, -4)), padded_enemy)
+	world.entry_frames.register(PADDED_RUNNER, padded_enemy.get_size(), Vector2(2, -4))
 	for lane in Content.entries:
 		var error: String = world.entry_error(lane, Content.default_enemy, Content.entries[lane].start, [Content.default_enemy.sprite, PADDED_RUNNER])
 		if not error.is_empty():
@@ -180,7 +182,7 @@ func _reset(title: String, at: Vector2) -> void:
 	run.reset_combat()
 	run.controls.repair_held = false
 	run.player.hp = Content.defender.hp
-	run.player.immune_until = 0
+	run.player.flash_until = 0
 	world.set_health(Content.walls[2], Content.durability(Content.walls[2]))
 
 

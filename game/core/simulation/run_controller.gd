@@ -4,16 +4,19 @@ signal defeat
 
 const Schedule := preload("res://gameplay/spawning/schedule.gd")
 
-const Rules := preload("res://gameplay/combat/rules.gd")
-const Rebuild := preload("res://gameplay/buildings/rebuild.gd")
-const Attacks := preload("res://gameplay/combat/attacks.gd")
 const Runner := preload("res://gameplay/enemies/runner.gd")
-const Content := preload("res://core/content_registry/content.gd")
+const ContentSource := preload("res://core/content_registry/content.gd")
+var Content: ContentSource = ContentSource.prototype()
 const RunContext := preload("res://core/session/run_context.gd")
 const RunCommand := preload("res://core/session/command.gd")
 const Ids := preload("res://core/session/ids.gd")
 const LegacyAdapter := preload("res://core/session/legacy_run_adapter.gd")
 
+var configuration: RunContext.Config
+var presentation_enabled := true
+var rules: RefCounted
+var _movement := Vector2.ZERO
+var _before_move := Vector2.ZERO
 var context: RunContext
 var participant_id: Ids.ParticipantId
 var defender_entity_id: Ids.EntityId
@@ -26,7 +29,14 @@ var schedule := Schedule.new()
 var controls := preload("res://core/input/local_input.gd").new(1)
 var _menu_open := true
 var _focused := true
-var ticks := 0
+var _fixture_ticks := 0
+var ticks: int:
+	get: return context.clock.tick if context else _fixture_ticks
+	set(value):
+		if context:
+			context.clock._tick = value # Legacy diagnostic fixtures only. Gameplay advances via step().
+		else:
+			_fixture_ticks = value
 var runners: Array[Runner] = []
 var events: Array = []
 var next_serial := 0
@@ -42,8 +52,31 @@ var _multiplayer_run := false
 var rng := RandomNumberGenerator.new()
 
 
+func _enter_tree() -> void:
+	if configuration:
+		Content = ContentSource.new(configuration)
+	var world := get_node("World")
+	world.Content = Content
+	world.presentation_enabled = presentation_enabled
+	var defender := get_node("World/Defender")
+	defender.Content = Content
+	defender.hp = Content.defender.hp
+	defender.weapon = Content.weapon
+	defender.presentation_enabled = presentation_enabled
+	schedule.Content = Content
+	if not scenario_script:
+		schedule.waves = Content.waves
+	drops.Content = Content
+	if not presentation_enabled:
+		for path in ["HUD", "World/Standing", "World/Combat"]:
+			var view := get_node(path)
+			view.get_parent().remove_child(view)
+			view.free()
+
+
 func _ready() -> void:
-	Input.joy_connection_changed.connect(_connection_changed)
+	if presentation_enabled:
+		Input.joy_connection_changed.connect(_connection_changed)
 	set_physics_process(false)
 	# Setting defaults, then map-specific behavior, then optional overrides.
 	for source in [Content.setting, Content.arena]:
@@ -53,8 +86,11 @@ func _ready() -> void:
 		scenario_script.configure(self)
 	if extension:
 		$World.add_child(extension)
+	if configuration:
+		run_seed = configuration.snapshot().seed
 	rng.seed = run_seed
 	events.append(["seed", rng.seed])
+	rules = preload("res://core/simulation/prototype_rules.gd").new(self)
 	var error := schedule.prepare($World)
 	if not error.is_empty():
 		push_error(error)
@@ -65,7 +101,8 @@ func start(is_multiplayer_run: bool) -> void:
 	_ensure_context(is_multiplayer_run)
 	if context.closed:
 		return
-	$HUD.visible = true
+	if presentation_enabled:
+		$HUD.visible = true
 	set_physics_process(true)
 
 
@@ -73,7 +110,19 @@ func _ensure_context(is_multiplayer_run: bool) -> void:
 	if context != null:
 		return
 	_multiplayer_run = is_multiplayer_run
-	context = RunContext.new(LegacyAdapter.configuration(is_multiplayer_run, run_seed))
+	var frozen := configuration
+	if frozen == null:
+		var values := Content.config.snapshot()
+		values.play_mode = "multiplayer" if is_multiplayer_run else "solo"
+		values.seed = run_seed
+		frozen = RunContext.Config.new(values)
+	context = RunContext.new(frozen)
+	Content.config = context.config
+	_multiplayer_run = context.config.play_mode == "multiplayer"
+	context.clock._tick = _fixture_ticks
+	rng = context.random.stream("waves")
+	if presentation_enabled:
+		$World/Combat.attach(context)
 	participant_id = context.participant_ids().front()
 	defender_entity_id = context.register_entity(participant_id)
 	var bound := context.bind(&"legacy", LegacyAdapter.new(self))
@@ -89,14 +138,17 @@ func set_menu_open(open: bool) -> void:
 	if context and context.closed:
 		return
 	_menu_open = open
-	_clear_input()
+	if context:
+		context.set_paused(open)
+	_clear_input(_multiplayer_run)
 	if not _multiplayer_run:
 		set_physics_process(not open and not defeated)
 
 
-func _clear_input() -> void:
+func _clear_input(cancel_work := true) -> void:
 	controls.clear_held()
-	_cancel_repair()
+	if cancel_work:
+		_cancel_repair()
 	if extension:
 		extension.clear_input()
 
@@ -125,41 +177,59 @@ func _input(event: InputEvent) -> void:
 			extension.handle(event, controls.device)
 
 
-func _physics_process(delta: float) -> void:
+func _physics_process(_delta: float) -> void:
 	_ensure_context(_multiplayer_run)
-	if context.closed:
+	if context.closed or context.clock.paused or defeated:
 		return
-	ticks += 1
-	schedule.dispatch(ticks, rng, $World, spawn_entry)
-	var before: Vector2 = player.position
-	context.submit(RunCommand.new(context.id, participant_id, &"legacy", &"move", {"direction": controls.movement()}, defender_entity_id))
-	var movement: Vector2 = player.position - before
-	controls.update_aim(player.position)
-	player.point_toward(controls.aim)
-	if extension:
-		extension.advance(player)
-	var combat: bool = not extension or extension.combat_enabled()
-	for runner in runners:
-		runner.pushed_contact = runner.touching(player.ground.hitbox())
-		if runner.pushed_contact:
-			runner.yield_to_player(movement, player.position)
-		runner.advance($World, player.position, core_alive(), delta, player.ground.size)
-		if runner.first_visible($World.catalog):
-			events.append([ticks, "first_visible", runner.serial, runner.entry_lane, runner.position])
-	if combat:
-		_attacks()
-	_resolve_hits()
-	if combat:
-		_resolve_rewards()
-	_maintain()
-	if extension:
-		extension.after_hits()
-	_update_hud()
+	context.enqueue(RunCommand.new(context.id, participant_id, &"legacy", &"move", {"direction": controls.movement()}, defender_entity_id))
+	context.step()
+	if presentation_enabled:
+		_update_hud()
+
+
+func advance_phase(phase: StringName, _tick: int, delta: float) -> void:
+	match phase:
+		&"commands":
+			_movement = player.position - _before_move
+		&"expiry":
+			schedule.dispatch(ticks, rng, $World, spawn_entry)
+		&"movement_targeting":
+			controls.update_aim(player.position)
+			player.point_toward(controls.aim)
+			if extension:
+				extension.advance(player)
+			for runner in runners:
+				runner.pushed_contact = runner.touching(player.ground.hitbox())
+				if runner.pushed_contact:
+					runner.yield_to_player(_movement, player.position)
+				runner.advance($World, player.position, core_alive(), delta, player.ground.size)
+		&"attacks_hits":
+			if not extension or extension.combat_enabled():
+				rules._attacks()
+			rules._resolve_hits()
+		&"deaths_rewards":
+			if not extension or extension.combat_enabled():
+				rules._resolve_rewards()
+		&"building_work":
+			rules._maintain()
+		&"outcome":
+			if extension:
+				extension.after_hits()
+			rules.evaluate_outcome()
 
 
 func _update_hud() -> void:
-	player.modulate = Color("ff9494") if ticks < player.immune_until else Color.WHITE
+	player.modulate = Color("ff9494") if ticks < player.flash_until else Color.WHITE
+	$World/Combat.refresh()
+	for runner in runners:
+		if $World.catalog.first_visible(runner, Content.bounds):
+			events.append([ticks, "first_visible", runner.serial, runner.entry_lane, runner.position])
 	$HUD.refresh(self)
+
+
+func semantic(kind: StringName, data: Dictionary) -> void:
+	_ensure_context(_multiplayer_run)
+	context.emit_event(kind, data)
 
 
 func core_alive() -> bool:
@@ -167,72 +237,20 @@ func core_alive() -> bool:
 
 
 func damage_structure(rect: Rect2i, amount: int, source: Variant) -> void:
-	var remaining := maxi(0, $World.hp[rect] - amount)
-	$World.set_health(rect, remaining)
-	events.append([ticks, "melee" if source is int else "test_damage", source, rect, remaining])
-	if rect == Content.core_site and remaining == 0:
-		_cancel_repair()
-		events.append([ticks, "core_down"])
+	rules.damage_structure(rect, amount, source)
 
 
 func _cancel_repair() -> void:
-	site_blocked = false
-	repair_target = Rect2i()
-	repair_ticks = 0
+	if rules:
+		rules._cancel_repair()
 
 
 func _nearest_damage() -> Rect2i:
-	var footprint: Rect2 = player.ground.footprint()
-	var best := Rect2i()
-	var limit: float = Rules.REPAIR.reach
-	for entry in Content.placements:
-		var rect: Rect2i = entry.rect
-		var hp: int = $World.hp[rect]
-		if hp >= Content.durability(rect):
-			continue
-		var gap := (footprint.get_center() - Rect2(rect).get_center()).abs() - (footprint.size + Vector2(rect.size)) / 2
-		var distance := gap.max(Vector2.ZERO).length()
-		if distance <= limit and (not best.has_area() or distance < limit):
-			best = rect
-			limit = distance
-	return best
+	return rules._nearest_damage()
 
 
 func _maintain() -> void:
-	if defeated or not core_alive() or (extension and not extension.maintenance()):
-		_cancel_repair()
-		return
-	var target := _nearest_damage()
-	if target != repair_target:
-		site_blocked = false
-		repair_ticks = 0
-		repair_target = target
-	var stationary: bool = controls.movement().is_zero_approx() and player.position.is_equal_approx(repair_origin)
-	repair_origin = player.position
-	if not target.has_area() or not stationary or not controls.repair_held or team.bp < Rules.REPAIR.cost:
-		repair_ticks = 0
-		return
-	repair_ticks += 1
-	if repair_ticks < Rules.REPAIR.interval:
-		return
-	repair_ticks = 0
-	var maximum := Content.durability(target)
-	var restored := mini(maximum, $World.hp[target] + Rules.REPAIR.hp)
-	var rebuilding: bool = not $World.standing(target)
-	if rebuilding and restored == maximum:
-		site_blocked = not Rebuild.clear_site($World, target, [player] + runners)
-		if site_blocked:
-			return
-	if not team.spend(Rules.REPAIR.cost):
-		return
-	$World.set_health(target, restored)
-	events.append([ticks, "rebuild" if rebuilding else "repair", target, restored, team.bp])
-	if rebuilding and restored == maximum:
-		$World.markers.erase(target)
-		for runner in runners:
-			_contact(runner)
-	if restored == maximum:
-		_cancel_repair()
+	rules._maintain()
 
 
 func spawn_entry(lane: String, variant: Dictionary, spawn: Vector2, stepped: bool) -> String:
@@ -241,6 +259,7 @@ func spawn_entry(lane: String, variant: Dictionary, spawn: Vector2, stepped: boo
 		events.append([ticks, "rejected", error])
 		return error
 	var runner := Runner.new(variant)
+	runner.Content = Content
 	runner.serial = next_serial
 	next_serial += 1
 	runner.position = spawn
@@ -248,6 +267,7 @@ func spawn_entry(lane: String, variant: Dictionary, spawn: Vector2, stepped: boo
 	runner.begin_entry($World, lane, stepped)
 	runners.append(runner)
 	events.append([ticks, "spawn", runner.serial, lane, spawn])
+	semantic(&"enemy_spawned", {"serial": runner.serial, "lane": lane, "position": spawn})
 	return ""
 
 
@@ -258,96 +278,21 @@ func reset_combat() -> void:
 	drops.tokens.clear()
 	turret_ready.clear()
 	player.swing_ready = ticks
-	$World/Combat.beams.clear()
-	$World/Combat.flights.clear()
-	$World/Combat.swing_tick = ticks - $World/Combat.SWING_TICKS
-	$World/Combat.refresh()
+	if presentation_enabled:
+		$World/Combat.reset()
 
 
 func _attacks() -> void:
-	var hits: Array[Dictionary] = []
-	if ticks >= player.swing_ready:
-		player.swing_ready = ticks + player.weapon.interval
-		$World/Combat.swing_tick = ticks
-		$World/Combat.swing_aim = player.aim
-		for runner in runners:
-			if Attacks.swept($World, player.position, player.aim, runner.ground.hitbox(), player.weapon):
-				hits.append({"target": runner, "damage": player.weapon.damage, "source": Content.defender.name.to_lower()})
-	for turret in Content.turrets:
-		if not $World.standing(turret) or ticks < turret_ready.get(turret, 0):
-			continue
-		var target := Attacks.nearest($World, turret, runners, Content.buildings.turret.gun.reach)
-		if not target:
-			continue
-		turret_ready[turret] = ticks + Content.buildings.turret.gun.interval
-		$World/Combat.fire(ticks, Rect2(turret).get_center(), target.ground.hitbox().get_center())
-		var source: String = $World.structures[turret].get_meta("id")
-		hits.append({"target": target, "damage": Content.buildings.turret.gun.damage, "source": source})
-	# Select every target from the same snapshot before applying any damage.
-	for hit in hits:
-		var runner: Runner = hit.target
-		runner.hp = maxi(0, runner.hp - hit.damage)
-		events.append([ticks, "hit", hit.source, runner.serial, runner.hp])
+	rules._attacks()
 
 
 func _resolve_rewards() -> void:
-	var dead: Array[Runner] = []
-	for runner in runners:
-		if runner.hp <= 0:
-			dead.append(runner)
-	for runner in dead:
-		events.append([ticks, "death", runner.serial, runner.position.round()])
-		runners.erase(runner)
-		$World.remove_child(runner)
-		runner.queue_free()
-	for runner in dead:
-		drops.scatter(runner, ticks, events)
-	for token in drops.collect(player.position):
-		if token.kind == "xp":
-			player.xp += token.amount
-		else:
-			team.credit(token.amount)
-		events.append([ticks, "collect", token.serial, token.kind, token.amount])
-		$World/Combat.collect(ticks, token)
-	$World/Combat.refresh()
+	rules._resolve_rewards()
 
 
 func _resolve_hits() -> void:
-	for runner in runners:
-		if runner.manual_entry:
-			continue
-		_contact(runner)
-		if ticks < runner.melee_ready:
-			continue
-		var rect := runner.obstacle
-		var focus := runner.building_target
-		# Focused and incidental strikes share one melee cooldown. Defender
-		# contact uses its own timer, even while the runner attacks a building.
-		if not rect.has_area() and focus.has_area() and not $World.standing(focus) and runner.in_melee_range(focus):
-			rect = focus
-		if not rect.has_area():
-			for site: Rect2i in $World.structures:
-				if not $World.standing(site) and $World.hp[site] > 0 and runner.in_melee_range(site):
-					rect = site
-					break
-		if rect.has_area() and $World.hp[rect] > 0:
-			runner.melee_ready = ticks + runner.definition.melee_interval
-			damage_structure(rect, runner.definition.melee, runner.serial)
+	rules._resolve_hits()
 
 
 func _contact(runner: Runner) -> void:
-	if runner.manual_entry or (extension and not extension.contact_enabled()):
-		return
-	if ticks < player.immune_until or ticks < runner.contact_ready:
-		return
-	if not runner.pushed_contact and not runner.touching(player.ground.hitbox()):
-		return
-	player.immune_until = ticks + Rules.IMMUNITY
-	runner.contact_ready = ticks + runner.definition.contact_interval
-	player.hp = maxi(0, player.hp - runner.definition.contact)
-	events.append([ticks, "contact", runner.serial, player.hp])
-	if player.hp == 0 and not defeated:
-		defeated = true
-		set_physics_process(false)
-		events.append([ticks, "defeat"])
-		defeat.emit()
+	rules._contact(runner)
