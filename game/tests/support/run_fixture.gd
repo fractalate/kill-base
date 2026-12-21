@@ -1,0 +1,160 @@
+extends RefCounted
+
+# Explicitly disposed, run-local tooling. No rule calculations live here.
+const Content := preload("res://core/content_registry/content.gd")
+const Catalog := preload("res://core/content_registry/catalog.gd")
+const Config := preload("res://core/session/run_config.gd")
+const Context := preload("res://core/session/run_context.gd")
+const Command := preload("res://core/session/command.gd")
+const Run := preload("res://core/session/run.tscn")
+const Runner := preload("res://gameplay/enemies/runner.gd")
+
+var configuration: Config
+var context: Context
+var viewport: SubViewport
+var run: Node
+var completions: Array[Dictionary] = []
+var _script := {}
+
+
+func _init(frozen: Config = null) -> void:
+	configuration = frozen if frozen else resolve()
+	assert(configuration != null and configuration.errors().is_empty())
+
+
+static func resolve(overrides: Dictionary = {}, catalog: RefCounted = null) -> Config:
+	var source: RefCounted = catalog if catalog else Content.catalog()
+	var values: Dictionary = source.default_configuration().snapshot()
+	values.merge(overrides, true)
+	var draft := Config.new(values)
+	assert(source.configuration_errors(draft).is_empty(), str(source.configuration_errors(draft)))
+	return source.resolve(draft)
+
+
+static func wave_configuration(waves: Array, overrides: Dictionary = {}) -> Config:
+	# Separate authored IDs: never alter shipped Resources or a resolved snapshot.
+	var setting := load("res://packs/settings/urban_japan/setting.tres").duplicate(true)
+	var map := load("res://packs/settings/urban_japan/maps/giant_crosswalk/map.tres").duplicate(true)
+	setting.id = "setting.system_fixture"
+	map.id = "map.system_fixture"
+	setting.data.maps = [map.id]
+	map.data.waves = waves.duplicate(true)
+	var catalog := Catalog.new(["res://packs", "res://gameplay/pickups"],
+		{"fixture/setting.tres": setting, "fixture/map.tres": map})
+	var values := overrides.duplicate(true)
+	values.setting_id = setting.id
+	values.map_id = map.id
+	return resolve(values, catalog)
+
+
+func create_context(clock: Context.Clock = null, random: Context.RandomStreams = null) -> Context:
+	assert(context == null)
+	context = Context.new(configuration, true, clock, random)
+	context.command_completed.connect(_completed)
+	return context
+
+
+func mount(parent: Node, presentation := false, scenario: Script = null, controller: Script = null) -> Node:
+	assert(context == null and viewport == null)
+	viewport = SubViewport.new()
+	viewport.size = Vector2i(1280, 720)
+	viewport.world_2d = World2D.new()
+	parent.add_child(viewport)
+	run = Run.instantiate()
+	if controller:
+		run.set_script(controller)
+	# All configuration is final before _enter_tree, _ready and service binding.
+	run.configuration = configuration
+	run.presentation_enabled = presentation
+	run.scenario_script = scenario
+	viewport.add_child(run)
+	run.start(configuration.play_mode == "multiplayer")
+	run.set_menu_open(false)
+	run.set_physics_process(false)
+	context = run.context
+	context.command_completed.connect(_completed)
+	return run
+
+
+func _completed(sequence: int, result: RefCounted) -> void:
+	completions.append({"sequence": sequence, "code": String(result.code), "tick": result.tick,
+		"accepted": result.accepted, "data": result.data.duplicate(true)})
+
+
+func command(service: StringName, operation: StringName, payload: Dictionary = {}, entity: Context.Ids.EntityId = null) -> Command:
+	return Command.new(context.id, context.participant_ids()[0], service, operation, payload, entity)
+
+
+func at(tick: int, service: StringName, operation: StringName, payload: Dictionary = {}, entity: Context.Ids.EntityId = null) -> void:
+	assert(tick > context.clock.tick and not context.closed)
+	if not _script.has(tick):
+		_script[tick] = []
+	_script[tick].append(command(service, operation, payload, entity))
+
+
+func move_at(tick: int, direction: Vector2) -> void:
+	at(tick, &"legacy", &"move", {"direction": direction}, run.defender_entity_id)
+
+
+func step(count := 1) -> void:
+	for i in count:
+		if is_instance_valid(run) and run.defeated:
+			return
+		if not context.closed and not context.clock.paused:
+			var tick := context.clock.tick + 1
+			var requests: Array = _script.get(tick, [])
+			# The normal input adapter sends an intent every tick, including neutral.
+			if is_instance_valid(run) and not requests.any(func(request): return request.service == &"legacy" and request.operation == &"move"):
+				context.enqueue(command(&"legacy", &"move", {"direction": run.controls.movement()}, run.defender_entity_id))
+			for request in requests:
+				context.enqueue(request)
+			_script.erase(tick)
+		context.step()
+		if is_instance_valid(run) and run.presentation_enabled and not context.closed:
+			run._update_hud()
+
+
+func seed_stream(name: String, seed_value: int) -> void:
+	context.random.stream(name).seed = seed_value
+
+
+func roll_state(name: String, state: int) -> void:
+	context.random.stream(name).state = state
+
+
+func events(since := 0) -> Array[Dictionary]:
+	var result := context.events_after(since)
+	for event in result:
+		event.erase("run_id") # Only process-local scope varies between semantic replays.
+	return result
+
+
+func expect_events(expected: Array, since := 0) -> void:
+	assert(events(since) == expected, "Expected semantic events %s, received %s" % [expected, events(since)])
+
+
+func actor_at(point: Vector2, variant: Dictionary = {}) -> String:
+	# Controlled in-arena setup, like P03; normal enemy movement/combat thereafter.
+	var definition: Dictionary = run.Content.default_enemy if variant.is_empty() else variant
+	var world := run.get_node("World")
+	var error: String = world.spawn_error("fixture", definition, point, point)
+	if not error.is_empty():
+		return error
+	var actor := Runner.new(definition)
+	actor.Content = run.Content
+	actor.position = point
+	actor.serial = run.next_serial
+	run.next_serial += 1
+	world.add_child(actor)
+	run.runners.append(actor)
+	return ""
+
+
+func dispose() -> void:
+	if context:
+		context.shutdown()
+	_script.clear()
+	if is_instance_valid(viewport):
+		viewport.free()
+	viewport = null
+	run = null

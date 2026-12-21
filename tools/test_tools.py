@@ -15,7 +15,7 @@ class Tools(unittest.TestCase):
         self.queue = self.root / "tickets"
         (self.queue / "history").mkdir(parents=True)
         (self.root / "tools").mkdir()
-        for name in ("ticket", "game-test"):
+        for name in ("ticket", "game-test", "horde-baseline"):
             shutil.copy(Path(__file__).with_name(name), self.root / "tools")
 
     def cli(self, *args, ok=True, tool="ticket", body=""):
@@ -117,6 +117,23 @@ class Tools(unittest.TestCase):
         result = self.cli("--godot", engine, "--clean", tool="game-test", ok=False)
         self.assertIn("0/1", result)
         self.assertIn("broken", result)
+
+    def test_baseline_failures(self):
+        result = self.cli("--enemies", "0", tool="horde-baseline", ok=False)
+        self.assertIn("enemies must be", result)
+        engine = self.root / "engine"
+        engine.write_text('#!/bin/sh\ncase "$*" in *--version*) echo "4.7.fake";; esac\n')
+        engine.chmod(0o755)
+        result = self.cli("--godot", engine, tool="horde-baseline", ok=False)
+        self.assertIn("Godot 4.8 required", result)
+        engine.write_text('#!/bin/sh\ncase "$*" in *--version*) echo "4.8.fake";; '
+                          '*--script*) echo "SCRIPT ERROR: broken";; esac\n')
+        result = self.cli("--godot", engine, tool="horde-baseline", ok=False)
+        self.assertIn("measurement failed", result)
+        self.assertIn("broken", result)
+        engine.write_text('#!/bin/sh\ncase "$*" in *--version*) echo "4.8.fake";; esac\n')
+        result = self.cli("--godot", engine, tool="horde-baseline", ok=False)
+        self.assertIn("Missing benchmark report", result)
 
 
 if __name__ == "__main__":

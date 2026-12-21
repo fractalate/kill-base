@@ -4,7 +4,7 @@ const Catalog := preload("res://core/content_registry/catalog.gd")
 const Content := preload("res://core/content_registry/content.gd")
 const Config := preload("res://core/session/run_config.gd")
 const Definition := preload("res://core/content_registry/definition.gd")
-const Run := preload("res://core/session/run.tscn")
+const Fixture := preload("res://tests/support/run_fixture.gd")
 
 
 func fixture_sources() -> Dictionary:
@@ -123,10 +123,12 @@ func _test() -> void:
 	bad.eligible_content.enemies = []
 	assert(str(catalog.configuration_errors(Config.new(bad))).contains("outside eligible_content.enemies"))
 	# Exercise two real isolated worlds, including their physics spaces and restart lifecycle.
-	var left := _world(first)
-	var right := _world(second)
-	var left_run: Node = left.get_child(0)
-	var right_run: Node = right.get_child(0)
+	var left := Fixture.new(first)
+	left.mount(root)
+	var right := Fixture.new(second)
+	right.mount(root)
+	var left_run: Node = left.run
+	var right_run: Node = right.run
 	left_run.start(false)
 	right_run.start(false)
 	left_run.set_menu_open(false)
@@ -143,28 +145,18 @@ func _test() -> void:
 	assert(right_run.player.position == right_start and right_run.team.bp == 0)
 	assert(right_run.get_node("World").hp == right_hp and right_run.ticks == 0)
 	var old: RefCounted = left_run.context
-	left.free()
-	left = _world(first)
-	left_run = left.get_child(0)
+	left.dispose()
+	left = Fixture.new(first)
+	left.mount(root)
+	left_run = left.run
 	left_run.start(false)
 	left_run.set_physics_process(false)
 	assert(old.closed and left_run.context.id != old.id)
 	assert(not right_run.context.closed and right_run.context.config.difficulty_count == 8)
-	left.free()
-	right.free()
+	left.dispose()
+	right.dispose()
 	print("Validated catalogs, curated unpicked roster, frozen maps/starters and isolated live worlds passed")
 	quit()
-
-
-func _world(config: Config) -> SubViewport:
-	var viewport := SubViewport.new()
-	viewport.world_2d = World2D.new()
-	root.add_child(viewport)
-	var run := Run.instantiate()
-	run.configuration = config
-	run.presentation_enabled = false
-	viewport.add_child(run)
-	return viewport
 
 
 func _key(code: int) -> InputEventKey:

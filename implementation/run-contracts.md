@@ -1,4 +1,4 @@
-# Run contracts (KB-38, KB-39, KB-40)
+# Run contracts (KB-38, KB-39, KB-40, KB-41)
 
 Start here when changing run ownership. The executable seam is
 [`run_context.gd`](../game/core/session/run_context.gd); the focused fixture is
@@ -233,3 +233,13 @@ catalog, dispatcher, timer, replay and ordinary adapter checks. Run
 headless render checks alone do not exercise their pixel assertions. Actual
 verification and remaining user validation are recorded in
 [KB-39](../tickets/history/KB-39.md) and [KB-40](../tickets/history/KB-40.md).
+
+KB-41's [fixture/environment guide](testing.md) centralizes engine/font/display
+setup, reusable builders, scripted commands and controlled RNG/event assertions.
+Use `tools/game-test system_fixtures horde` for focused support/smoke checks and
+`tools/horde-baseline --runs 1` / `--runs 2` for measured production-core loads.
+Every physical fixture owns a separate World2D. Initial horde HP/token setup is
+controlled and reported; the benchmark does not implement alternate gameplay
+rules or represent unsupported participants/projectiles. DEBUG visual wiring
+remains with KB-80. See [KB-41](../tickets/history/KB-41.md) for verification and
+remaining user validation.

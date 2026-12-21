@@ -1,0 +1,689 @@
+{
+  "batch_tick_usec": {
+    "max": 49541,
+    "mean": 38712.1555555556,
+    "min": 28730,
+    "p50": 37888,
+    "p95": 46212,
+    "samples": 180
+  },
+  "coverage": {
+    "control": "scripted stationary movement command; aim rotates every 30 ticks; no hardware input",
+    "defender_hp": "Current HP set to 1000000 for measurement survival; authored configuration/stats unchanged",
+    "defenders_per_run": 1,
+    "enemies": "Production Runner physics/navigation/targeting/contact/building attacks; controlled nonoverlapping grid placements; initial current HP set to 1000000 to sustain the horde, ordinary scheduled entrants retain authored HP",
+    "pickups": "Controlled stationary XP/BP tokens; production collection and later rewards enabled",
+    "projectiles": "0: core turret hits resolve immediately; beams are presentation only; live projectile simulation unavailable",
+    "unavailable": "4\u20138 live participants (KB-54), remote clients (KB-84), rendered horde and deployment capacity. Initial 500-enemy size is an engineering proposal, not a product capacity rule."
+  },
+  "display": "headless",
+  "elapsed_usec": 7376042,
+  "engine": {
+    "build": "official",
+    "hash": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+    "hex": 264192,
+    "major": 4,
+    "minor": 8,
+    "patch": 0,
+    "status": "stable",
+    "string": "4.8-stable (official)",
+    "timestamp": 0
+  },
+  "memory": {
+    "godot_static_end_bytes": 57573864,
+    "godot_static_peak_bytes": 57733860,
+    "godot_static_start_bytes": 56162336,
+    "sampled_process_peak_rss_bytes": 148054016,
+    "rss_method": "Linux /proc/PID/status VmRSS polled every 50ms; sampled lower bound; excludes import process; null elsewhere"
+  },
+  "method": "Sequential authority ticks in separate World2D spaces; await one physics frame per batch. Microseconds around step include commands and synchronous event subscribers. Counts sampled after each batch; nearest-rank quantiles. Warmup excluded. Phase timers cover controller callbacks; batch timer excludes count/report collection and physics-frame wait. Elapsed includes both.",
+  "options": {
+    "enemies": 500,
+    "pickups": 500,
+    "runs": 1,
+    "seed": 41,
+    "ticks": 180,
+    "warmup": 30
+  },
+  "runs": [
+    {
+      "configuration": {
+        "difficulty_count": 1,
+        "eligible_content": {
+          "buildings": [
+            "urban_japan.command_vehicle",
+            "urban_japan.barricade",
+            "urban_japan.turret",
+            "urban_japan.street_building"
+          ],
+          "defenders": [
+            "defender.nao"
+          ],
+          "enemies": [
+            "enemy.runner"
+          ],
+          "gear": [],
+          "rosters": [
+            "roster.idols"
+          ],
+          "weapons": [
+            "weapon.naginata"
+          ]
+        },
+        "game_version": "0.15",
+        "map_id": "map.system_fixture",
+        "modifiers": {
+          "allow_duplicate_defenders": false,
+          "enemy_fire_spread_to_defenders": false
+        },
+        "play_mode": "solo",
+        "resolved_content": {
+          "frames": {
+            "buildings/barricade": [
+              "res://packs/buildings/urban_japan/barricade/art/barricade.png",
+              "(48, 24)",
+              "(0.0, 0.0)"
+            ],
+            "buildings/barricade_vertical": [
+              "res://packs/buildings/urban_japan/barricade/art/barricade_vertical.png",
+              "(12, 60)",
+              "(0.0, 0.0)"
+            ],
+            "buildings/core": [
+              "res://packs/buildings/urban_japan/command_vehicle/art/core.png",
+              "(64, 64)",
+              "(0.0, 0.0)"
+            ],
+            "buildings/rubble": [
+              "res://packs/buildings/urban_japan/barricade/art/rubble.png",
+              "(48, 12)",
+              "(0.0, 0.0)"
+            ],
+            "buildings/street_building": [
+              "res://packs/buildings/urban_japan/street_building/art/street_building.png",
+              "(168, 208)",
+              "(0.0, 0.0)"
+            ],
+            "buildings/turret": [
+              "res://packs/buildings/urban_japan/turret/art/turret.png",
+              "(24, 40)",
+              "(0.0, 0.0)"
+            ],
+            "defenders/nao": [
+              "res://packs/rosters/idols/defenders/nao/art/nao.png",
+              "(24, 40)",
+              "(0.0, 0.0)"
+            ],
+            "enemies/android": [
+              "res://packs/enemies/androids/android/art/android.png",
+              "(20, 36)",
+              "(0.0, 0.0)"
+            ],
+            "enemies/boss": [
+              "res://packs/enemies/androids/boss/art/boss.png",
+              "(64, 96)",
+              "(0.0, 0.0)"
+            ],
+            "enemies/elite": [
+              "res://packs/enemies/lizards/elite/art/elite.png",
+              "(32, 48)",
+              "(0.0, 0.0)"
+            ],
+            "enemies/runner": [
+              "res://packs/enemies/lizards/runner/art/runner.png",
+              "(16, 20)",
+              "(0.0, 0.0)"
+            ],
+            "enemies/shooter": [
+              "res://packs/enemies/lizards/shooter/art/shooter.png",
+              "(20, 32)",
+              "(0.0, 0.0)"
+            ],
+            "pickups/bp": [
+              "res://gameplay/pickups/art/bp.png",
+              "(8, 8)",
+              "(0.0, 0.0)"
+            ],
+            "pickups/xp": [
+              "res://gameplay/pickups/art/xp.png",
+              "(8, 8)",
+              "(0.0, 0.0)"
+            ],
+            "weapons/naginata": [
+              "res://packs/weapons/japanese_weapons/naginata/art/naginata.png",
+              "(32, 8)",
+              "(0.0, 0.0)"
+            ],
+            "weapons/shuriken": [
+              "res://packs/weapons/japanese_weapons/shuriken/art/shuriken.png",
+              "(8, 8)",
+              "(0.0, 0.0)"
+            ]
+          },
+          "records": {
+            "defender.nao": {
+              "data": {
+                "hp": 100,
+                "name": "Nao",
+                "size": "(24, 24)",
+                "speed": 192.0,
+                "sprite": "defenders/nao",
+                "weapon": "weapon.naginata"
+              },
+              "id": "defender.nao",
+              "kind": "defender",
+              "script": "res://core/content_registry/definition.gd",
+              "source": "res://packs/rosters/idols/defenders/nao/defender.tres"
+            },
+            "enemy.runner": {
+              "data": {
+                "after_core": [
+                  "defender"
+                ],
+                "bp": 2,
+                "contact": 10,
+                "contact_interval": 72,
+                "hp": 30,
+                "id": "runner",
+                "melee": 12,
+                "melee_interval": 60,
+                "notice": 96.0,
+                "priorities": [
+                  "nearby_defender",
+                  "nearby_rebuild",
+                  "core"
+                ],
+                "size": "(16.0, 16.0)",
+                "speed": 82.0,
+                "sprite": "enemies/runner",
+                "xp": 5
+              },
+              "id": "enemy.runner",
+              "kind": "enemy",
+              "script": "res://core/content_registry/definition.gd",
+              "source": "res://packs/enemies/lizards/runner/enemy.tres"
+            },
+            "map.system_fixture": {
+              "data": {
+                "core": "(608, 340)",
+                "entry": {
+                  "east": {
+                    "direction": "(-1.0, 0.0)",
+                    "start": "(1296.0, 360.0)"
+                  },
+                  "north": {
+                    "direction": "(0.0, 1.0)",
+                    "start": "(640.0, -16.0)"
+                  },
+                  "south": {
+                    "direction": "(0.0, -1.0)",
+                    "start": "(640.0, 736.0)"
+                  },
+                  "west": {
+                    "direction": "(1.0, 0.0)",
+                    "start": "(-16.0, 360.0)"
+                  }
+                },
+                "foundations": [
+                  "(112, 64)",
+                  "(112, 504)",
+                  "(296, 64)",
+                  "(296, 504)",
+                  "(816, 64)",
+                  "(816, 504)",
+                  "(1000, 64)",
+                  "(1000, 504)"
+                ],
+                "grid": "(80, 45)",
+                "name": "Giant Crosswalk",
+                "spawn": "(564, 396)",
+                "tile": 16,
+                "turrets": {
+                  "east_turret": "(724, 412)",
+                  "west_turret": "(532, 284)"
+                },
+                "walls": {
+                  "east_wall": [
+                    "(778, 336)",
+                    true
+                  ],
+                  "north_wall": [
+                    "(616, 258)",
+                    false
+                  ],
+                  "south_wall": [
+                    "(616, 450)",
+                    false
+                  ],
+                  "west_wall": [
+                    "(490, 336)",
+                    true
+                  ]
+                },
+                "waves": [
+                  {
+                    "count": 16,
+                    "enemy": "runner",
+                    "lane": "west",
+                    "spacing": 60,
+                    "tick": 60
+                  },
+                  {
+                    "count": 16,
+                    "enemy": "runner",
+                    "lane": "east",
+                    "spacing": 60,
+                    "tick": 60
+                  },
+                  {
+                    "count": 16,
+                    "enemy": "runner",
+                    "lane": "north",
+                    "spacing": 60,
+                    "tick": 60
+                  },
+                  {
+                    "count": 16,
+                    "enemy": "runner",
+                    "lane": "south",
+                    "spacing": 60,
+                    "tick": 60
+                  }
+                ]
+              },
+              "id": "map.system_fixture",
+              "kind": "map",
+              "script": "res://packs/settings/urban_japan/maps/giant_crosswalk/map.gd",
+              "source": "fixture/map.tres"
+            },
+            "rewards": {
+              "data": {
+                "reach": 33.0
+              },
+              "id": "rewards",
+              "kind": "rewards",
+              "script": "res://core/content_registry/definition.gd",
+              "source": "res://gameplay/pickups/rewards.tres"
+            },
+            "roster.idols": {
+              "data": {
+                "defenders": [
+                  "defender.nao"
+                ]
+              },
+              "id": "roster.idols",
+              "kind": "roster",
+              "script": "res://core/content_registry/definition.gd",
+              "source": "res://packs/rosters/idols/roster.tres"
+            },
+            "setting.system_fixture": {
+              "data": {
+                "buildings": {
+                  "core": "urban_japan.command_vehicle",
+                  "foundation": "urban_japan.street_building",
+                  "turret": "urban_japan.turret",
+                  "wall": "urban_japan.barricade"
+                },
+                "default_enemy": "runner",
+                "enemy_packs": [
+                  "family.lizards",
+                  "family.androids"
+                ],
+                "maps": [
+                  "map.system_fixture"
+                ],
+                "preferred_roster": "roster.idols",
+                "scenario": {
+                  "buildings": [
+                    "urban_japan.command_vehicle",
+                    "urban_japan.barricade",
+                    "urban_japan.turret",
+                    "urban_japan.street_building"
+                  ],
+                  "defenders": [
+                    "defender.nao"
+                  ],
+                  "enemies": [
+                    "enemy.runner"
+                  ],
+                  "gear": [],
+                  "rosters": [
+                    "roster.idols"
+                  ],
+                  "weapons": [
+                    "weapon.naginata"
+                  ]
+                }
+              },
+              "id": "setting.system_fixture",
+              "kind": "setting",
+              "script": "res://core/content_registry/definition.gd",
+              "source": "fixture/setting.tres"
+            },
+            "urban_japan.barricade": {
+              "data": {
+                "hp": 72,
+                "rubble": "buildings/rubble",
+                "size": "(48, 12)",
+                "sprite": "buildings/barricade",
+                "vertical": "buildings/barricade_vertical"
+              },
+              "id": "urban_japan.barricade",
+              "kind": "building",
+              "script": "res://core/content_registry/definition.gd",
+              "source": "res://packs/buildings/urban_japan/barricade/building.tres"
+            },
+            "urban_japan.command_vehicle": {
+              "data": {
+                "hp": 240,
+                "size": "(64, 40)",
+                "sprite": "buildings/core"
+              },
+              "id": "urban_japan.command_vehicle",
+              "kind": "building",
+              "script": "res://core/content_registry/definition.gd",
+              "source": "res://packs/buildings/urban_japan/command_vehicle/building.tres"
+            },
+            "urban_japan.street_building": {
+              "data": {
+                "size": "(168, 144)",
+                "sprite": "buildings/street_building"
+              },
+              "id": "urban_japan.street_building",
+              "kind": "building",
+              "script": "res://core/content_registry/definition.gd",
+              "source": "res://packs/buildings/urban_japan/street_building/building.tres"
+            },
+            "urban_japan.turret": {
+              "data": {
+                "gun": {
+                  "damage": 15,
+                  "interval": 94,
+                  "reach": 244.0
+                },
+                "hp": 96,
+                "size": "(24, 24)",
+                "sprite": "buildings/turret"
+              },
+              "id": "urban_japan.turret",
+              "kind": "building",
+              "script": "res://core/content_registry/definition.gd",
+              "source": "res://packs/buildings/urban_japan/turret/building.tres"
+            },
+            "weapon.naginata": {
+              "data": {
+                "arc": 120.0,
+                "damage": 30,
+                "interval": 42,
+                "reach": 52.0,
+                "sprite": "weapons/naginata"
+              },
+              "id": "weapon.naginata",
+              "kind": "weapon",
+              "script": "res://gameplay/equipment/melee_weapon.gd",
+              "source": "res://packs/weapons/japanese_weapons/naginata/weapon.tres"
+            }
+          }
+        },
+        "run_type": "stage",
+        "seed": 41,
+        "setting_id": "setting.system_fixture",
+        "starting_lineup": [
+          {
+            "defender_id": "defender.nao",
+            "slot": "prototype.1"
+          }
+        ]
+      },
+      "counts": {
+        "actors": {
+          "max": 513,
+          "mean": 507.066666666667,
+          "min": 501,
+          "p50": 509,
+          "p95": 513,
+          "samples": 180
+        },
+        "defenders": {
+          "max": 1,
+          "mean": 1.0,
+          "min": 1,
+          "p50": 1,
+          "p95": 1,
+          "samples": 180
+        },
+        "due_backlog": {
+          "max": 0,
+          "mean": 0.0,
+          "min": 0,
+          "p50": 0,
+          "p95": 0,
+          "samples": 180
+        },
+        "enemies": {
+          "max": 512,
+          "mean": 506.066666666667,
+          "min": 500,
+          "p50": 508,
+          "p95": 512,
+          "samples": 180
+        },
+        "future_arrivals": {
+          "max": 64,
+          "mean": 57.9333333333333,
+          "min": 52,
+          "p50": 56,
+          "p95": 64,
+          "samples": 180
+        },
+        "pickups": {
+          "max": 500,
+          "mean": 500.0,
+          "min": 500,
+          "p50": 500,
+          "p95": 500,
+          "samples": 180
+        },
+        "projectiles": {
+          "max": 0,
+          "mean": 0.0,
+          "min": 0,
+          "p50": 0,
+          "p95": 0,
+          "samples": 180
+        },
+        "rejected_entries": {
+          "max": 0,
+          "mean": 0.0,
+          "min": 0,
+          "p50": 0,
+          "p95": 0,
+          "samples": 180
+        },
+        "scheduled_accepted": {
+          "max": 12,
+          "mean": 6.06666666666667,
+          "min": 0,
+          "p50": 8,
+          "p95": 12,
+          "samples": 180
+        },
+        "scheduled_attempts": {
+          "max": 12,
+          "mean": 6.06666666666667,
+          "min": 0,
+          "p50": 8,
+          "p95": 12,
+          "samples": 180
+        },
+        "scheduled_due": {
+          "max": 12,
+          "mean": 6.06666666666667,
+          "min": 0,
+          "p50": 8,
+          "p95": 12,
+          "samples": 180
+        },
+        "semantic_events": {
+          "max": 123,
+          "mean": 75.4555555555555,
+          "min": 20,
+          "p50": 81,
+          "p95": 123,
+          "samples": 180
+        },
+        "tick": {
+          "max": 210,
+          "mean": 120.5,
+          "min": 31,
+          "p50": 120,
+          "p95": 201,
+          "samples": 180
+        }
+      },
+      "final": {
+        "actors": 513,
+        "defenders": 1,
+        "due_backlog": 0,
+        "enemies": 512,
+        "future_arrivals": 52,
+        "pickups": 500,
+        "projectiles": 0,
+        "rejected_entries": 0,
+        "scheduled_accepted": 12,
+        "scheduled_attempts": 12,
+        "scheduled_due": 12,
+        "semantic_events": 123,
+        "tick": 210
+      },
+      "phase_usec": {
+        "attacks_hits": {
+          "max": 10935,
+          "mean": 6468.78333333333,
+          "min": 4496,
+          "p50": 6444,
+          "p95": 8411,
+          "samples": 180
+        },
+        "building_work": {
+          "max": 110,
+          "mean": 55.6944444444444,
+          "min": 7,
+          "p50": 57,
+          "p95": 76,
+          "samples": 180
+        },
+        "commands": {
+          "max": 31,
+          "mean": 2.98333333333333,
+          "min": 1,
+          "p50": 3,
+          "p95": 4,
+          "samples": 180
+        },
+        "deaths_rewards": {
+          "max": 869,
+          "mean": 395.855555555556,
+          "min": 282,
+          "p50": 374,
+          "p95": 528,
+          "samples": 180
+        },
+        "expiry": {
+          "max": 6139,
+          "mean": 97.4777777777778,
+          "min": 11,
+          "p50": 17,
+          "p95": 30,
+          "samples": 180
+        },
+        "movement_targeting": {
+          "max": 40320,
+          "mean": 31340.8666666667,
+          "min": 21736,
+          "p50": 30577,
+          "p95": 37696,
+          "samples": 180
+        },
+        "outcome": {
+          "max": 7,
+          "mean": 4.22222222222222,
+          "min": 3,
+          "p50": 4,
+          "p95": 6,
+          "samples": 180
+        }
+      },
+      "seed": 41,
+      "setup": {
+        "accepted_placements": 500,
+        "attempted_placements": 738,
+        "initial": {
+          "actors": 501,
+          "defenders": 1,
+          "due_backlog": 0,
+          "enemies": 500,
+          "future_arrivals": 64,
+          "pickups": 500,
+          "projectiles": 0,
+          "rejected_entries": 0,
+          "scheduled_accepted": 0,
+          "scheduled_attempts": 0,
+          "scheduled_due": 0,
+          "semantic_events": 0,
+          "tick": 0
+        },
+        "placement_backlog": 0,
+        "rejected_placements": {
+          "fixture / runner blocked spawn": 238
+        }
+      },
+      "tick_usec": {
+        "max": 49519,
+        "mean": 38690.7611111111,
+        "min": 28704,
+        "p50": 37862,
+        "p95": 46188,
+        "samples": 180
+      }
+    }
+  ],
+  "schema": 1,
+  "setup_usec": 419999,
+  "host": {
+    "platform": "Linux-7.3.7-arch1-1-x86_64-with-glibc2.41",
+    "cpu": "Intel(R) Core(TM) Ultra 9 185H",
+    "logical_cpus": 22,
+    "affinity_cpus": 22,
+    "memory": "MemTotal:       32272820 kB\nMemFree:         1589496 kB\nMemAvailable:   17443280 kB\nBuffers:            1876 kB\nCached:         18461328 kB\nSwapCached:            0 kB\nActive:         12747112 kB\nInactive:       12855148 kB\nActive(anon):    9837032 kB\nInactive(anon):   168936 kB\nActive(file):    2910080 kB\nInactive(file): 12686212 kB\nUnevictable:     2707076 kB\nMlocked:             352 kB\nSwapTotal:      33554428 kB\nSwapFree:       33554428 kB\nZswap:                 0 kB\nZswapped:              0 kB\nDirty:             12620 kB\nWriteback:             0 kB\nAnonPages:       9627920 kB\nMapped:          2238444 kB\nShmem:           3721988 kB\nKReclaimable:     723652 kB\nSlab:             875256 kB\nSReclaimable:     484400 kB\nSUnreclaim:       390856 kB\nKernelStack:       39280 kB\nPageTables:       105464 kB\nSecPageTables:      2340 kB\nNFS_Unstable:          0 kB\nBounce:                0 kB\nWritebackTmp:          0 kB\nCommitLimit:    49690836 kB\nCommitted_AS:   42690820 kB\nVmallocTotal:   34359738367 kB\nVmallocUsed:      139768 kB\nVmallocChunk:          0 kB\nPercpu:            17856 kB\nHardwareCorrupted:     0 kB\nAnonHugePages:   3405824 kB\nShmemHugePages:  2697216 kB\nShmemPmdMapped:        0 kB\nFileHugePages:   1212416 kB\nFilePmdMapped:    462848 kB\nCmaTotal:              0 kB\nCmaFree:               0 kB\nUnaccepted:            0 kB\nBalloon:               0 kB\nGPUActive:             0 kB\nGPUReclaim:            0 kB\nHugePages_Total:       0\nHugePages_Free:        0\nHugePages_Rsvd:        0\nHugePages_Surp:        0\nHugepagesize:       2048 kB\nHugetlb:               0 kB\nDirectMap4k:     1275072 kB\nDirectMap2M:    19111936 kB\nDirectMap1G:    12582912 kB",
+    "cgroup_cpu_max": "max 100000",
+    "cgroup_memory_max": "max",
+    "cgroup_cpuset": null
+  },
+  "reproduction": {
+    "utc": "20261221T000526Z",
+    "engine_executable": "/root/kill-base/build/engine/Godot_v4.8-stable_linux.x86_64",
+    "engine_version": "4.8.stable.official.6b1d9928d",
+    "git_revision": "957986cffb7444b96db7511865e9a773fd86951d",
+    "source_sha256": "7e93eb55747f94dbb25a3bb1381a68376dc1def2502cc8cf8fa61808d0cd1b96",
+    "source_files": 86,
+    "command": [
+      "/root/kill-base/build/engine/Godot_v4.8-stable_linux.x86_64",
+      "--headless",
+      "--path",
+      "/root/kill-base/game",
+      "--fixed-fps",
+      "60",
+      "--script",
+      "res://tests/benchmarks/horde.gd",
+      "--",
+      "--runs=1",
+      "--enemies=500",
+      "--pickups=500",
+      "--ticks=180",
+      "--warmup=30",
+      "--seed=41"
+    ],
+    "logs": "/root/kill-base/build/baselines/horde-ydp5w6l9"
+  }
+}

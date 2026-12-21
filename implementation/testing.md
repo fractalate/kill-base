@@ -1,0 +1,150 @@
+# Game fixtures and measurements
+
+## Environment
+
+Use **Godot 4.8 stable** (verified here with `4.8.stable.official.6b1d9928d`)
+and Python 3. Both CLI tools accept `--godot /absolute/path/to/godot` or `GODOT`.
+Otherwise they search `godot`, `godot4`, then the local `build/godot` executable.
+Keep downloaded engines and generated logs under ignored `build/`.
+
+Linux headless runs still need font support for the ordinary HUD/menu launch:
+Fontconfig's shared library and at least one installed TrueType font. On this
+Debian 13 environment these are `libfontconfig1` and `fonts-dejavu-core`.
+`--headless` removes the display requirement; it does not remove font loading.
+No runtime reads from `design/` are needed.
+
+Graphical checks additionally need an X11/display service and compatible GL
+drivers. This environment uses `xvfb`, `xauth`, `libgl1-mesa-dri` and `libglx-mesa0`
+with software rendering. A real editor/display is also suitable. Graphics failure
+is a separate unavailable/failed check, never a headless pass.
+
+```sh
+tools/game-test --list
+tools/game-test content_catalog run_services system_fixtures geometry repairs rebuild horde
+tools/game-test --clean
+tools/game-test --no-playtests
+```
+
+The harness imports and launches the ordinary main scene before the selected
+SceneTree scripts. `--clean` uses a temporary project without `.godot` caches;
+`--no-playtests` also removes optional playtest files. `tests/support/*.gd` are
+RefCounted/Node helpers, so they are not discovered as SceneTree tests. The
+`horde` entry uses 24 enemies and four measured ticks for a quick smoke check.
+
+## Reusable system fixtures
+
+[`run_fixture.gd`](../game/tests/support/run_fixture.gd) serves isolated services
+and real run scenes. `resolve(overrides, catalog)` validates and resolves through
+the production catalog; `wave_configuration(waves, overrides)` creates separate
+controlled setting/map definitions. These are test content, never shipped maps.
+Configuration is final before the context/services or scene are constructed.
+
+For a service, call `create_context(clock, random)` to inject an owned production
+clock and named RNG streams, then bind the service with its real dependencies.
+[`phase_probe.gd`](../game/tests/support/phase_probe.gd) is a synthetic service-port
+probe; its counters do not implement burn, repair or voting gameplay rules.
+
+For physics, `mount(root, presentation)` creates a separate SubViewport and
+World2D per run, starts it and disables automatic stepping. `move_at(tick, intent)`
+and `at(tick, service, operation, payload, entity)` copy commands into a script.
+`step(count)` advances the authority with the same dispatcher and phase services;
+live runs receive a neutral movement command when a script supplies none.
+The fixture also refreshes attached views. Await `physics_frame` between scene
+ticks when testing collision changes. Pure services can step without a SceneTree.
+
+```gdscript
+var fixture := Fixture.new(Fixture.wave_configuration([], {"seed": 41}))
+var run := fixture.mount(root)
+fixture.move_at(1, Vector2.RIGHT)
+fixture.step()
+await physics_frame
+assert(fixture.completions[0].code == "accepted")
+fixture.dispose()
+```
+
+`seed_stream(name, seed)` and `roll_state(name, state)` control individual named
+streams; they never seed process-global randomness. Use these at a stopped tick
+boundary. `events(since)` returns detached semantic envelopes with only the
+process-local `run_id` removed. `expect_events(expected, since)` compares complete
+sequence/tick/kind/data envelopes. Pixel diagnostics remain in the controller's
+separate diagnostic array and are not compared. `completions` records ordered
+sequence/tick/result/data. Always call idempotent `dispose()` to stop the context,
+discard scripts, disconnect subscriptions and free the scene/viewport.
+
+`actor_at(point, variant)` is explicit in-arena setup using production footprint
+validation, followed by the ordinary Runner implementation; it returns a rejection
+reason without creating an actor. It does not claim to test scheduled boundary
+entry. The P03 fixture remains the source of routing/entry probes. Existing
+`repairs`, `rebuild`, `content_catalog` and `run_services` checks now share builders
+while preserving their behavior assertions. `system_fixtures` additionally checks
+scripts, exact controlled rolls/events, pause, dependency ownership, distinct
+physics worlds, restart and teardown with views still attached. Its P03 reuse is
+conditional so removing optional playtests remains supported.
+
+## Horde baseline
+
+```sh
+tools/horde-baseline --runs 1 --output build/baselines/one-run.json
+tools/horde-baseline --runs 2 --output build/baselines/two-runs.json
+```
+
+Run measurements without competing tests/benchmarks. Defaults: seed 41 (second
+run 42), 500 initial enemies and 500 controlled loose pickups per run, 30 warmup
+ticks, then 180 measured ticks at the authority's 60 Hz logical rate. `--fixed-fps`
+sets logical stepping, not a real-time performance guarantee. Each run gets a
+different world, independent config/clock/RNG and one scripted Defender. Legal
+24-pixel grid candidates are deterministically shuffled, excluding 128 pixels
+around the Defender. Blocked candidates are counted; failure to place the entire
+requested crowd fails the command. Four normal boundary schedules add an enemy
+per lane at ticks 60, 120, 180 and so on (16 per lane total).
+
+The initial crowd and Defender receive **1,000,000 current HP** to sustain the
+experiment. This is controlled setup, not shipped tuning. All actors still move,
+collide, target, attack and take damage through production rules. Ordinary
+scheduled entrants retain authored HP. Pickups use the real collection service.
+No human device is used. A stationary movement command and rotating aim drive
+the one supported Defender; KB-54 owns additional live participants. Zero live
+projectiles is explicit: the current core resolves turret hits immediately and
+its visual beams are presentation effects. Rendering is detached for this report.
+
+JSON reports include the full resolved configurations, seeds, engine version,
+source fingerprint, hardware, CPU affinity/cgroup limits, counts, setup rejection
+reasons, accepted/rejected scheduled entries, overdue backlog and future arrivals.
+Rejected attempts are separate from backlog because the current scheduler consumes
+a failed attempt rather than retrying it. Per-run and combined tick durations,
+controller phase durations and counts report min/mean/p50/p95/max. Quantiles use
+nearest rank. Tick timers cover command setup, dispatch, rules and synchronous
+subscribers; phase timers cover controller callbacks (command dispatch itself is
+outside the controller's `commands` callback). `elapsed_usec` additionally includes
+count collection and physics-frame waits. Authority tick timing is not total
+server throughput: engine frame/physics work is represented only in elapsed time.
+
+Godot static-memory snapshots/peak and process RSS are distinct. RSS is a sampled
+lower bound from `/proc/PID/status` every 50 ms, excludes the import process, and
+is unavailable on other systems. Per-phase timers add instrumentation overhead.
+No timing thresholds make this a flaky CI capacity test. Timing varies with host
+load; the source fingerprint and configuration reproduce the workload.
+
+Saved KB-41 measurements and interpretation live in
+[`KB-41-baseline.md`](KB-41-baseline.md). Around 500 enemies and 4–8 participants
+remain an engineering sizing proposal. These measurements establish neither
+multiplayer capacity nor a deployment budget. DEBUG visual launch wiring belongs
+to KB-80; this ticket adds CLI fixtures and no player-facing menu routes.
+
+## Graphics and human checks
+
+On a display (or Xvfb), run each P03 script separately, without `--headless`:
+
+```sh
+xvfb-run -a build/godot --path game --rendering-method gl_compatibility --script res://playtests/p03/tests/render.gd
+xvfb-run -a build/godot --path game --rendering-method gl_compatibility --script res://playtests/p03/tests/entry.gd
+xvfb-run -a build/godot --path game --rendering-method gl_compatibility --script res://playtests/p03/tests/menu.gd
+```
+
+`render` checks pixels, silhouettes, clipping and depth; `entry` checks incremental
+boundary entry with normal/padded art; `menu` checks simulated control navigation.
+These do not establish hardware input usability or readability in an actual horde.
+For user validation, open the project in Godot, play the ordinary run, check menu
+pause/resume, then use the existing P03 Behind the buildings probe for routing,
+entry slices and turret rebuild. Report the build, seed, display and actual devices.
+The future DEBUG menu and 4–8 participant visual horde remain with their owners.

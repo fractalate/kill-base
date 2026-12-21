@@ -4,6 +4,7 @@ const Rules := preload("res://gameplay/combat/rules.gd")
 
 const ContentSource := preload("res://core/content_registry/content.gd")
 var Content: ContentSource = ContentSource.prototype()
+const Fixture := preload("res://tests/support/run_fixture.gd")
 const Runner := preload("res://gameplay/enemies/runner.gd")
 var WALL := Content.walls[1]
 const PERIOD: int = Rules.REPAIR.interval
@@ -20,8 +21,8 @@ func _wait(count: int) -> void:
 
 
 func _test() -> void:
-	var run := preload("res://core/session/run.tscn").instantiate()
-	root.add_child(run)
+	var fixture := Fixture.new()
+	var run := fixture.mount(root, true)
 	var world := run.get_node("World")
 	world.set_health(WALL, 36)
 	run.start(false)
@@ -68,6 +69,6 @@ func _test() -> void:
 	run.damage_structure(Content.core_site, 240, 5)
 	await physics_frame
 	assert(run.team.bp == 3 and world.hp[WALL] == 20 and run.repair_ticks == 0)
-	run.free()
+	fixture.dispose()
 	print("Repair timing, same-tick credit and interruption passed")
 	quit()

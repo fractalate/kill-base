@@ -5,7 +5,7 @@ const Rules := preload("res://gameplay/combat/rules.gd")
 const ContentSource := preload("res://core/content_registry/content.gd")
 var Content: ContentSource = ContentSource.prototype()
 const Runner := preload("res://gameplay/enemies/runner.gd")
-const Run := preload("res://core/session/run.tscn")
+const Fixture := preload("res://tests/support/run_fixture.gd")
 const Rebuild := preload("res://gameplay/buildings/rebuild.gd")
 var WALL := Content.walls[2]
 var TOWER := Content.turrets[0]
@@ -35,8 +35,8 @@ func _finish(run: Node) -> void:
 
 
 func _displace() -> void:
-	var run := Run.instantiate()
-	root.add_child(run)
+	var fixture := Fixture.new()
+	var run := fixture.mount(root)
 	var world := run.get_node("World")
 	var actor := Runner.new()
 	world.add_child(actor)
@@ -61,12 +61,12 @@ func _displace() -> void:
 	assert(Rebuild.clear_site(world, edge, [run.player]))
 	assert(Rect2(Content.bounds).encloses(run.player.ground.footprint()))
 	assert(not Rect2(edge).intersects(run.player.ground.footprint()))
-	run.free()
+	fixture.dispose()
 
 
 func _turret() -> void:
-	var run := Run.instantiate()
-	root.add_child(run)
+	var fixture := Fixture.new()
+	var run := fixture.mount(root)
 	var world := run.get_node("World")
 	var body = world.structures[TOWER]
 	body.set_meta("level", 3)
@@ -96,12 +96,12 @@ func _turret() -> void:
 	run.damage_structure(Content.core_site, Content.durability(Content.core_site), "test")
 	run._maintain()
 	assert(not world.standing(TOWER) and world.hp[TOWER] == 90 and run.team.bp == 2)
-	run.free()
+	fixture.dispose()
 
 
 func _blocked() -> void:
-	var run := Run.instantiate()
-	root.add_child(run)
+	var fixture := Fixture.new()
+	var run := fixture.mount(root)
 	var world := run.get_node("World")
 	world.set_health(WALL, 0)
 	world.set_health(WALL, 66)
@@ -115,4 +115,4 @@ func _blocked() -> void:
 	assert(run.site_blocked and run.team.bp == 1)
 	assert(world.hp[WALL] == 66 and not world.standing(WALL))
 	assert(run.player.position == Vector2(496, 360))
-	run.free()
+	fixture.dispose()

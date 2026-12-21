@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Measure the supported Godot core with one or two isolated, scripted runs."""
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_optional(path):
+    try:
+        return Path(path).read_text().strip()
+    except OSError:
+        return None
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--runs", type=int, choices=(1, 2), default=1)
+    parser.add_argument("--enemies", type=int, default=500, help="initial live enemies per run")
+    parser.add_argument("--pickups", type=int, default=500, help="initial controlled tokens per run")
+    parser.add_argument("--ticks", type=int, default=180, help="measured authority ticks")
+    parser.add_argument("--warmup", type=int, default=30, help="unmeasured authority ticks")
+    parser.add_argument("--seed", type=int, default=41, help="first run seed; second uses seed + 1")
+    parser.add_argument("--godot", help="Godot 4.8 executable; also accepts GODOT")
+    parser.add_argument("--output", type=Path, help="JSON destination (default build/baselines/timestamp.json)")
+    parser.add_argument("--timeout", type=int, default=180, help="seconds per engine command")
+    args = parser.parse_args()
+    if not 1 <= args.enemies <= 800 or args.pickups < 0 or args.ticks <= 0 or args.warmup < 0 or args.timeout <= 0:
+        parser.error("enemies must be 1–800, pickups/warmup nonnegative, ticks/timeout positive")
+    executable = args.godot or os.getenv("GODOT") or shutil.which("godot") or shutil.which("godot4")
+    if not executable and (ROOT / "build/godot").is_file():
+        executable = ROOT / "build/godot"
+    engine = shutil.which(str(executable)) if executable else None
+    if not engine:
+        parser.error("set GODOT or --godot to Godot 4.8; see implementation/testing.md")
+    engine = str(Path(engine).resolve())
+    try:
+        version = subprocess.run([engine, "--version"], capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        parser.error(f"cannot read engine version: {error}")
+    if version.returncode or not version.stdout.startswith("4.8."):
+        parser.error(f"Godot 4.8 required, received {version.stdout.strip()!r}")
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    output = (args.output or ROOT / "build/baselines" / f"{stamp}-{args.runs}-runs.json").resolve()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    log_dir = Path(tempfile.mkdtemp(prefix="horde-", dir=output.parent))
+    command = [engine, "--headless", "--path", str(ROOT / "game")]
+
+    def launch(name, options, sample_rss=False):
+        log = log_dir / f"{name}.log"
+        peak_rss = 0
+        start = time.monotonic()
+        with log.open("w") as stream:
+            process = subprocess.Popen(command + options, stdout=stream, stderr=subprocess.STDOUT)
+            try:
+                while process.poll() is None:
+                    if sample_rss:
+                        status = read_optional(f"/proc/{process.pid}/status") or ""
+                        for line in status.splitlines():
+                            if line.startswith("VmRSS:"):
+                                peak_rss = max(peak_rss, int(line.split()[1]) * 1024)
+                    if time.monotonic() - start > args.timeout:
+                        raise subprocess.TimeoutExpired(command + options, args.timeout)
+                    time.sleep(0.05)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+                raise RuntimeError(f"{name} timed out after {args.timeout}s; see {log}") from None
+            except BaseException:
+                process.kill()
+                process.wait()
+                raise
+        content = log.read_text(errors="replace")
+        if process.returncode or "ERROR:" in content:
+            lines = content.splitlines()
+            error = next((i for i, line in enumerate(lines) if "ERROR:" in line), None)
+            detail = "\n".join(lines[-8:] if error is None else lines[error:error + 8])
+            raise RuntimeError(f"{name} failed; {log}\n{detail}")
+        return content, peak_rss
+
+    try:
+        launch("import", ["--import"])
+        script_args = [f"--{key}={getattr(args, key)}" for key in
+                       ("runs", "enemies", "pickups", "ticks", "warmup", "seed")]
+        content, peak_rss = launch("measurement", ["--fixed-fps", "60", "--script",
+            "res://tests/benchmarks/horde.gd", "--", *script_args], sample_rss=True)
+        line = next((line for line in content.splitlines() if line.startswith("HORDE_REPORT=")), None)
+        if line is None:
+            raise RuntimeError(f"Missing benchmark report; see {log_dir}")
+        report = json.loads(line.removeprefix("HORDE_REPORT="))
+        if len(report["runs"]) != args.runs or report["batch_tick_usec"]["samples"] != args.ticks:
+            raise RuntimeError("Incomplete benchmark report")
+    except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
+        print(error, file=sys.stderr)
+        return 1
+    cpu_info = read_optional("/proc/cpuinfo") or ""
+    cpu = next((line.split(":", 1)[1].strip() for line in cpu_info.splitlines()
+                if line.startswith("model name")), platform.processor())
+    digest = hashlib.sha256()
+    paths = sorted(path for path in (ROOT / "game").rglob("*") if path.is_file()
+                   and ".godot" not in path.parts and "build" not in path.parts
+                   and path.suffix in (".gd", ".tres", ".tscn", ".godot"))
+    paths.append(Path(__file__).resolve())
+    for path in paths:
+        digest.update(str(path.relative_to(ROOT)).encode() + b"\0" + path.read_bytes() + b"\0")
+    revision = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True)
+    report["host"] = {"platform": platform.platform(), "cpu": cpu,
+        "logical_cpus": os.cpu_count(), "affinity_cpus": len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else None,
+        "memory": read_optional("/proc/meminfo"),
+        "cgroup_cpu_max": read_optional("/sys/fs/cgroup/cpu.max"),
+        "cgroup_memory_max": read_optional("/sys/fs/cgroup/memory.max"),
+        "cgroup_cpuset": read_optional("/sys/fs/cgroup/cpuset.cpus.effective")}
+    report["reproduction"] = {"utc": stamp, "engine_executable": engine,
+        "engine_version": version.stdout.strip(), "git_revision": revision.stdout.strip(),
+        "source_sha256": digest.hexdigest(), "source_files": len(paths), "command": command + ["--fixed-fps", "60",
+        "--script", "res://tests/benchmarks/horde.gd", "--", *script_args], "logs": str(log_dir)}
+    report["memory"]["sampled_process_peak_rss_bytes"] = peak_rss or None
+    report["memory"]["rss_method"] = "Linux /proc/PID/status VmRSS polled every 50ms; sampled lower bound; excludes import process; null elsewhere"
+    output.write_text(json.dumps(report, indent=2) + "\n")
+    timing = report["batch_tick_usec"]
+    print(f"{args.runs} run(s), {args.enemies} initial enemies/run | batch mean {timing['mean']/1000:.2f}ms, p95 {timing['p95']/1000:.2f}ms")
+    for index, run in enumerate(report["runs"]):
+        final = run["final"]
+        phase = max(run["phase_usec"], key=lambda key: run["phase_usec"][key]["mean"])
+        print(f"Run {index + 1}: {final['enemies']} enemies, {final['pickups']} pickups, "
+              f"{final['rejected_entries']} rejected entries, {final['due_backlog']} due backlog; largest phase {phase}")
+    print(f"Report {output}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
