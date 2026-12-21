@@ -4,6 +4,7 @@ var modes: Array[Script] = []
 var choices: Array[Button] = []
 const ContentSource := preload("res://core/content_registry/content.gd")
 var Content: ContentSource = ContentSource.prototype()
+var selected_map_id := ""
 
 @onready var primary: Button = $Menu/Panel/Actions/Primary
 @onready var restart: Button = $Menu/Panel/Actions/Restart
@@ -17,12 +18,22 @@ var menu_device := -1
 
 
 func setup() -> void:
+	selected_map_id = Content.arena.id
 	pad = not Input.get_connected_joypads().is_empty()
 	for mode in modes.slice(1):
 		var button := primary.duplicate() as Button
 		button.text = mode.TITLE if mode else Content.arena.data.name
 		primary.get_parent().add_child(button)
 		button.pressed.connect(_choose.bind(mode))
+		choices.append(button)
+	for map in ContentSource.catalog().map_choices(Content.setting.id):
+		if map.id == Content.arena.id:
+			continue # The existing ordinary-map action already represents the default.
+		var button := primary.duplicate() as Button
+		button.text = map.name
+		button.set_meta("map_id", map.id)
+		primary.get_parent().add_child(button)
+		button.pressed.connect(_choose_map.bind(map.id))
 		choices.append(button)
 	for button in [primary, restart, presets, action] + choices:
 		var focus := StyleBoxFlat.new()
@@ -62,7 +73,7 @@ func _show_menu() -> void:
 	$Menu/Panel/Build.text = "BUILD  %s     /     SEED  %d" % [
 		ProjectSettings.get_setting("application/config/version"), run.run_seed]
 	var mode: Script = run.scenario_script
-	primary.text = "Resume" if started else (mode.TITLE if mode else Content.arena.data.name)
+	primary.text = "Resume" if started else (mode.TITLE if mode else run.Content.arena.data.name)
 	for button in choices:
 		button.visible = not started
 	presets.visible = started
@@ -94,12 +105,20 @@ func _perform() -> void:
 
 func _select_preset() -> void:
 	started = false
+	selected_map_id = Content.arena.id
 	_new_run(modes.front())
 	_show_menu()
 
 
 func _choose(mode: Script) -> void:
+	selected_map_id = Content.arena.id
 	_new_run(mode)
+	_resume()
+
+
+func _choose_map(map_id: String) -> void:
+	selected_map_id = map_id
+	_new_run(null)
 	_resume()
 
 

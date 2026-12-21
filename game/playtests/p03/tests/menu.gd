@@ -53,5 +53,27 @@ func _test() -> void:
 		await press.call(JOY_BUTTON_RIGHT_STICK if pad else KEY_C)
 		assert(main.run.extension.scenario == "Turret")
 		main.free()
+		# Navigate to a catalog map with actual UI input, then restart it.
+		main = preload("res://main.tscn").instantiate()
+		root.add_child(main)
+		await process_frame
+		var buttons: Array = [main.primary] + main.choices
+		var map_button: Button
+		for button in buttons:
+			if button.get_meta("map_id", "") == "map.giant_crosswalk_b":
+				map_button = button
+		assert(map_button != null and map_button.visible)
+		assert(main.get_node("Menu/Panel").get_global_rect().encloses(map_button.get_global_rect()))
+		for i in buttons.find(map_button):
+			await press.call(down)
+		assert(map_button.has_focus())
+		await press.call(select)
+		assert(main.started and main.run.context.config.map_id == "map.giant_crosswalk_b")
+		await press.call(menu)
+		await press.call(down)
+		assert(main.restart.has_focus())
+		await press.call(select)
+		assert(main.run.context.config.map_id == "map.giant_crosswalk_b")
+		main.free()
 	print("Turret shortcuts and menu access passed")
 	quit()

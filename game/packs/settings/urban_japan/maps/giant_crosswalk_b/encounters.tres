@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="MapEncounters" format=3 uid="uid://30yqcueig1kt"]
+
+[ext_resource type="Script" uid="uid://dv364v3bsneka" path="res://gameplay/maps/encounters.gd" id="1"]
+[ext_resource type="Script" uid="uid://dntnbxrxpkps" path="res://gameplay/maps/encounter.gd" id="2"]
+[ext_resource type="Script" uid="uid://gnm11drt5xua" path="res://gameplay/maps/encounter_difficulty.gd" id="3"]
+
+[sub_resource type="Resource" id="Continuation"]
+resource_name = "Provisional Keep Fighting example"
+script = ExtResource("2")
+tick = 120
+count = 90
+spacing = 120
+
+[sub_resource type="Resource" id="Difficulty"]
+resource_name = "Provisional difficulty example (KB-69 executes scaling)"
+script = ExtResource("3")
+count_multipliers = Array[float]([1.0, 1.6])
+hp_multipliers = Array[float]([1.0, 1.1])
+xp_multipliers = Array[float]([1.0, 1.1])
+bp_multipliers = Array[float]([1.0, 1.1])
+
+[sub_resource type="Resource" id="West"]
+resource_name = "West arrival"
+script = ExtResource("2")
+tick = 54
+approach = "west"
+count = 75
+spacing = 216
+difficulty = SubResource("Difficulty")
+
+[sub_resource type="Resource" id="East"]
+resource_name = "East arrival"
+script = ExtResource("2")
+tick = 84
+approach = "east"
+count = 75
+spacing = 216
+difficulty = SubResource("Difficulty")
+
+[resource]
+resource_name = "Crosswalk B encounters (finale/continuation provisional)"
+script = ExtResource("1")
+stage = Array[ExtResource("2")]([SubResource("West"), SubResource("East")])
+final_wave_tick = 84
+continuation = Array[ExtResource("2")]([SubResource("Continuation")])
+continuation_repeat_ticks = 8000
+continuation_count_growth = 1.25

@@ -7,7 +7,7 @@ script = ExtResource("1")
 kind = "setting"
 id = "setting.urban_japan"
 data = {
-"maps": ["map.giant_crosswalk"],
+"maps": ["map.giant_crosswalk", "map.giant_crosswalk_b"],
 "scenario": {
 "rosters": ["roster.idols"],
 "defenders": ["defender.nao"],

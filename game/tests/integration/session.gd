@@ -67,5 +67,32 @@ func _test() -> void:
 			run._physics_process(1.0 / 60)
 			assert(run.ticks == stopped_at and run.context.config.play_mode == "solo")
 	main.free()
+	# Current selection consumer resolves B before tree entry, including restart
+	# from defeat and the local multiplayer config path (no transport is implied).
+	for multiplayer in [false, true]:
+		main = Main.instantiate()
+		root.add_child(main)
+		await process_frame
+		main.multiplayer_run = multiplayer
+		var map_buttons: Array = main.choices.filter(func(button): return button.get_meta("map_id", "") == "map.giant_crosswalk_b")
+		assert(map_buttons.size() == 1 and map_buttons[0].text.contains("Crosswalk B"))
+		map_buttons[0].pressed.emit()
+		for attempt in 2:
+			var run: Node = main.run
+			assert(main.started and run.Content.arena.id == "map.giant_crosswalk_b")
+			assert(run.context.config.play_mode == ("multiplayer" if multiplayer else "solo"))
+			assert(run.context.read_model(&"legacy").map_id == "map.giant_crosswalk_b")
+			assert(run.Content.waves.map(func(wave): return wave.count) == [75, 75])
+			if attempt == 0:
+				old_context = run.context
+				main._show_defeat()
+				main.restart.pressed.emit()
+				assert(old_context.closed)
+		main._select_preset()
+		buttons = [main.primary] + main.choices
+		buttons[main.modes.find(null)].pressed.emit()
+		assert(main.run.context.config.map_id == "map.giant_crosswalk")
+		assert(main.run.Content.waves.map(func(wave): return wave.count) == [50, 50])
+		main.free()
 	print("Normal launch, restart, deterministic spawning and rejected lane passed")
 	quit()

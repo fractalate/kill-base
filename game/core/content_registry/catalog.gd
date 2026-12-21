@@ -35,6 +35,18 @@ func record(id: String) -> Dictionary:
 	return _records.get(id, {}).duplicate(true)
 
 
+func map_choices(setting_id: String) -> Array[Dictionary]:
+	# Ordered setting membership is shared by solo and lobby selection consumers.
+	# Return detached values, never authoring Resources or a process-global pick.
+	var choices: Array[Dictionary] = []
+	var setting := record(setting_id)
+	for id in setting.get("data", {}).get("maps", []):
+		var map := record(id)
+		if map.get("kind") == "map":
+			choices.append({"id": id, "name": map.data.name})
+	return choices
+
+
 func frames() -> Dictionary:
 	return _frames.duplicate(true)
 

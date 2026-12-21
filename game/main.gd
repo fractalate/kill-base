@@ -38,5 +38,11 @@ func _new_run(mode: Script = null) -> void:
 		run.queue_free()
 	run = Run.instantiate()
 	run.scenario_script = mode
+	if mode == null:
+		var catalog := ContentSource.catalog()
+		var values := catalog.default_request(multiplayer_run, run.run_seed).snapshot()
+		values.map_id = selected_map_id
+		run.configuration = catalog.resolve(catalog.Config.new(values))
+		assert(run.configuration != null)
 	run.defeat.connect(_show_defeat)
 	add_child(run)

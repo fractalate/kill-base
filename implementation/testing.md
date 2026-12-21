@@ -31,6 +31,18 @@ SceneTree scripts. `--clean` uses a temporary project without `.godot` caches;
 RefCounted/Node helpers, so they are not discovered as SceneTree tests. The
 `horde` entry uses 24 enemies and four measured ticks for a quick smoke check.
 
+`crosswalk_variants` verifies the two shipped Crosswalks using KB-41's reusable
+Fixture: independent B scene/count/profile save/reload, frozen map identity,
+equal-difficulty solo/multiplayer resolution, restart and semantic spawn replay.
+It runs ordinary authority through both first arrivals, then counts the complete
+Stage schedule with production expiry/scheduler/world spawns and diagnostic
+time jumps, omitting combat (A 100, B 150). These are spawn correctness checks,
+not survival/balance evidence. `session` and P03 `menu` cover current launcher
+selection/restart, including simulated keyboard/controller input for B;
+`arbitrary_entries` checks a simultaneous ring against both shipped scenes.
+See the [KB-44 handoff](KB-44-handoff.md) for manual authoring and pending normal
+menu/network/results integration.
+
 ## Reusable system fixtures
 
 [`run_fixture.gd`](../game/tests/support/run_fixture.gd) serves isolated services

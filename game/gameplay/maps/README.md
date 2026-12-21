@@ -172,11 +172,55 @@ Both Stage and continuation approaches use the shared
 The live scheduler rechecks current geometry and preserves the run's `waves` RNG
 stream. No Resource or scene node crosses into RunConfig.
 
-For KB-44, copy `map.tscn`, `map.tres` and `encounters.tres` into map B's directory,
-point B's MapDefinition at its two files, and assign its own stable map ID/name.
-Keep B's encounter/profile subresources inside B's file. Share scripts and
-actor/building definitions; edit B's ordinary base counts independently. Register
-B in the setting and selection consumers without hard-coding map buttons.
+## Two independently editable Crosswalks
+
+| Map | Directory under `packs/settings/urban_japan/maps/` | Stable ID | Stage / continuation base counts |
+| --- | --- | --- | --- |
+| Giant Crosswalk (A) | `giant_crosswalk/` | `map.giant_crosswalk` | 50 west + 50 east / 60 west |
+| Giant Crosswalk B | `giant_crosswalk_b/` | `map.giant_crosswalk_b` | 75 west + 75 east / 90 west |
+
+Each directory owns `map.tscn`, `map.tres` and `encounters.tres`. Both layouts
+initially match. Timing, spacing and provisional difficulty multipliers match;
+B has strictly larger corresponding ordinary base counts. Difficulty execution
+and continuation remain KB-69/70. These counts are initial content, not accepted
+balance tuning. The A Inspector example above remains an example for A; choose
+**Giant Crosswalk B** when checking B's files.
+
+To edit B, open `giant_crosswalk_b/map.tscn` and move `north_wall`, or select
+`giant_crosswalk_b/encounters.tres` and expand Stage element 0. Save and restart.
+Edit the same fields in text/code or the Inspector. EntryPoints, EntryPrograms,
+parameters and spacing 0 work identically in both maps; no cardinal-entry or
+fixed-schedule special case was added. Shared scripts (including A's `map.gd`
+ground painter) and actor/building definitions remain reusable. Encounter and
+difficulty subresources belong to their map's encounter file.
+
+For another copy, copy all three files, change the scene/encounter references in
+the new MapDefinition, assign a new ID/name, remove copied top-level resource
+UIDs, and register its ID in `setting.tres.data.maps`. When copying through code,
+explicitly duplicate the external encounter resource too:
+
+```gdscript
+var copy = source_map.duplicate(true)
+copy.encounters = source_map.encounters.duplicate(true)
+```
+
+Duplicate/save the PackedScene separately before editing placements. Duplicating
+only a MapDefinition can retain its external encounter file. Share program
+scripts; deep-copy encounter parameter values and difficulty subresources.
+
+`Catalog.map_choices(setting_id)` returns detached ordered `{id, name}` values
+for solo/lobby consumers. The current prototype launcher enumerates these maps,
+resolves the selected ID before tree entry, and retains it on Restart. Normal
+selection/Configure Run/Back/results navigation belongs to KB-79; network lobby
+selection and guest replication belong to KB-86/82/84. A local multiplayer
+RunConfig check is not evidence of a functional network lobby.
+
+`tools/game-test crosswalk_variants session menu` checks both shipped maps,
+save/reload of independent B placement/count/profile edits, frozen map IDs in
+read models, restart and semantic replay. Full Stage totals use production
+scheduler/world spawns with diagnostic jumps between arrival ticks and combat
+omitted; they do not establish survival or balance. Separate ordinary authority
+steps exercise both first arrivals. See the [follow-up handoff](../../../implementation/KB-44-handoff.md).
 
 Run `tools/game-test arbitrary_entries encounter_authoring map_authoring geometry runners rebuild entry content_catalog`.
 `encounter_authoring` saves/reloads temporary encounter and map resources, verifies

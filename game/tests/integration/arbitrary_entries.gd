@@ -78,12 +78,13 @@ func _ring() -> void:
 		assert(actor.position.distance_to(bounds.get_center()) < initial[actor.serial] - 400)
 	fixture.dispose()
 	# The shipped map's real foundations also permit the ring's boundary crossings.
-	fixture = Fixture.new(Fixture.map_configuration(Scene, _encounters(Ring, 32, 0)))
-	run = fixture.mount(root)
-	fixture.step()
-	await physics_frame
-	assert(run.runners.size() == 32 and run.schedule.rejected.is_empty(), str(run.schedule.rejected))
-	fixture.dispose()
+	for shipped_scene in [Scene, preload("res://packs/settings/urban_japan/maps/giant_crosswalk_b/map.tscn")]:
+		fixture = Fixture.new(Fixture.map_configuration(shipped_scene, _encounters(Ring, 32, 0)))
+		run = fixture.mount(root)
+		fixture.step()
+		await physics_frame
+		assert(run.runners.size() == 32 and run.schedule.rejected.is_empty(), str(run.schedule.rejected))
+		fixture.dispose()
 
 func _arbitrary_marker() -> void:
 	var source := _clear_scene().instantiate()
