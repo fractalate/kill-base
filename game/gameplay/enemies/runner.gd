@@ -17,8 +17,8 @@ var ground: Ground
 var hp: int
 var contact_ready := 0
 var melee_ready := 0
-var building_target := Rect2i()
-var obstacle := Rect2i()
+var building_target := Rect2()
+var obstacle := Rect2()
 var facing := 1
 var destination := Vector2.INF
 var pushed_contact := false
@@ -67,7 +67,7 @@ func first_visible(catalog: RefCounted) -> bool:
 	return catalog.first_visible(self, Content.bounds)
 
 
-func _matches(rule: String, rect: Rect2i, standing: bool) -> bool:
+func _matches(rule: String, rect: Rect2, standing: bool) -> bool:
 	match rule:
 		"core": return rect == Content.core_site
 		"building": return true
@@ -80,7 +80,7 @@ func _matches(rule: String, rect: Rect2i, standing: bool) -> bool:
 
 func select_target(world: Node2D, defender: Vector2, core_alive: bool) -> Vector2:
 	pursuing = false
-	building_target = Rect2i()
+	building_target = Rect2()
 	var priorities: Array = definition.priorities
 	if not core_alive:
 		priorities = definition.get("after_core", priorities)
@@ -96,7 +96,7 @@ func select_target(world: Node2D, defender: Vector2, core_alive: bool) -> Vector
 			continue
 		var nearest := INF
 		for entry in Content.placements:
-			var rect: Rect2i = entry.rect
+			var rect: Rect2 = entry.rect
 			if world.hp[rect] <= 0 or (rect == Content.core_site and not core_alive):
 				continue
 			if not _matches(rule, rect, world.standing(rect)):
@@ -113,13 +113,13 @@ func select_target(world: Node2D, defender: Vector2, core_alive: bool) -> Vector
 	return position
 
 
-func in_melee_range(site: Rect2i) -> bool:
+func in_melee_range(site: Rect2) -> bool:
 	return ground.footprint().grow(CONTACT_MARGIN).intersects(Rect2(site), true)
 
 
 func advance(world: Node2D, defender: Vector2, core_alive: bool, delta: float,
 		defender_size := Vector2(24, 24)) -> void:
-	obstacle = Rect2i()
+	obstacle = Rect2()
 	if manual_entry:
 		return
 	if entry_boundary:

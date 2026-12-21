@@ -4,13 +4,13 @@ const Runner := preload("res://gameplay/enemies/runner.gd")
 const World := preload("res://core/simulation/world.gd")
 
 
-static func clear_line(world: World, start: Vector2, end: Vector2, source := Rect2i()) -> bool:
+static func clear_line(world: World, start: Vector2, end: Vector2, source := Rect2()) -> bool:
 	var a := Vector3(start.x, start.y, 0)
 	var b := Vector3(end.x, end.y, 0)
 	for rect in world.foundations:
 		if World.Routes.expanded(rect, Vector2.ZERO).intersects_segment(a, b) != null:
 			return false
-	for rect: Rect2i in world.structures:
+	for rect: Rect2 in world.structures:
 		if rect != source and world.standing(rect):
 			if World.Routes.expanded(rect, Vector2.ZERO).intersects_segment(a, b) != null:
 				return false
@@ -42,7 +42,7 @@ static func swept(world: World, origin: Vector2, aim: Vector2, box: Rect2, weapo
 	return false
 
 
-static func nearest(world: World, source: Rect2i, runners: Array[Runner], reach: float) -> Runner:
+static func nearest(world: World, source: Rect2, runners: Array[Runner], reach: float) -> Runner:
 	var origin := Rect2(source).get_center()
 	var best: Runner
 	var limit := reach * reach

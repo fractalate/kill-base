@@ -5,7 +5,7 @@ const MeleeWeapon := preload("res://gameplay/equipment/melee_weapon.gd")
 const Definition := preload("res://core/content_registry/definition.gd")
 const Catalog := preload("res://core/content_registry/catalog.gd")
 const Config := preload("res://core/session/run_config.gd")
-const ENTRY_DISTANCE := 32
+const ENTRY_DISTANCE := preload("res://gameplay/navigation/entry_geometry.gd").ENTRY_DISTANCE
 static var _catalog: Catalog
 var config: Config
 var _records := {}
@@ -22,12 +22,14 @@ var entries: Dictionary
 var tile: int
 var grid: Vector2i
 var bounds: Rect2i
-var core_site: Rect2i
-var walls: Array[Rect2i] = []
-var turrets: Array[Rect2i] = []
+var core_site: Rect2
+var walls: Array[Rect2] = []
+var turrets: Array[Rect2] = []
 var placements: Array[Dictionary] = []
-var spawn_rect: Rect2i
-var foundation_size: Vector2i
+var spawn_rect: Rect2
+var foundation_size: Vector2
+var foundations: Array[Dictionary] = []
+var placement_definitions := {}
 
 
 static func catalog() -> Catalog:
@@ -78,32 +80,39 @@ func definition(id: String) -> Definition:
 
 
 func _build_layout(layout: Dictionary) -> void:
-	grid = layout.grid
-	tile = layout.tile
-	bounds = Rect2i(Vector2i.ZERO, grid * tile)
-	entries = layout.entry
+	var ground: Dictionary = layout.layout
+	tile = ground.tile
+	bounds = ground.bounds
+	grid = bounds.size / tile
+	entries = ground.entry
 	waves = layout.waves
-	spawn_rect = Rect2i(layout.spawn, defender.size)
+	spawn_rect = Rect2(ground.spawn, defender.size)
 	foundation_size = buildings.foundation.size
-	core_site = Rect2i(layout.core, buildings.core.size)
-	placements.append({"id": "core", "rect": core_site, "sprite": buildings.core.sprite})
-	for id in layout.walls:
-		var wall: Array = layout.walls[id]
-		var size: Vector2i = buildings.wall.size
-		var rect := Rect2i(wall[0], Vector2i(size.y, size.x) if wall[1] else size)
-		walls.append(rect)
-		placements.append({"id": id, "rect": rect, "sprite": buildings.wall.vertical if wall[1] else buildings.wall.sprite})
-	for id in layout.turrets:
-		var rect := Rect2i(layout.turrets[id], buildings.turret.size)
-		turrets.append(rect)
-		placements.append({"id": id, "rect": rect, "sprite": buildings.turret.sprite})
+	for authored in ground.foundations:
+		var building := data(authored.building_id)
+		foundations.append({"id": authored.id, "rect": authored.rect, "sprite": building.sprite})
+	for authored in ground.placements:
+		var building := data(authored.building_id)
+		var rect: Rect2 = authored.rect
+		placement_definitions[rect] = building
+		var sprite: String = building.sprite
+		match authored.role:
+			"core": core_site = rect
+			"wall":
+				walls.append(rect)
+				if authored.vertical:
+					sprite = building.vertical
+			"turret": turrets.append(rect)
+		placements.append({"id": authored.id, "rect": rect, "sprite": sprite})
 
 
 func roof_positions() -> Array:
-	return arena.data.foundations
+	return foundations.map(func(entry): return entry.rect.position)
 
 
-func durability(rect: Rect2i) -> int:
-	if rect == core_site:
-		return buildings.core.hp
-	return buildings.wall.hp if rect in walls else buildings.turret.hp
+func durability(rect: Rect2) -> int:
+	return placement_definitions[rect].hp
+
+
+func building_at(rect: Rect2) -> Dictionary:
+	return placement_definitions[rect]

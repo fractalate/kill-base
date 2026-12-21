@@ -26,7 +26,7 @@ func _draw() -> void:
 	var order: Array[Ground] = []
 	var actors := {}
 	for ground: Ground in world.placements.values():
-		var footprint := Rect2i(ground.footprint())
+		var footprint := ground.footprint()
 		if not world.structures.has(footprint) or world.standing(footprint):
 			order.append(ground)
 	for child in world.get_children():
@@ -44,7 +44,7 @@ func _draw() -> void:
 
 	_visibility(order, actors)
 	for entry in Content.placements:
-		var rect: Rect2i = entry.rect
+		var rect: Rect2 = entry.rect
 		if world.standing(rect):
 			var ground := world.placements[entry.id]
 			var frame: Rect2 = world.catalog.frame_rect(ground.sprite_key, ground.anchor())
@@ -123,7 +123,7 @@ func _label(text: String, at: Vector2, size := 14) -> void:
 	draw_string(font, start, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size)
 
 
-func _status(rect: Rect2i, top: Vector2, health: int) -> void:
+func _status(rect: Rect2, top: Vector2, health: int) -> void:
 	var maximum := Content.durability(rect)
 	if rect in Content.walls:
 		_label("L1", top - Vector2(0, 5), 10)

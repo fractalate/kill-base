@@ -57,7 +57,7 @@ func _displace() -> void:
 		assert(run.player.hp == (90 if mode in ["normal", "flashing"] else 100), str([mode, run.player.position, actor.position]))
 	# At the viewport boundary the shorter outward push would leave the arena.
 	run.player.place(Vector2(12, 360))
-	var edge := Rect2i(0, 336, 30, 48)
+	var edge := Rect2(0, 336, 30, 48)
 	assert(Rebuild.clear_site(world, edge, [run.player]))
 	assert(Rect2(Content.bounds).encloses(run.player.ground.footprint()))
 	assert(not Rect2(edge).intersects(run.player.ground.footprint()))

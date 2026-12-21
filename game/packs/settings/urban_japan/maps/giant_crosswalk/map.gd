@@ -1,4 +1,5 @@
-extends "res://core/content_registry/definition.gd"
+@tool
+extends "res://gameplay/maps/map_definition.gd"
 
 const INK := Color("10192b")
 const MINT := Color("66e2cf")

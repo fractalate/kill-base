@@ -14,7 +14,7 @@ func _init(owner: Node) -> void:
 	_run = weakref(owner)
 
 
-func damage_structure(rect: Rect2i, amount: int, source: Variant) -> void:
+func damage_structure(rect: Rect2, amount: int, source: Variant) -> void:
 	var remaining = maxi(0, run.get_node("World").hp[rect] - amount)
 	run.get_node("World").set_health(rect, remaining)
 	run.events.append([run.ticks, "melee" if source is int else "test_damage", source, rect, remaining])
@@ -27,16 +27,16 @@ func damage_structure(rect: Rect2i, amount: int, source: Variant) -> void:
 
 func _cancel_repair() -> void:
 	run.site_blocked = false
-	run.repair_target = Rect2i()
+	run.repair_target = Rect2()
 	run.repair_ticks = 0
 
 
-func _nearest_damage() -> Rect2i:
+func _nearest_damage() -> Rect2:
 	var footprint: Rect2 = run.player.ground.footprint()
-	var best = Rect2i()
+	var best = Rect2()
 	var limit: float = Rules.REPAIR.reach
 	for entry in run.Content.placements:
-		var rect: Rect2i = entry.rect
+		var rect: Rect2 = entry.rect
 		var hp: int = run.get_node("World").hp[rect]
 		if hp >= run.Content.durability(rect):
 			continue
@@ -97,13 +97,13 @@ func _attacks() -> void:
 	for turret in run.Content.turrets:
 		if not run.get_node("World").standing(turret) or run.ticks < run.turret_ready.get(turret, 0):
 			continue
-		var target = Attacks.nearest(run.get_node("World"), turret, run.runners, run.Content.buildings.turret.gun.reach)
+		var target = Attacks.nearest(run.get_node("World"), turret, run.runners, run.Content.building_at(turret).gun.reach)
 		if not target:
 			continue
-		run.turret_ready[turret] = run.ticks + run.Content.buildings.turret.gun.interval
+		run.turret_ready[turret] = run.ticks + run.Content.building_at(turret).gun.interval
 		run.semantic(&"turret_fired", {"origin": Rect2(turret).get_center(), "target": target.ground.hitbox().get_center()})
 		var source: String = run.get_node("World").structures[turret].get_meta("id")
-		hits.append({"target": target, "damage": run.Content.buildings.turret.gun.damage, "source": source})
+		hits.append({"target": target, "damage": run.Content.building_at(turret).gun.damage, "source": source})
 	# Select every target from the same snapshot before applying any damage.
 	for hit in hits:
 		var runner: Runner = hit.target
@@ -148,7 +148,7 @@ func _resolve_hits() -> void:
 		if not rect.has_area() and focus.has_area() and not run.get_node("World").standing(focus) and runner.in_melee_range(focus):
 			rect = focus
 		if not rect.has_area():
-			for site: Rect2i in run.get_node("World").structures:
+			for site: Rect2 in run.get_node("World").structures:
 				if not run.get_node("World").standing(site) and run.get_node("World").hp[site] > 0 and runner.in_melee_range(site):
 					rect = site
 					break

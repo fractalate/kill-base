@@ -1,0 +1,146 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://gameplay/maps/map_root.gd" id="1"]
+[ext_resource type="Script" path="res://gameplay/maps/building_placement.gd" id="2"]
+[ext_resource type="Script" path="res://gameplay/maps/foundation.gd" id="3"]
+[ext_resource type="Script" path="res://gameplay/maps/defender_spawn.gd" id="4"]
+[ext_resource type="Script" path="res://gameplay/maps/entry_lane.gd" id="5"]
+[ext_resource type="Resource" path="res://packs/buildings/urban_japan/command_vehicle/building.tres" id="core"]
+[ext_resource type="Resource" path="res://packs/buildings/urban_japan/barricade/building.tres" id="wall"]
+[ext_resource type="Resource" path="res://packs/buildings/urban_japan/turret/building.tres" id="turret"]
+[ext_resource type="Resource" path="res://packs/buildings/urban_japan/street_building/building.tres" id="foundation"]
+
+[node name="GiantCrosswalk" type="Node2D"]
+script = ExtResource("1")
+
+[node name="DefenderSpawn" type="Marker2D" parent="."]
+position = Vector2(564, 396)
+script = ExtResource("4")
+
+[node name="core" type="Node2D" parent="."]
+position = Vector2(608, 340)
+script = ExtResource("2")
+placement_id = "core"
+role = "core"
+building = ExtResource("core")
+vertical = false
+
+[node name="north_wall" type="Node2D" parent="."]
+position = Vector2(616, 258)
+script = ExtResource("2")
+placement_id = "north_wall"
+role = "wall"
+building = ExtResource("wall")
+vertical = false
+
+[node name="south_wall" type="Node2D" parent="."]
+position = Vector2(616, 450)
+script = ExtResource("2")
+placement_id = "south_wall"
+role = "wall"
+building = ExtResource("wall")
+vertical = false
+
+[node name="west_wall" type="Node2D" parent="."]
+position = Vector2(490, 336)
+script = ExtResource("2")
+placement_id = "west_wall"
+role = "wall"
+building = ExtResource("wall")
+vertical = true
+
+[node name="east_wall" type="Node2D" parent="."]
+position = Vector2(778, 336)
+script = ExtResource("2")
+placement_id = "east_wall"
+role = "wall"
+building = ExtResource("wall")
+vertical = true
+
+[node name="west_turret" type="Node2D" parent="."]
+position = Vector2(532, 284)
+script = ExtResource("2")
+placement_id = "west_turret"
+role = "turret"
+building = ExtResource("turret")
+vertical = false
+
+[node name="east_turret" type="Node2D" parent="."]
+position = Vector2(724, 412)
+script = ExtResource("2")
+placement_id = "east_turret"
+role = "turret"
+building = ExtResource("turret")
+vertical = false
+
+[node name="street_112_64" type="Node2D" parent="."]
+position = Vector2(112, 64)
+script = ExtResource("3")
+placement_id = "street_112_64"
+building = ExtResource("foundation")
+
+[node name="street_112_504" type="Node2D" parent="."]
+position = Vector2(112, 504)
+script = ExtResource("3")
+placement_id = "street_112_504"
+building = ExtResource("foundation")
+
+[node name="street_296_64" type="Node2D" parent="."]
+position = Vector2(296, 64)
+script = ExtResource("3")
+placement_id = "street_296_64"
+building = ExtResource("foundation")
+
+[node name="street_296_504" type="Node2D" parent="."]
+position = Vector2(296, 504)
+script = ExtResource("3")
+placement_id = "street_296_504"
+building = ExtResource("foundation")
+
+[node name="street_816_64" type="Node2D" parent="."]
+position = Vector2(816, 64)
+script = ExtResource("3")
+placement_id = "street_816_64"
+building = ExtResource("foundation")
+
+[node name="street_816_504" type="Node2D" parent="."]
+position = Vector2(816, 504)
+script = ExtResource("3")
+placement_id = "street_816_504"
+building = ExtResource("foundation")
+
+[node name="street_1000_64" type="Node2D" parent="."]
+position = Vector2(1000, 64)
+script = ExtResource("3")
+placement_id = "street_1000_64"
+building = ExtResource("foundation")
+
+[node name="street_1000_504" type="Node2D" parent="."]
+position = Vector2(1000, 504)
+script = ExtResource("3")
+placement_id = "street_1000_504"
+building = ExtResource("foundation")
+
+[node name="west_entry" type="Marker2D" parent="."]
+position = Vector2(-16, 360)
+script = ExtResource("5")
+lane = "west"
+direction = Vector2(1, 0)
+
+[node name="east_entry" type="Marker2D" parent="."]
+position = Vector2(1296, 360)
+script = ExtResource("5")
+lane = "east"
+direction = Vector2(-1, 0)
+
+[node name="north_entry" type="Marker2D" parent="."]
+position = Vector2(640, -16)
+script = ExtResource("5")
+lane = "north"
+direction = Vector2(0, 1)
+
+[node name="south_entry" type="Marker2D" parent="."]
+position = Vector2(640, 736)
+script = ExtResource("5")
+lane = "south"
+direction = Vector2(0, -1)

@@ -111,9 +111,9 @@ func _test() -> void:
 	assert(root.content_scale_size == Content.bounds.size)
 	var roofs := Content.roof_positions()
 	assert(roofs.size() == 8)
-	for roof: Vector2i in roofs:
+	for roof: Vector2 in roofs:
 		var north := roof.y < Content.bounds.get_center().y
-		var edge := roof.y + Content.foundation_size.y if north else roof.y
+		var edge: float = roof.y + Content.foundation_size.y if north else roof.y
 		var side := 1 if north else -1
 		await _walk(Vector2(roof.x + 84, edge + 32 * side), KEY_W if north else KEY_S, 10)
 		assert(absf(nao.position.y - (edge + 12 * side)) < 1)

@@ -1,6 +1,10 @@
 extends RefCounted
 
 const Definition := preload("res://core/content_registry/definition.gd")
+const Routes := preload("res://gameplay/navigation/street_routes.gd")
+const EntryGeometry := preload("res://gameplay/navigation/entry_geometry.gd")
+const FrameGeometry := preload("res://core/content_registry/frame_geometry.gd")
+const MapDefinition := preload("res://gameplay/maps/map_definition.gd")
 const MeleeWeapon := preload("res://gameplay/equipment/melee_weapon.gd")
 const Config := preload("res://core/session/run_config.gd")
 const Values := preload("res://core/session/values.gd")
@@ -56,6 +60,15 @@ func _add(item: Definition, path: String) -> void:
 		_error(path, "id", "empty or duplicate ID '%s' (first: %s)" % [item.id, _records.get(item.id, {}).get("source", "")])
 		return
 	var data := item.data.duplicate(true)
+	if item.kind == "map":
+		if not item is MapDefinition:
+			_error(path, "script", "expected MapDefinition with an authored scene")
+		else:
+			data.layout = item.capture_layout()
+			data.tile = data.layout.get("tile", 16)
+			for problem in data.layout.get("errors", []):
+				_error(path, "scene", problem)
+			data.layout.erase("errors")
 	if item.kind == "weapon":
 		if not item is MeleeWeapon:
 			_error(path, "script", "unsupported weapon implementation; expected MeleeWeapon")
@@ -216,41 +229,37 @@ func _validate() -> void:
 func _validate_map(item: Dictionary) -> void:
 	var d: Dictionary = item.data
 	var p: String = item.source
-	if not d.get("grid") is Vector2i or not _size(p, "data.grid", d.get("grid")):
-		_error(p, "data.grid", "expected positive Vector2i grid")
-	_positive(p, d, ["tile"])
-	_integers(p, d, ["tile"])
-	for field in ["spawn", "core"]:
-		if not d.get(field) is Vector2i:
-			_error(p, "data." + field, "expected Vector2i position")
-	for field in ["walls", "turrets", "entry"]:
-		if not d.get(field) is Dictionary:
-			_error(p, "data." + field, "expected dictionary")
-	if d.get("walls") is Dictionary:
-		for key in d.walls:
-			var wall: Variant = d.walls[key]
-			if key == "core" or not wall is Array or wall.size() != 2 or not wall[0] is Vector2i or not wall[1] is bool:
-				_error(p, "data.walls." + str(key), "expected [Vector2i position, bool vertical]")
-	if d.get("turrets") is Dictionary:
-		for key in d.turrets:
-			if not d.turrets[key] is Vector2i or key == "core" or (d.get("walls") is Dictionary and d.walls.has(key)):
-				_error(p, "data.turrets." + str(key), "invalid position or duplicate placement ID")
-	if not d.get("foundations") is Array:
-		_error(p, "data.foundations", "expected position array")
-	else:
-		for point in d.foundations:
-			if not point is Vector2i:
-				_error(p, "data.foundations", "expected Vector2i position")
-	if d.get("entry") is Dictionary:
-		for lane in d.entry:
-			var entry: Variant = d.entry[lane]
-			if lane not in ["west", "east", "north", "south"] or not entry is Dictionary or not entry.get("start") is Vector2 or not entry.get("direction") is Vector2 or not entry.direction.is_equal_approx({"west": Vector2.RIGHT, "east": Vector2.LEFT, "north": Vector2.DOWN, "south": Vector2.UP}.get(lane, Vector2.ZERO)):
-				_error(p, "data.entry." + str(lane), "expected boundary lane with Vector2 start and inward unit direction")
+	if not d.get("layout") is Dictionary:
+		_error(p, "scene", "missing compiled map layout")
+		return
+	var layout: Dictionary = d.layout
+	for field in ["bounds", "placements", "foundations", "entry", "spawn"]:
+		if not layout.has(field):
+			_error(p, "scene." + field, "missing authored ground data")
+			return
+	for placement in layout.placements + layout.foundations:
+		var field: String = "scene.%s.building" % placement.source
+		if not _ref(p, field, placement.building_id, "building"):
+			continue
+		var building: Dictionary = _records[placement.building_id].data
+		if placement in layout.placements:
+			if not building.get("hp") is int or building.hp <= 0:
+				_error(p, field + ".hp", "initial building requires positive HP")
+			if placement.role == "wall" and (not building.has("vertical") or not building.has("rubble")):
+				_error(p, field, "wall requires vertical and rubble sprites")
+			if placement.role == "turret" and not building.has("gun"):
+				_error(p, field + ".gun", "turret requires gun definition")
+			if placement.role not in ["core", "wall", "turret"]:
+				_error(p, field, "unsupported initial building role")
+	for lane in layout.entry:
+		var entry: Dictionary = layout.entry[lane]
+		if not entry.start.is_finite():
+			_error(p, "scene.entry." + lane, "expected finite start")
 	if not d.get("waves") is Array:
 		_error(p, "data.waves", "expected wave array")
 		return
 	var previous := 0
-	var lanes: Dictionary = d.entry if d.get("entry") is Dictionary else {}
+	var lanes: Dictionary = layout.entry
 	for i in d.waves.size():
 		var wave: Variant = d.waves[i]
 		if not wave is Dictionary or not wave.get("tick") is int or wave.tick < previous or not wave.get("count") is int or wave.count <= 0 or not wave.get("spacing") is int or wave.spacing <= 0 or not lanes.has(wave.get("lane")):
@@ -316,6 +325,17 @@ func configuration_errors(config: Config) -> PackedStringArray:
 			problems.append("%s: data: wall requires vertical and rubble sprites" % _records[building_id].source)
 		if role == "turret" and not building.has("gun"):
 			problems.append("%s: data.gun: required for turret" % _records[building_id].source)
+	var map: Dictionary = _records[c.map_id]
+	var layout: Dictionary = map.data.layout
+	for placement in layout.placements + layout.foundations:
+		if placement.building_id not in pools.buildings:
+			problems.append("%s: scene.%s.building: '%s' outside eligible_content.buildings" % [map.source, placement.source, placement.building_id])
+	var spawn: Rect2 = Rect2(layout.spawn, _records[c.starting_lineup[0].defender_id].data.size)
+	if not Rect2(layout.bounds).encloses(spawn):
+		problems.append("%s: scene.DefenderSpawn.position: footprint outside bounds" % map.source)
+	for placement in layout.placements + layout.foundations:
+		if spawn.intersects(placement.rect):
+			problems.append("%s: scene.DefenderSpawn.position: blocked by %s" % [map.source, placement.source])
 	var aliases := []
 	for enemy_id in pools.enemies:
 		var alias: String = _records[enemy_id].data.id
@@ -325,6 +345,25 @@ func configuration_errors(config: Config) -> PackedStringArray:
 	for wave in _records[c.map_id].data.waves:
 		if wave.enemy not in aliases:
 			problems.append("%s: data.waves.enemy: '%s' outside eligible_content.enemies" % [_records[c.map_id].source, wave.enemy])
+	if problems.is_empty():
+		var foundations: Array[Rect2] = []
+		var structures: Array[Rect2] = []
+		for placement in layout.foundations:
+			foundations.append(placement.rect)
+		for placement in layout.placements:
+			structures.append(placement.rect)
+		var geometry := FrameGeometry.new(_frames)
+		for i in map.data.waves.size():
+			var wave: Dictionary = map.data.waves[i]
+			for enemy_id in pools.enemies:
+				var enemy: Dictionary = _records[enemy_id].data
+				if enemy.id != wave.enemy:
+					continue
+				var error := EntryGeometry.entry_error(wave.lane, enemy, layout.entry[wave.lane].start,
+					[enemy.sprite], layout.bounds, layout.entry, geometry, foundations, structures,
+					Routes.new(enemy.size, foundations, layout.bounds))
+				if not error.is_empty():
+					problems.append("%s: scene.entry.%s / data.waves[%d]: %s" % [map.source, wave.lane, i, error])
 	if setting.default_enemy not in aliases:
 		problems.append("RunConfig.eligible_content.enemies: missing default enemy '%s'" % setting.default_enemy)
 	return problems

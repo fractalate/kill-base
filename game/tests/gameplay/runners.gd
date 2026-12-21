@@ -60,7 +60,7 @@ func _test() -> void:
 	run = Run.instantiate()
 	root.add_child(run)
 	var world := run.get_node("World")
-	var wall: Rect2i = Content.walls[2]
+	var wall: Rect2 = Content.walls[2]
 	world.set_health(wall, 1)
 	first = _add(run, Vector2(480, 360))
 	await physics_frame
@@ -74,7 +74,7 @@ func _test() -> void:
 	assert(not run.defeated)
 	# Force pursuit around every roof after Core loss.
 	for corner in Content.roof_positions():
-		first.position = Vector2(corner) + Vector2(200 if corner.x in [296, 1000] else -32, 64)
+		first.position = Vector2(corner) + Vector2(200 if corner.x in [296.0, 1000.0] else -32, 64)
 		var goal := Vector2(corner) + Vector2(84, -32)
 		var goal_hitbox := Rect2(goal - Vector2(Content.spawn_rect.size) / 2, Content.spawn_rect.size)
 		await physics_frame

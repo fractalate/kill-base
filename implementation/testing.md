@@ -148,3 +148,15 @@ For user validation, open the project in Godot, play the ordinary run, check men
 pause/resume, then use the existing P03 Behind the buildings probe for routing,
 entry slices and turret rebuild. Report the build, seed, display and actual devices.
 The future DEBUG menu and 4–8 participant visual horde remain with their owners.
+
+## Editor map fixtures
+
+See [in-project map authoring help](../game/gameplay/maps/README.md) for editable
+nodes, coordinate conventions and the frozen layout boundary.
+`Fixture.map_configuration(scene, waves, overrides)` extends the KB-41 builder
+with a supplied PackedScene, using the same detached setting/map IDs and catalog
+validation. `wave_configuration` delegates to it with the shipped scene.
+`tools/game-test map_authoring` saves/reloads a temporary edited scene and tests
+fractional colliders/anchors, foundation sizes, placement references, live target
+selection, collision/line blocking, safe reconstruction, isolated restart and
+pre-Start validation errors. Shipped content is unchanged by this fixture.

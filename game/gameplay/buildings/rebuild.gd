@@ -6,7 +6,7 @@ const CLEARANCE := 0.1
 
 # Plan every landing before moving anyone. Nao gets first choice, followed by
 # runners in spawn order. Leave the breach open if a safe exit is unavailable.
-static func clear_site(world: World, site: Rect2i, actors: Array) -> bool:
+static func clear_site(world: World, site: Rect2, actors: Array) -> bool:
 	var landings := {}
 	var occupied: Array[Rect2] = []
 	for actor in actors:
@@ -63,7 +63,7 @@ static func _free(world: World, from: Vector2, box: Rect2, occupied: Array[Rect2
 	for other in occupied:
 		if box.intersects(other):
 			return false
-	for rect: Rect2i in world.structures:
+	for rect: Rect2 in world.structures:
 		if not world.standing(rect):
 			continue
 		var solid := World.Routes.expanded(rect, box.size)

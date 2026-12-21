@@ -18,8 +18,12 @@ func fixture_sources() -> Dictionary:
 	setting.data.scenario.weapons.append("weapon.fixture")
 	var second: Definition = load("res://packs/settings/urban_japan/maps/giant_crosswalk/map.tres").duplicate(true)
 	second.id = "map.second"
-	second.data.spawn += Vector2i(32, 0)
-	second.data.turrets.west_turret += Vector2i(16, 0)
+	var scene: Node = second.scene.instantiate()
+	scene.get_node("DefenderSpawn").position += Vector2(32, 0)
+	scene.get_node("west_turret").position += Vector2(16, 0)
+	second.scene = PackedScene.new()
+	assert(second.scene.pack(scene) == OK)
+	scene.free()
 	var roster := Definition.new()
 	roster.id = "roster.fixture"
 	roster.kind = "roster"
@@ -67,8 +71,8 @@ func _test() -> void:
 	assert(a.spawn_rect.position != b.spawn_rect.position and a.turrets[0] != b.turrets[0])
 	assert(a.weapon.damage == 30 and b.weapon.damage == 17 and b.defender.hp == 100)
 	a.defender.hp = 1
-	a.arena.data.spawn = Vector2i.ZERO
-	assert(Content.new(first).defender.hp == 100 and b.arena.data.spawn != Vector2i.ZERO)
+	a.arena.data.layout.spawn = Vector2.ZERO
+	assert(Content.new(first).defender.hp == 100 and b.arena.data.layout.spawn != Vector2.ZERO)
 	assert(first.snapshot().eligible_content.defenders == ["defender.nao", "defender.rin"])
 	assert(first.snapshot().eligible_content.weapons == ["weapon.naginata", "weapon.fixture"])
 	var extra := Definition.new()
@@ -102,9 +106,6 @@ func _test() -> void:
 		["fixture/setting.tres", "enemy_packs", true],
 		["fixture/setting.tres", "buildings", false],
 		["fixture/setting.tres", "scenario", false],
-		["fixture/second.tres", "entry", false],
-		["fixture/second.tres", "walls", false],
-		["fixture/second.tres", "turrets", false],
 		["fixture/second.tres", "waves", false],
 		["fixture/rin.tres", "hp", "wrong"],
 		["fixture/rin.tres", "size", false],

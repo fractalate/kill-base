@@ -42,7 +42,7 @@ var events: Array = []
 var next_serial := 0
 var team := preload("res://gameplay/progression/team.gd").new()
 var drops := preload("res://gameplay/pickups/drops.gd").new()
-var repair_target := Rect2i()
+var repair_target := Rect2()
 var repair_ticks := 0
 var site_blocked := false
 var repair_origin := Vector2.INF
@@ -236,7 +236,7 @@ func core_alive() -> bool:
 	return $World.hp[Content.core_site] > 0
 
 
-func damage_structure(rect: Rect2i, amount: int, source: Variant) -> void:
+func damage_structure(rect: Rect2, amount: int, source: Variant) -> void:
 	rules.damage_structure(rect, amount, source)
 
 
@@ -245,7 +245,7 @@ func _cancel_repair() -> void:
 		rules._cancel_repair()
 
 
-func _nearest_damage() -> Rect2i:
+func _nearest_damage() -> Rect2:
 	return rules._nearest_damage()
 
 

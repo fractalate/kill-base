@@ -1,31 +1,16 @@
-[gd_resource type="Resource" load_steps=2 format=3]
+[gd_resource type="Resource" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://packs/settings/urban_japan/maps/giant_crosswalk/map.gd" id="1"]
 
+[ext_resource type="PackedScene" path="res://packs/settings/urban_japan/maps/giant_crosswalk/map.tscn" id="2"]
+
 [resource]
 script = ExtResource("1")
+scene = ExtResource("2")
 kind = "map"
 id = "map.giant_crosswalk"
 data = {
 "name": "Giant Crosswalk",
-"tile": 16,
-"grid": Vector2i(80, 45),
-"spawn": Vector2i(564, 396),
-"core": Vector2i(608, 340),
-"walls": {
-"north_wall": [Vector2i(616, 258), false],
-"south_wall": [Vector2i(616, 450), false],
-"west_wall": [Vector2i(490, 336), true],
-"east_wall": [Vector2i(778, 336), true]
-},
-"turrets": {"west_turret": Vector2i(532, 284), "east_turret": Vector2i(724, 412)},
-"foundations": [Vector2i(112, 64), Vector2i(112, 504), Vector2i(296, 64), Vector2i(296, 504), Vector2i(816, 64), Vector2i(816, 504), Vector2i(1000, 64), Vector2i(1000, 504)],
-"entry": {
-"west": {"start": Vector2(-16, 360), "direction": Vector2(1, 0)},
-"east": {"start": Vector2(1296, 360), "direction": Vector2(-1, 0)},
-"north": {"start": Vector2(640, -16), "direction": Vector2(0, 1)},
-"south": {"start": Vector2(640, 736), "direction": Vector2(0, -1)}
-},
 "waves": [
 {"tick": 54, "lane": "west", "enemy": "runner", "count": 50, "spacing": 216},
 {"tick": 84, "lane": "east", "enemy": "runner", "count": 50, "spacing": 216}

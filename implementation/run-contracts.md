@@ -145,7 +145,7 @@ does not require a new class for each row or field.
 | Device, held keys/sticks/mouse, focus/menu state | LocalInput; controller focus/menu; RunMenu navigation | Input/session adapter: local events/connection → ID/value commands | KB-54, KB-79, KB-84 |
 | Defender HP/XP, hit-flash deadline, swing timer, aim/facing/physics position | Defender node | Participant/Health/Loadout/Stat services: IDs, intent, modifiers → state snapshots and damage/attack requests | KB-45, KB-49, KB-54, KB-58 |
 | Runner HP, navigation, entry, contact/melee timers, physics position | Each Runner node | Enemy/TargetQuery: definition, clock, geometry, targets → motion/attack requests | KB-60 |
-| Building HP/lifecycle, markers, solids, geometry/routes caches | World.BuildingState; World owns physical/cached representation | Building/MapRoot: IDs, damage/action results → operational state, geometry changes | KB-42, KB-66 |
+| Building HP/lifecycle, markers, solids, geometry/routes caches | World.BuildingState; World owns physical/cached representation | Building/MapRoot: frozen scene placement IDs/Rect2 footprints, damage/action results → operational state, geometry changes | KB-42, KB-66 |
 | BP | Team balance | TeamWallet: serial credit/payment requests → accepted/rejected balance changes | KB-66 |
 | Repair target/time/origin/block flag, turret timers | PrototypeRules writes controller-owned transitional fields | BuildingAction/Attack service: actor intent, clock, wallet, geometry → work state/payment/attacks | KB-58, KB-66 |
 | Drops and pickup serials | Drops | Pickup/XP/Offer: deaths, eligibility, claim order, frozen lineup → exclusive claims, hundredth XP, banked offers | KB-64, KB-65 |
@@ -243,3 +243,14 @@ controlled and reported; the benchmark does not implement alternate gameplay
 rules or represent unsupported participants/projectiles. DEBUG visual wiring
 remains with KB-80. See [KB-41](../tickets/history/KB-41.md) for verification and
 remaining user validation.
+
+## Editable map boundary (KB-42)
+
+`MapDefinition.scene` references editor-native nodes under `MapRoot`. Catalog
+captures them into value-only `data.layout` and frees the temporary scene before
+resolving RunConfig. Initial placements reference building IDs, so each instance's
+geometry, HP, sprites and turret parameters follow that placement's definition.
+All runtime ground sites use `Rect2` keys; integer rounding is restricted to paint
+and pixel inspection. Foundations retain their own sizes and off-map extents.
+See [map authoring help](../game/gameplay/maps/README.md) for the schema and
+KB-43/44 handoff. No authoring Node or Resource crosses the RunConfig boundary.

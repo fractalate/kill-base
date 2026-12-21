@@ -32,6 +32,10 @@ static func resolve(overrides: Dictionary = {}, catalog: RefCounted = null) -> C
 
 
 static func wave_configuration(waves: Array, overrides: Dictionary = {}) -> Config:
+	return map_configuration(null, waves, overrides)
+
+
+static func map_configuration(scene: PackedScene, waves: Array = [], overrides: Dictionary = {}) -> Config:
 	# Separate authored IDs: never alter shipped Resources or a resolved snapshot.
 	var setting := load("res://packs/settings/urban_japan/setting.tres").duplicate(true)
 	var map := load("res://packs/settings/urban_japan/maps/giant_crosswalk/map.tres").duplicate(true)
@@ -39,6 +43,8 @@ static func wave_configuration(waves: Array, overrides: Dictionary = {}) -> Conf
 	map.id = "map.system_fixture"
 	setting.data.maps = [map.id]
 	map.data.waves = waves.duplicate(true)
+	if scene:
+		map.scene = scene
 	var catalog := Catalog.new(["res://packs", "res://gameplay/pickups"],
 		{"fixture/setting.tres": setting, "fixture/map.tres": map})
 	var values := overrides.duplicate(true)
