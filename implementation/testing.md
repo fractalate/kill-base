@@ -43,6 +43,18 @@ selection/restart, including simulated keyboard/controller input for B;
 See the [KB-44 handoff](KB-44-handoff.md) for manual authoring and pending normal
 menu/network/results integration.
 
+## UI authoring regression
+
+`tools/game-test ui_contract menu controls session` exercises KB-72’s authored
+scene/Theme/action/flow boundary. `ui_contract` saves/reloads rearranged layout,
+Theme and focus edits, changes the restart transition, repeats keyboard/pad
+Cancel/open/restart and checks subscriptions and identical authoritative traces
+against KB-41’s Fixture. It runs without optional playtests. A graphical run also
+asserts panel pixels, layout bounds/nonoverlap and can save captures using
+`KB_UI_CAPTURE_DIR`. Input is simulated, not physical-device testing.
+See [UI-authoring.md](UI-authoring.md) for exact edit files and the short manual
+procedure, and [KB-72 handoff](KB-72-handoff.md) for normal/network migration.
+
 ## Reusable system fixtures
 
 [`run_fixture.gd`](../game/tests/support/run_fixture.gd) serves isolated services

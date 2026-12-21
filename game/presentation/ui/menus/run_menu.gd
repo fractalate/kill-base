@@ -1,88 +1,98 @@
 extends Node
 
-var modes: Array[Script] = []
-var choices: Array[Button] = []
 const ContentSource := preload("res://core/content_registry/content.gd")
-var Content: ContentSource = ContentSource.prototype()
-var selected_map_id := ""
+const Screen := preload("res://presentation/ui/menus/menu_screen.gd")
+const Router := preload("res://presentation/ui/menus/menu_router.gd")
+const PauseFlow := preload("res://presentation/ui/menus/pause_flow.gd")
 
-@onready var primary: Button = $Menu/Panel/Actions/Primary
-@onready var restart: Button = $Menu/Panel/Actions/Restart
-@onready var presets: Button = $Menu/Panel/Actions/Presets
-@onready var action: Button = $Menu/Panel/Actions/Action
+@export var launcher: Screen
+@export var pause_screen: Screen
+@export var menu_layer: CanvasLayer
+@export var pause_policy: PauseFlow
+
+var Content: ContentSource = ContentSource.prototype()
+var modes: Array[Script] = []
+var selected_map_id := ""
 var run: Node
 var started := false
 var multiplayer_run := false
 var pad := false
 var menu_device := -1
+var router := Router.new()
+var pause_flow: PauseFlow
+var feedback := ""
 
 
 func setup() -> void:
 	selected_map_id = Content.arena.id
 	pad = not Input.get_connected_joypads().is_empty()
-	for mode in modes.slice(1):
-		var button := primary.duplicate() as Button
-		button.text = mode.TITLE if mode else Content.arena.data.name
-		primary.get_parent().add_child(button)
-		button.pressed.connect(_choose.bind(mode))
-		choices.append(button)
-	for map in ContentSource.catalog().map_choices(Content.setting.id):
-		if map.id == Content.arena.id:
-			continue # The existing ordinary-map action already represents the default.
-		var button := primary.duplicate() as Button
-		button.text = map.name
-		button.set_meta("map_id", map.id)
-		primary.get_parent().add_child(button)
-		button.pressed.connect(_choose_map.bind(map.id))
-		choices.append(button)
-	for button in [primary, restart, presets, action] + choices:
-		var focus := StyleBoxFlat.new()
-		focus.bg_color = Color("ffbd51")
-		button.add_theme_stylebox_override("focus", focus)
-		button.add_theme_color_override("font_focus_color", Color("10192b"))
-	primary.pressed.connect(_resume)
-	restart.pressed.connect(_restart)
-	presets.pressed.connect(_select_preset)
-	action.pressed.connect(_perform)
+	# Resources are authoring policy; mutable screen state is owned per menu instance.
+	pause_flow = pause_policy.duplicate(true)
+	launcher.action_requested.connect(_on_action)
+	pause_screen.action_requested.connect(_on_action)
 	_select_preset()
 
 
-func _new_run(_mode: Script = null) -> void:
-	pass
+func _new_run(_mode: Script = null) -> bool:
+	return false
+
+
+func _row(action: StringName, label: String, payload: Dictionary = {}) -> Dictionary:
+	return {"action": action, "label": label, "payload": payload}
+
+
+func _present() -> void:
+	menu_layer.visible = router.screen != &"playing"
+	launcher.visible = router.screen == &"launcher"
+	pause_screen.visible = router.screen in [&"pause", &"defeat"]
+	if not menu_layer.visible:
+		return
+	var actions: Array = []
+	var title := "Kill Base"
+	var preferred: StringName = &""
+	var details := "BUILD  %s     /     SEED  %d" % [
+		ProjectSettings.get_setting("application/config/version"), run.run_seed]
+	if router.screen == &"launcher":
+		details = "Prototype launcher  •  " + details
+		for i in modes.size():
+			var mode := modes[i]
+			if mode:
+				actions.append(_row(&"launch_scenario", mode.TITLE, {"index": i}))
+		for map in ContentSource.catalog().map_choices(Content.setting.id):
+			actions.append(_row(&"launch_map", map.name, {"map_id": map.id}))
+		launcher.present({"heading": title, "details": details, "actions": actions, "hint": _hint()})
+		return
+	if router.screen == &"defeat":
+		title = "Defeat"
+		preferred = &""
+		actions = [_row(&"request_restart", "Restart run"), _row(&"open_launcher", "Select preset")]
+	elif pause_flow.state == &"confirm_restart":
+		title = "Restart run?"
+		details = "Restart %s with the same seed. Current run progress will be lost." % run.Content.arena.data.name
+		actions = [_row(&"confirm", "Restart"), _row(&"cancel", "Cancel")]
+		preferred = pause_flow.focus
+	else:
+		title = "Paused"
+		actions = [_row(&"resume", "Resume"), _row(&"request_restart", "Restart run"), _row(&"open_launcher", "Select preset")]
+		var mode: Script = run.scenario_script
+		if mode != null and mode.available(run):
+			actions.append(_row(&"scenario_action", mode.ACTION))
+		preferred = pause_flow.focus
+	pause_screen.present({"heading": title, "details": details, "actions": actions, "hint": _hint(), "focus_context": &"defeat" if router.screen == &"defeat" else pause_flow.state}, preferred)
 
 
 func _show_defeat() -> void:
-	$Menu.visible = true
-	$Menu/Panel/Heading.text = "Defeat"
-	primary.hide()
-	action.hide()
-	for button in choices:
-		button.hide()
-	presets.show()
-	restart.show()
-	restart.grab_focus()
-	_update_hints()
+	router.screen = &"defeat"
+	pause_flow.reset()
+	_present()
 
 
 func _show_menu() -> void:
-	if started:
+	if started and not run.defeated:
 		run.set_menu_open(true)
-	$Menu.visible = true
-	$Menu/Panel/Heading.text = "Paused" if started else "Kill Base"
-	primary.show()
-	$Menu/Panel/Build.text = "BUILD  %s     /     SEED  %d" % [
-		ProjectSettings.get_setting("application/config/version"), run.run_seed]
-	var mode: Script = run.scenario_script
-	primary.text = "Resume" if started else (mode.TITLE if mode else run.Content.arena.data.name)
-	for button in choices:
-		button.visible = not started
-	presets.visible = started
-	restart.visible = started
-	action.visible = started and mode != null and mode.available(run)
-	if action.visible:
-		action.text = mode.ACTION
-	primary.grab_focus()
-	_update_hints()
+		router.complete(&"open_pause")
+		pause_flow.reset()
+	_present()
 
 
 func _resume() -> void:
@@ -94,46 +104,83 @@ func _resume() -> void:
 		run.controls.device = menu_device
 		run.controls.using_pad = true
 		run.controls.disconnected = false
-	$Menu.visible = false
-	_update_hints()
-
-
-func _perform() -> void:
-	run.scenario_script.perform(run)
-	_resume()
 
 
 func _select_preset() -> void:
-	started = false
-	selected_map_id = Content.arena.id
-	_new_run(modes.front())
-	_show_menu()
+	if not _execute(&"open_launcher", {}):
+		return
+	router.complete(&"open_launcher")
+	pause_flow.reset()
+	_present()
 
 
-func _choose(mode: Script) -> void:
-	selected_map_id = Content.arena.id
-	_new_run(mode)
-	_resume()
+func _execute(effect: StringName, payload: Dictionary) -> bool:
+	# Domain adapter: layout, focus and navigation never authorize an operation.
+	match effect:
+		&"open_pause": run.set_menu_open(true)
+		&"resume": _resume()
+		&"launch_map":
+			var previous := selected_map_id
+			selected_map_id = payload.get("map_id", "")
+			if not _new_run(null):
+				selected_map_id = previous
+				return false
+			started = false
+			_resume()
+		&"launch_scenario":
+			var index: int = payload.get("index", -1)
+			if index < 0 or index >= modes.size() or modes[index] == null:
+				feedback = "Scenario is unavailable."
+				return false
+			selected_map_id = Content.arena.id
+			if not _new_run(modes[index]):
+				return false
+			started = false
+			_resume()
+		&"restart":
+			if not _new_run(run.scenario_script):
+				return false
+			started = false
+			_resume()
+		&"open_launcher":
+			var previous := selected_map_id
+			selected_map_id = Content.arena.id
+			if not _new_run(modes.front()):
+				selected_map_id = previous
+				return false
+			started = false
+		&"scenario_action":
+			var mode: Script = run.scenario_script
+			if mode == null or not mode.available(run):
+				feedback = "Action is unavailable."
+				return false
+			mode.perform(run)
+			_resume()
+		_: return false
+	return true
 
 
-func _choose_map(map_id: String) -> void:
-	selected_map_id = map_id
-	_new_run(null)
-	_resume()
+func _on_action(action: StringName, payload: Dictionary = {}) -> void:
+	feedback = ""
+	var effect: StringName
+	if router.screen == &"pause":
+		effect = pause_flow.handle(action)
+	else:
+		effect = router.effect(action)
+	if effect != &"" and _execute(effect, payload):
+		router.complete(effect)
+		if router.screen == &"pause":
+			pause_flow.reset()
+	_present()
 
 
-func _restart() -> void:
-	primary.show()
-	started = false
-	_new_run(run.scenario_script)
-	_resume()
-
-
-func _update_hints() -> void:
+func _hint() -> String:
+	if not feedback.is_empty():
+		return feedback
 	var hint := "A / ×   Select" if pad else "Enter   Select"
-	if started and not run.defeated:
+	if router.screen == &"pause":
 		hint += "      B / ○   Back" if pad else "      Esc   Back"
-	$Menu/Panel/Hint.text = hint
+	return hint
 
 
 func _input(event: InputEvent) -> void:
@@ -141,15 +188,20 @@ func _input(event: InputEvent) -> void:
 		menu_device = event.device
 	if event is InputEventJoypadMotion and absf(event.axis_value) > 0.5:
 		pad = true
-		_update_hints()
 	elif event is InputEventJoypadButton or event is InputEventKey or event is InputEventMouseButton:
 		pad = event is InputEventJoypadButton
-		_update_hints()
+	if launcher.visible:
+		launcher.hint.text = _hint()
+	elif pause_screen.visible:
+		pause_screen.hint.text = _hint()
 	if not started or run.defeated:
 		return
-	if event.is_action_pressed("pause_menu") or ($Menu.visible and event.is_action_pressed("ui_cancel")):
-		if $Menu.visible:
-			_resume()
-		else:
-			_show_menu()
+	if event.is_action_pressed("pause_menu") or (menu_layer.visible and event.is_action_pressed("ui_cancel")):
+		_on_action(&"cancel" if menu_layer.visible else &"pause")
 		get_viewport().set_input_as_handled()
+
+
+func _exit_tree() -> void:
+	# Screen/action connections are node-owned. Explicitly release external run subscription.
+	if is_instance_valid(run) and run.defeat.is_connected(_show_defeat):
+		run.defeat.disconnect(_show_defeat)

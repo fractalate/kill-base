@@ -96,3 +96,14 @@ For a short human check:
 Use keyboard and a real controller if available when repeating these checks.
 The user has accepted the map-editing work and requested closure of KB-44 and
 KB-24. Network/lobby/results-flow checks still await the owners above.
+
+
+## KB-72 UI contract follow-up — 2026-12-21
+
+The launcher/pause path now uses authored Control scenes, Containers, shared
+Theme, semantic actions and explicit screen/within-screen controllers. See
+[the actual contract and KB-79/86 migration](KB-72-handoff.md) and
+[UI-authoring.md](UI-authoring.md). This preserves catalog choices, map identity,
+restart and optional playtests; both authored maps stay unchanged. Normal
+selection/Start/results and network screens still belong to the owners above.
+KB-72 remains open awaiting user validation; KB-44/24 stay accepted/Done.

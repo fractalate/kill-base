@@ -21,28 +21,34 @@ func _ready() -> void:
 
 
 func _show_content_errors(problems: PackedStringArray) -> void:
-	$Menu/Panel/Heading.text = "Content errors"
-	$Menu/Panel/Heading.add_theme_font_size_override("font_size", 42)
-	$Menu/Panel/Actions.hide()
-	$Menu/Panel/Hint.text = "Fix the listed pack files and relaunch."
-	var details := RichTextLabel.new()
-	details.position = Vector2(24, 172)
-	details.size = Vector2(516, 280)
-	details.text = "\n\n".join(problems)
-	$Menu/Panel.add_child(details)
+	feedback = "Fix the listed pack files and relaunch."
+	pause_screen.hide()
+	launcher.show()
+	launcher.present({"heading": "Content errors", "details": "\n".join(problems),
+		"hint": feedback, "actions": []})
 
 
-func _new_run(mode: Script = null) -> void:
-	if run:
-		remove_child(run)
-		run.queue_free()
-	run = Run.instantiate()
-	run.scenario_script = mode
+func _new_run(mode: Script = null) -> bool:
+	var next := Run.instantiate()
+	next.scenario_script = mode
 	if mode == null:
 		var catalog := ContentSource.catalog()
-		var values := catalog.default_request(multiplayer_run, run.run_seed).snapshot()
+		var values := catalog.default_request(multiplayer_run, next.run_seed).snapshot()
 		values.map_id = selected_map_id
-		run.configuration = catalog.resolve(catalog.Config.new(values))
-		assert(run.configuration != null)
+		var request := catalog.Config.new(values)
+		var errors := catalog.configuration_errors(request)
+		if not errors.is_empty():
+			feedback = "; ".join(errors)
+			next.free()
+			return false
+		next.configuration = catalog.resolve(request)
+	# Resolve first; rejection keeps the current run and screen intact.
+	if run:
+		if run.defeat.is_connected(_show_defeat):
+			run.defeat.disconnect(_show_defeat)
+		remove_child(run)
+		run.queue_free()
+	run = next
 	run.defeat.connect(_show_defeat)
 	add_child(run)
+	return true

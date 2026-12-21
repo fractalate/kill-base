@@ -15,7 +15,7 @@ func _test() -> void:
 	root.add_child(main)
 	await process_frame
 	# Select the ordinary map, regardless of which optional scenarios are installed.
-	var buttons: Array = [main.primary] + main.choices
+	var buttons: Array = main.launcher.all_buttons()
 	var index: int = main.modes.find(null)
 	assert(index >= 0 and buttons[index].visible)
 	buttons[index].pressed.emit()
@@ -44,8 +44,10 @@ func _test() -> void:
 			run.damage_structure(Content.core_site, Content.durability(Content.core_site), "fixture")
 			assert(not run.core_alive())
 			main._show_menu()
-			assert(not main.action.visible)
-			main.restart.pressed.emit()
+			assert(not main.pause_screen.button_for(&"scenario_action").visible)
+			main.pause_screen.button_for(&"request_restart").pressed.emit()
+			if main.pause_flow.state == &"confirm_restart":
+				main.pause_screen.button_for(&"confirm").pressed.emit()
 		else:
 			assert(run.events == baseline)
 			var lane := "west"
@@ -74,7 +76,7 @@ func _test() -> void:
 		root.add_child(main)
 		await process_frame
 		main.multiplayer_run = multiplayer
-		var map_buttons: Array = main.choices.filter(func(button): return button.get_meta("map_id", "") == "map.giant_crosswalk_b")
+		var map_buttons: Array = main.launcher.all_buttons().filter(func(button): return button.payload.get("map_id", "") == "map.giant_crosswalk_b")
 		assert(map_buttons.size() == 1 and map_buttons[0].text.contains("Crosswalk B"))
 		map_buttons[0].pressed.emit()
 		for attempt in 2:
@@ -86,10 +88,10 @@ func _test() -> void:
 			if attempt == 0:
 				old_context = run.context
 				main._show_defeat()
-				main.restart.pressed.emit()
+				main.pause_screen.button_for(&"request_restart").pressed.emit()
 				assert(old_context.closed)
 		main._select_preset()
-		buttons = [main.primary] + main.choices
+		buttons = main.launcher.all_buttons()
 		buttons[main.modes.find(null)].pressed.emit()
 		assert(main.run.context.config.map_id == "map.giant_crosswalk")
 		assert(main.run.Content.waves.map(func(wave): return wave.count) == [50, 50])

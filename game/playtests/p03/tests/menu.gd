@@ -46,7 +46,7 @@ func _test() -> void:
 		await press.call(menu)
 		for i in 3:
 			await press.call(down)
-		assert(main.action.has_focus())
+		assert(main.pause_screen.button_for(&"scenario_action").has_focus())
 		await press.call(select)
 		assert(main.run.extension.scenario == "Turret" and main.run.team.bp == 24)
 		await press.call(JOY_BUTTON_DPAD_UP if pad else KEY_H)
@@ -57,13 +57,13 @@ func _test() -> void:
 		main = preload("res://main.tscn").instantiate()
 		root.add_child(main)
 		await process_frame
-		var buttons: Array = [main.primary] + main.choices
+		var buttons: Array = main.launcher.all_buttons()
 		var map_button: Button
 		for button in buttons:
-			if button.get_meta("map_id", "") == "map.giant_crosswalk_b":
+			if button.payload.get("map_id", "") == "map.giant_crosswalk_b":
 				map_button = button
 		assert(map_button != null and map_button.visible)
-		assert(main.get_node("Menu/Panel").get_global_rect().encloses(map_button.get_global_rect()))
+		assert(main.launcher.panel.get_global_rect().encloses(map_button.get_global_rect()))
 		for i in buttons.find(map_button):
 			await press.call(down)
 		assert(map_button.has_focus())
@@ -71,7 +71,11 @@ func _test() -> void:
 		assert(main.started and main.run.context.config.map_id == "map.giant_crosswalk_b")
 		await press.call(menu)
 		await press.call(down)
-		assert(main.restart.has_focus())
+		assert(main.pause_screen.button_for(&"request_restart").has_focus())
+		await press.call(select)
+		assert(main.pause_flow.state == &"confirm_restart")
+		assert(main.pause_screen.button_for(&"cancel").has_focus())
+		await press.call(JOY_BUTTON_DPAD_UP if pad else KEY_UP)
 		await press.call(select)
 		assert(main.run.context.config.map_id == "map.giant_crosswalk_b")
 		main.free()
