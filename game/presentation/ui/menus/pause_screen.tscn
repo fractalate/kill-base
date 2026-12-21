@@ -1,11 +1,11 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3 uid="uid://cu1cl02chxcjk"]
 
-[ext_resource type="Script" path="res://presentation/ui/menus/menu_screen.gd" id="1"]
-[ext_resource type="Theme" path="res://presentation/ui/menus/menu_theme.tres" id="2"]
-[ext_resource type="Resource" path="res://presentation/ui/menus/pause_focus.tres" id="3"]
+[ext_resource type="Script" uid="uid://4e5ucaetsx0x" path="res://presentation/ui/menus/menu_screen.gd" id="1"]
+[ext_resource type="Theme" uid="uid://da74loxa171s4" path="res://presentation/ui/menus/menu_theme.tres" id="2"]
+[ext_resource type="Resource" uid="uid://c72pkkv7da4bt" path="res://presentation/ui/menus/pause_focus.tres" id="3"]
 [ext_resource type="PackedScene" path="res://presentation/ui/menus/action_button.tscn" id="4"]
 
-[node name="PauseScreen" type="Control" node_paths=PackedStringArray("heading", "details", "hint", "panel", "buttons", "choices_container")]
+[node name="PauseScreen" type="Control" unique_id=689070943 node_paths=PackedStringArray("heading", "details", "hint", "panel")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -18,12 +18,9 @@ heading = NodePath("Center/Panel/Content/Heading")
 details = NodePath("Center/Panel/Content/Details")
 hint = NodePath("Center/Panel/Content/Hint")
 panel = NodePath("Center/Panel")
-buttons = [NodePath("Center/Panel/Content/Actions/Resume"), NodePath("Center/Panel/Content/Actions/Restart"), NodePath("Center/Panel/Content/Actions/Launcher"), NodePath("Center/Panel/Content/Actions/Scenario"), NodePath("Center/Panel/Content/Actions/Confirm"), NodePath("Center/Panel/Content/Actions/Cancel")]
-choices_container = NodePath("Center/Panel/Content/Actions")
-choice_scene = ExtResource("4")
 focus_policy = ExtResource("3")
 
-[node name="Shade" type="ColorRect" parent="."]
+[node name="Shade" type="ColorRect" parent="." unique_id=1698621479]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -32,7 +29,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.025, 0.04, 0.1, 0.72)
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Center" type="CenterContainer" parent="." unique_id=814754085]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -40,60 +37,45 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Panel" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(564, 0)
+[node name="Panel" type="PanelContainer" parent="Center" unique_id=49267620]
+custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
 
-[node name="Content" type="VBoxContainer" parent="Center/Panel"]
+[node name="Content" type="VBoxContainer" parent="Center/Panel" unique_id=2045643240]
 layout_mode = 2
 
-[node name="Heading" type="Label" parent="Center/Panel/Content"]
+[node name="Heading" type="Label" parent="Center/Panel/Content" unique_id=2082720091]
 layout_mode = 2
 theme_type_variation = &"MenuHeading"
 text = "Paused"
 horizontal_alignment = 1
 
-[node name="Details" type="Label" parent="Center/Panel/Content"]
+[node name="Details" type="Label" parent="Center/Panel/Content" unique_id=425669747]
 layout_mode = 2
 theme_type_variation = &"MenuDetails"
 text = "BUILD / SEED"
 horizontal_alignment = 1
 autowrap_mode = 2
 
-[node name="Actions" type="VBoxContainer" parent="Center/Panel/Content"]
+[node name="Actions" type="VBoxContainer" parent="Center/Panel/Content" unique_id=1367440718]
 layout_mode = 2
 
-[node name="Resume" parent="Center/Panel/Content/Actions" instance=ExtResource("4")]
+[node name="Resume" parent="Center/Panel/Content/Actions" unique_id=727861776 instance=ExtResource("4")]
 layout_mode = 2
 text = "Resume"
 action = &"resume"
 
-[node name="Restart" parent="Center/Panel/Content/Actions" instance=ExtResource("4")]
+[node name="Launcher" parent="Center/Panel/Content/Actions" unique_id=932922538 instance=ExtResource("4")]
 layout_mode = 2
-text = "Restart run"
-action = &"request_restart"
-
-[node name="Launcher" parent="Center/Panel/Content/Actions" instance=ExtResource("4")]
-layout_mode = 2
-text = "Select preset"
+text = "Choose map"
 action = &"open_launcher"
 
-[node name="Scenario" parent="Center/Panel/Content/Actions" instance=ExtResource("4")]
+[node name="Scenario" parent="Center/Panel/Content/Actions" unique_id=1830720663 instance=ExtResource("4")]
 layout_mode = 2
 text = "Scenario action"
 action = &"scenario_action"
 
-[node name="Confirm" parent="Center/Panel/Content/Actions" instance=ExtResource("4")]
-layout_mode = 2
-text = "Restart"
-action = &"confirm"
-
-[node name="Cancel" parent="Center/Panel/Content/Actions" instance=ExtResource("4")]
-layout_mode = 2
-text = "Cancel"
-action = &"cancel"
-
-[node name="Hint" type="Label" parent="Center/Panel/Content"]
+[node name="Hint" type="Label" parent="Center/Panel/Content" unique_id=1530797355]
 layout_mode = 2
 theme_type_variation = &"MenuHint"
 text = "Enter   Select"

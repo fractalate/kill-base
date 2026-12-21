@@ -5,7 +5,7 @@
 [ext_resource type="Resource" path="res://presentation/ui/menus/launcher_focus.tres" id="3"]
 [ext_resource type="PackedScene" path="res://presentation/ui/menus/action_button.tscn" id="4"]
 
-[node name="LauncherScreen" type="Control" node_paths=PackedStringArray("heading", "details", "hint", "panel", "buttons", "choices_container")]
+[node name="LauncherScreen" type="Control" node_paths=PackedStringArray("heading", "details", "hint", "panel", "choices_container")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -18,7 +18,6 @@ heading = NodePath("Center/Panel/Content/Heading")
 details = NodePath("Center/Panel/Content/Details")
 hint = NodePath("Center/Panel/Content/Hint")
 panel = NodePath("Center/Panel")
-buttons = []
 choices_container = NodePath("Center/Panel/Content/Actions")
 choice_scene = ExtResource("4")
 focus_policy = ExtResource("3")

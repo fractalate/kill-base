@@ -45,9 +45,9 @@ func _test() -> void:
 			assert(not run.core_alive())
 			main._show_menu()
 			assert(not main.pause_screen.button_for(&"scenario_action").visible)
-			main.pause_screen.button_for(&"request_restart").pressed.emit()
-			if main.pause_flow.state == &"confirm_restart":
-				main.pause_screen.button_for(&"confirm").pressed.emit()
+			main.pause_screen.button_for(&"open_launcher").pressed.emit()
+			assert(main.router.screen == &"launcher" and not main.started)
+			main.launcher.button_for(&"launch_map", {"map_id": "map.giant_crosswalk"}).pressed.emit()
 		else:
 			assert(run.events == baseline)
 			var lane := "west"
@@ -69,8 +69,8 @@ func _test() -> void:
 			run._physics_process(1.0 / 60)
 			assert(run.ticks == stopped_at and run.context.config.play_mode == "solo")
 	main.free()
-	# Current selection consumer resolves B before tree entry, including restart
-	# from defeat and the local multiplayer config path (no transport is implied).
+	# Returning from defeat to map selection then selecting B creates a fresh run.
+	# Exercise the local multiplayer config path too (no transport is implied).
 	for multiplayer in [false, true]:
 		main = Main.instantiate()
 		root.add_child(main)
@@ -88,13 +88,14 @@ func _test() -> void:
 			if attempt == 0:
 				old_context = run.context
 				main._show_defeat()
-				main.pause_screen.button_for(&"request_restart").pressed.emit()
-				assert(old_context.closed)
+				main.pause_screen.button_for(&"open_launcher").pressed.emit()
+				assert(old_context.closed and main.selected_map_id == "map.giant_crosswalk_b")
+				main.launcher.button_for(&"launch_map", {"map_id": "map.giant_crosswalk_b"}).pressed.emit()
 		main._select_preset()
 		buttons = main.launcher.all_buttons()
 		buttons[main.modes.find(null)].pressed.emit()
 		assert(main.run.context.config.map_id == "map.giant_crosswalk")
 		assert(main.run.Content.waves.map(func(wave): return wave.count) == [50, 50])
 		main.free()
-	print("Normal launch, restart, deterministic spawning and rejected lane passed")
+	print("Normal launch, map return/reselection, deterministic spawning and rejected lane passed")
 	quit()

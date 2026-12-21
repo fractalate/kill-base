@@ -107,3 +107,11 @@ Theme, semantic actions and explicit screen/within-screen controllers. See
 restart and optional playtests; both authored maps stay unchanged. Normal
 selection/Start/results and network screens still belong to the owners above.
 KB-72 remains open awaiting user validation; KB-44/24 stay accepted/Done.
+
+
+KB-72’s subsequent human authoring check exposed coupling in static button
+registration/presentation; that contract is corrected in the linked guide.
+Per the user’s updated preference, the current UI returns from Pause/defeat to
+map selection with the selected ID retained, rather than offering quick Restart.
+Selecting the same map creates a fresh run. This changes menu navigation only;
+accepted A/B content and domain reconstruction behavior remain unchanged.

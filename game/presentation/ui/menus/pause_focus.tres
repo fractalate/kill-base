@@ -1,9 +1,12 @@
-[gd_resource type="Resource" load_steps=2 format=3]
+[gd_resource type="Resource" format=3 uid="uid://c72pkkv7da4bt"]
 
-[ext_resource type="Script" path="res://presentation/ui/menus/focus_policy.gd" id="1"]
+[ext_resource type="Script" uid="uid://cgb65yq4v8x2m" path="res://presentation/ui/menus/focus_policy.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-order = Array[StringName]([&"resume", &"request_restart", &"open_launcher", &"scenario_action", &"confirm", &"cancel"])
+order = Array[StringName]([&"resume", &"open_launcher", &"scenario_action"])
 initial = &"resume"
-initial_by_state = {&"actions": &"resume", &"confirm_restart": &"cancel", &"defeat": &"request_restart"}
+initial_by_state = {
+&"defeat": &"open_launcher",
+&"pause": &"resume"
+}

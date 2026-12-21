@@ -38,7 +38,7 @@ It runs ordinary authority through both first arrivals, then counts the complete
 Stage schedule with production expiry/scheduler/world spawns and diagnostic
 time jumps, omitting combat (A 100, B 150). These are spawn correctness checks,
 not survival/balance evidence. `session` and P03 `menu` cover current launcher
-selection/restart, including simulated keyboard/controller input for B;
+selection/return/reselection, including simulated keyboard/controller input for B;
 `arbitrary_entries` checks a simultaneous ring against both shipped scenes.
 See the [KB-44 handoff](KB-44-handoff.md) for manual authoring and pending normal
 menu/network/results integration.
@@ -47,8 +47,9 @@ menu/network/results integration.
 
 `tools/game-test ui_contract menu controls session` exercises KB-72’s authored
 scene/Theme/action/flow boundary. `ui_contract` saves/reloads rearranged layout,
-Theme and focus edits, changes the restart transition, repeats keyboard/pad
-Cancel/open/restart and checks subscriptions and identical authoritative traces
+Theme and focus edits, deletes a control without editing flow/model/focus, changes
+Back, verifies nonfatal/deduplicated warnings, repeats keyboard/pad open/close/map
+reselection and checks subscriptions and identical authoritative traces
 against KB-41’s Fixture. It runs without optional playtests. A graphical run also
 asserts panel pixels, layout bounds/nonoverlap and can save captures using
 `KB_UI_CAPTURE_DIR`. Input is simulated, not physical-device testing.

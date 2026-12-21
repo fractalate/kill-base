@@ -44,7 +44,7 @@ func _test() -> void:
 		await press.call(JOY_BUTTON_A if pad else KEY_E)
 		assert(main.run.extension.entry_index == 0)
 		await press.call(menu)
-		for i in 3:
+		for i in 2:
 			await press.call(down)
 		assert(main.pause_screen.button_for(&"scenario_action").has_focus())
 		await press.call(select)
@@ -53,7 +53,7 @@ func _test() -> void:
 		await press.call(JOY_BUTTON_RIGHT_STICK if pad else KEY_C)
 		assert(main.run.extension.scenario == "Turret")
 		main.free()
-		# Navigate to a catalog map with actual UI input, then restart it.
+		# Navigate to a catalog map, return to selection, then launch it again.
 		main = preload("res://main.tscn").instantiate()
 		root.add_child(main)
 		await process_frame
@@ -71,11 +71,15 @@ func _test() -> void:
 		assert(main.started and main.run.context.config.map_id == "map.giant_crosswalk_b")
 		await press.call(menu)
 		await press.call(down)
-		assert(main.pause_screen.button_for(&"request_restart").has_focus())
+		assert(main.pause_screen.button_for(&"open_launcher").has_focus())
+		var old_context: RefCounted = main.run.context
 		await press.call(select)
-		assert(main.pause_flow.state == &"confirm_restart")
-		assert(main.pause_screen.button_for(&"cancel").has_focus())
-		await press.call(JOY_BUTTON_DPAD_UP if pad else KEY_UP)
+		assert(main.router.screen == &"launcher" and not main.started and old_context.closed)
+		assert(main.selected_map_id == "map.giant_crosswalk_b")
+		buttons = main.launcher.all_buttons()
+		map_button = main.launcher.button_for(&"launch_map", {"map_id": "map.giant_crosswalk_b"})
+		for i in buttons.find(map_button):
+			await press.call(down)
 		await press.call(select)
 		assert(main.run.context.config.map_id == "map.giant_crosswalk_b")
 		main.free()

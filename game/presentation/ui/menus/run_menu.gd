@@ -49,7 +49,6 @@ func _present() -> void:
 		return
 	var actions: Array = []
 	var title := "Kill Base"
-	var preferred: StringName = &""
 	var details := "BUILD  %s     /     SEED  %d" % [
 		ProjectSettings.get_setting("application/config/version"), run.run_seed]
 	if router.screen == &"launcher":
@@ -60,30 +59,23 @@ func _present() -> void:
 				actions.append(_row(&"launch_scenario", mode.TITLE, {"index": i}))
 		for map in ContentSource.catalog().map_choices(Content.setting.id):
 			actions.append(_row(&"launch_map", map.name, {"map_id": map.id}))
-		launcher.present({"heading": title, "details": details, "actions": actions, "hint": _hint()})
+		launcher.present({"heading": title, "details": details, "choices": actions, "hint": _hint()})
 		return
+	var states := {&"resume": {"visible": router.screen == &"pause"},
+		&"scenario_action": {"visible": false}}
 	if router.screen == &"defeat":
 		title = "Defeat"
-		preferred = &""
-		actions = [_row(&"request_restart", "Restart run"), _row(&"open_launcher", "Select preset")]
-	elif pause_flow.state == &"confirm_restart":
-		title = "Restart run?"
-		details = "Restart %s with the same seed. Current run progress will be lost." % run.Content.arena.data.name
-		actions = [_row(&"confirm", "Restart"), _row(&"cancel", "Cancel")]
-		preferred = pause_flow.focus
 	else:
 		title = "Paused"
-		actions = [_row(&"resume", "Resume"), _row(&"request_restart", "Restart run"), _row(&"open_launcher", "Select preset")]
 		var mode: Script = run.scenario_script
 		if mode != null and mode.available(run):
-			actions.append(_row(&"scenario_action", mode.ACTION))
-		preferred = pause_flow.focus
-	pause_screen.present({"heading": title, "details": details, "actions": actions, "hint": _hint(), "focus_context": &"defeat" if router.screen == &"defeat" else pause_flow.state}, preferred)
+			states[&"scenario_action"] = {"visible": true, "label": mode.ACTION}
+	pause_screen.present({"heading": title, "details": details, "action_states": states,
+		"hint": _hint(), "focus_context": router.screen})
 
 
 func _show_defeat() -> void:
 	router.screen = &"defeat"
-	pause_flow.reset()
 	_present()
 
 
@@ -91,7 +83,6 @@ func _show_menu() -> void:
 	if started and not run.defeated:
 		run.set_menu_open(true)
 		router.complete(&"open_pause")
-		pause_flow.reset()
 	_present()
 
 
@@ -110,7 +101,6 @@ func _select_preset() -> void:
 	if not _execute(&"open_launcher", {}):
 		return
 	router.complete(&"open_launcher")
-	pause_flow.reset()
 	_present()
 
 
@@ -137,16 +127,8 @@ func _execute(effect: StringName, payload: Dictionary) -> bool:
 				return false
 			started = false
 			_resume()
-		&"restart":
-			if not _new_run(run.scenario_script):
-				return false
-			started = false
-			_resume()
 		&"open_launcher":
-			var previous := selected_map_id
-			selected_map_id = Content.arena.id
-			if not _new_run(modes.front()):
-				selected_map_id = previous
+			if not _new_run(null):
 				return false
 			started = false
 		&"scenario_action":
@@ -156,7 +138,10 @@ func _execute(effect: StringName, payload: Dictionary) -> bool:
 				return false
 			mode.perform(run)
 			_resume()
-		_: return false
+		_:
+			feedback = "No command handler for '%s'." % effect
+			pause_screen.warn_once("command:" + String(effect), feedback)
+			return false
 	return true
 
 
@@ -167,10 +152,11 @@ func _on_action(action: StringName, payload: Dictionary = {}) -> void:
 		effect = pause_flow.handle(action)
 	else:
 		effect = router.effect(action)
-	if effect != &"" and _execute(effect, payload):
+	if effect == &"unhandled":
+		var screen := pause_screen if router.screen in [&"pause", &"defeat"] else launcher
+		screen.warn_once("handler:" + String(action), "No handler for action '%s'; action ignored." % action)
+	elif effect != &"" and _execute(effect, payload):
 		router.complete(effect)
-		if router.screen == &"pause":
-			pause_flow.reset()
 	_present()
 
 

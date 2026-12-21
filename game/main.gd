@@ -25,7 +25,7 @@ func _show_content_errors(problems: PackedStringArray) -> void:
 	pause_screen.hide()
 	launcher.show()
 	launcher.present({"heading": "Content errors", "details": "\n".join(problems),
-		"hint": feedback, "actions": []})
+		"hint": feedback, "choices": []})
 
 
 func _new_run(mode: Script = null) -> bool:
