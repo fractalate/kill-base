@@ -65,7 +65,7 @@ func _service_script() -> void:
 
 
 func _live_worlds() -> void:
-	var waves := [{"tick": 3, "lane": "west", "enemy": "runner", "count": 1, "spacing": 1}]
+	var waves := [{"tick": 3, "approach": "west", "enemy": "runner", "count": 1, "spacing": 1}]
 	var first := Fixture.new(Fixture.wave_configuration(waves, {"seed": 41}))
 	waves[0].count = 999
 	var second := Fixture.new(Fixture.wave_configuration([], {"seed": 42, "difficulty_count": 8}))

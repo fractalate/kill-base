@@ -46,6 +46,7 @@ func shutdown() -> void:
 		run._clear_input()
 		if Input.joy_connection_changed.is_connected(run._connection_changed):
 			Input.joy_connection_changed.disconnect(run._connection_changed)
+		run.schedule.shutdown()
 		run.get_node("World").shutdown()
 		if run.has_node("HUD"):
 			run.get_node("HUD").hide()

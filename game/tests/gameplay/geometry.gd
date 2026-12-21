@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Schedule := preload("res://gameplay/spawning/schedule.gd")
+const ContentCatalog := preload("res://core/content_registry/catalog.gd")
 
 const Catalog := preload("res://presentation/rendering/sprite_catalog.gd")
 const ContentSource := preload("res://core/content_registry/content.gd")
@@ -88,9 +88,7 @@ func _test_variant(world: Node) -> void:
 		"id": "small_boss", "sprite": "enemies/boss", "size": Vector2(19, 11),
 		"hitbox": Rect2(-8, -4, 16, 8), "rank": "boss",
 	}, true)
-	var wave: Dictionary = Content.waves[0].duplicate()
-	wave.enemy = variant.id
-	assert(Schedule.schedule_error([wave], {variant.id: variant}).is_empty())
+	assert(_variant_errors(variant).is_empty())
 	var enemy := Runner.new(variant)
 	enemy.serial = 17
 	enemy.position = Vector2(150, 360)
@@ -105,4 +103,12 @@ func _test_variant(world: Node) -> void:
 	assert(not enemy.touching(Rect2(150, 365, 12, 12)))
 	assert(enemy.touching(Rect2(150, 364, 12, 12)))
 	variant.size = Vector2.ZERO
-	assert(not Schedule.schedule_error([wave], {variant.id: variant}).is_empty())
+	assert(str(_variant_errors(variant)).contains("data.size"))
+
+
+func _variant_errors(variant: Dictionary) -> PackedStringArray:
+	var definition := preload("res://core/content_registry/definition.gd").new()
+	definition.id = "enemy.variant_fixture"
+	definition.kind = "enemy"
+	definition.data = variant
+	return ContentCatalog.new(["res://packs", "res://gameplay/pickups"], {"fixture/variant.tres": definition}).errors()

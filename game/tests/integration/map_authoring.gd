@@ -26,6 +26,7 @@ func _catalog(scene: Node) -> Catalog:
 	var definition := load("res://packs/settings/urban_japan/maps/giant_crosswalk/map.tres").duplicate(true)
 	definition.id = "map.invalid_fixture"
 	definition.scene = _pack(scene)
+	definition.encounters.stage[0].approach = "west"
 	return Catalog.new(["res://packs", "res://gameplay/pickups"], {"fixture/map.tres": definition})
 
 
@@ -127,8 +128,8 @@ func _validate_errors() -> void:
 	assert(str(_catalog(scene).errors()).contains("expected exactly one DefenderSpawn"))
 	scene.free()
 	scene = Scene.instantiate()
-	scene.get_node("east_entry").lane = "west"
-	assert(str(_catalog(scene).errors()).contains("east_entry.lane: duplicate lane"))
+	scene.get_node("east_entry").entry_id = "west"
+	assert(str(_catalog(scene).errors()).contains("east_entry.entry_id: empty or duplicate entry ID"))
 	scene.free()
 	scene = Scene.instantiate()
 	scene.get_node("north_wall").rotation = 0.5
@@ -154,10 +155,11 @@ func _validate_errors() -> void:
 	var map := load("res://packs/settings/urban_japan/maps/giant_crosswalk/map.tres").duplicate(true)
 	map.id = "map.invalid_fixture"
 	map.scene = _pack(scene)
+	map.encounters.stage[0].approach = "west"
 	catalog = Catalog.new(["res://packs", "res://gameplay/pickups"], {"fixture/map.tres": map, "fixture/setting.tres": setting})
 	values.setting_id = setting.id
 	values.map_id = map.id
 	var problems := catalog.configuration_errors(Config.new(values))
-	assert(str(problems).contains("fixture/map.tres: scene.entry.west / data.waves[0]: west / runner blocked entry"), str(problems))
+	assert(str(problems).contains("encounters.stage[0].approach / scene.entry.west: west / runner blocked entry"), str(problems))
 	assert(catalog.resolve(Config.new(values)) == null)
 	scene.free()

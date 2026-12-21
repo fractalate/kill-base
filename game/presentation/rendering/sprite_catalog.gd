@@ -105,7 +105,7 @@ func draw_frame(canvas: CanvasItem, key: String, feet: Vector2, mirrored := fals
 
 
 func first_visible(actor: CharacterBody2D, bounds: Rect2i) -> bool:
-	if actor.revealed or actor.entry_lane.is_empty():
+	if actor.revealed or actor.entry_id.is_empty():
 		return false
 	var key: String = actor.ground.sprite_key
 	var rect := Rect2i(frame_rect(key, actor.ground.anchor().round(), actor.facing < 0))

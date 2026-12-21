@@ -75,13 +75,13 @@ func _standing_rects() -> Array[Rect2]:
 	return result
 
 
-func entry_error(lane: String, variant: Dictionary, start: Vector2, frames: Array) -> String:
-	return EntryGeometry.entry_error(lane, variant, start, frames, Content.bounds,
-		Content.entries, entry_frames, foundations, _standing_rects(), routes(variant.size))
+func entry_error(id: String, variant: Dictionary, start: Vector2, frames: Array, generated: Dictionary = {}) -> String:
+	return EntryGeometry.entry_error(id, variant, start, frames, Content.bounds,
+		Content.entries, entry_frames, foundations, _standing_rects(), routes(variant.size), generated)
 
 
-func spawn_error(lane: String, variant: Dictionary, start: Vector2, goal: Vector2) -> String:
-	return EntryGeometry.spawn_error(lane, variant, start, goal, _standing_rects(), routes(variant.size))
+func spawn_error(id: String, variant: Dictionary, start: Vector2, goal: Vector2) -> String:
+	return EntryGeometry.spawn_error(id, variant, start, goal, _standing_rects(), routes(variant.size))
 
 
 func street_path(origin: Vector2, target: Vector2, size: Vector2) -> PackedVector2Array:

@@ -5,11 +5,11 @@ const MAP_ID := "map.giant_crosswalk"
 const TITLE := "P01    /    Giant Crosswalk"
 const ACTION := "Test Core loss"
 const WAVES := [
-	{"tick": 54, "lane": "west", "enemy": "runner", "count": 10, "spacing": 216},
-	{"tick": 84, "lane": "east", "enemy": "runner", "count": 51, "spacing": 216},
+	{"tick": 54, "approach": "west", "enemy": "runner", "count": 10, "spacing": 216},
+	{"tick": 84, "approach": "east", "enemy": "runner", "count": 51, "spacing": 216},
 	# Overwhelm the west turret once, then leave time to cross and rebuild.
-	{"tick": 2214, "lane": "west", "enemy": "runner", "count": 5, "spacing": 45},
-	{"tick": 3600, "lane": "west", "enemy": "runner", "count": 34, "spacing": 216},
+	{"tick": 2214, "approach": "west", "enemy": "runner", "count": 5, "spacing": 45},
+	{"tick": 3600, "approach": "west", "enemy": "runner", "count": 34, "spacing": 216},
 ]
 
 

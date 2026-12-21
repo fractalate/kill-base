@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Schedule := preload("res://gameplay/spawning/schedule.gd")
+const ContentCatalog := preload("res://core/content_registry/catalog.gd")
 
 const ContentSource := preload("res://core/content_registry/content.gd")
 var Content: ContentSource = ContentSource.prototype()
@@ -57,7 +57,15 @@ func _test() -> void:
 	run._resolve_hits()
 	assert(world.hp[WALL] == 0 and run.player.hp == 90)
 	variant.priorities = ["unknown"]
-	assert(not Schedule.schedule_error(Content.waves, {"runner": variant}).is_empty())
+	assert(str(_variant_errors(variant)).contains("data.priorities"))
 	run.free()
 	print("Enemy priorities and contact passed")
 	quit()
+
+
+func _variant_errors(variant: Dictionary) -> PackedStringArray:
+	var definition := preload("res://core/content_registry/definition.gd").new()
+	definition.id = "enemy.variant_fixture"
+	definition.kind = "enemy"
+	definition.data = variant
+	return ContentCatalog.new(["res://packs", "res://gameplay/pickups"], {"fixture/variant.tres": definition}).errors()

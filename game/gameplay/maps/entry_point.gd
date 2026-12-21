@@ -1,7 +1,8 @@
 @tool
 extends Marker2D
 
-@export_enum("west", "east", "north", "south") var lane := "west"
+## Arbitrary stable ID; compass names are merely example labels.
+@export var entry_id := "west"
 @export var direction := Vector2.RIGHT
 
 

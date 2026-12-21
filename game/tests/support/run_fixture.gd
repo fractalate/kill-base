@@ -7,6 +7,8 @@ const Config := preload("res://core/session/run_config.gd")
 const Context := preload("res://core/session/run_context.gd")
 const Command := preload("res://core/session/command.gd")
 const Run := preload("res://core/session/run.tscn")
+const Encounters := preload("res://gameplay/maps/encounters.gd")
+const Encounter := preload("res://gameplay/maps/encounter.gd")
 const Runner := preload("res://gameplay/enemies/runner.gd")
 
 var configuration: Config
@@ -35,22 +37,42 @@ static func wave_configuration(waves: Array, overrides: Dictionary = {}) -> Conf
 	return map_configuration(null, waves, overrides)
 
 
-static func map_configuration(scene: PackedScene, waves: Array = [], overrides: Dictionary = {}) -> Config:
+static func map_configuration(scene: PackedScene, waves: Variant = [], overrides: Dictionary = {}) -> Config:
 	# Separate authored IDs: never alter shipped Resources or a resolved snapshot.
 	var setting := load("res://packs/settings/urban_japan/setting.tres").duplicate(true)
 	var map := load("res://packs/settings/urban_japan/maps/giant_crosswalk/map.tres").duplicate(true)
 	setting.id = "setting.system_fixture"
 	map.id = "map.system_fixture"
 	setting.data.maps = [map.id]
-	map.data.waves = waves.duplicate(true)
+	map.encounters = waves.duplicate(true) if waves is Encounters else encounters_for(waves)
 	if scene:
 		map.scene = scene
 	var catalog := Catalog.new(["res://packs", "res://gameplay/pickups"],
 		{"fixture/setting.tres": setting, "fixture/map.tres": map})
 	var values := overrides.duplicate(true)
+	if not map.encounters.stage_enabled and not values.has("run_type"):
+		values.run_type = "endless"
 	values.setting_id = setting.id
 	values.map_id = map.id
 	return resolve(values, catalog)
+
+
+static func encounters_for(waves: Array) -> Encounters:
+	# Convenience adapter for KB-41's small controlled tick/alias fixtures.
+	var result := Encounters.new()
+	result.stage_enabled = not waves.is_empty()
+	for wave in waves:
+		var encounter := Encounter.new()
+		for field in ["tick", "approach", "count", "spacing"]:
+			encounter.set(field, wave[field])
+		encounter.enemy_id = "enemy." + wave.enemy
+		result.stage.append(encounter)
+	if result.stage_enabled:
+		result.final_wave_tick = result.stage.back().tick
+		result.continuation.append(result.stage[0].duplicate(true))
+		result.continuation_repeat_ticks = result.continuation[0].tick + 1
+		result.continuation_count_growth = 1.25
+	return result
 
 
 func create_context(clock: Context.Clock = null, random: Context.RandomStreams = null) -> Context:

@@ -2,9 +2,10 @@
 extends "res://core/content_registry/definition.gd"
 
 # Catalog compiles the scene into values once. Runs never retain this Resource
-# or instantiate authoring nodes; encounter data remains map-local (KB-43).
+# or instantiate authoring nodes. Both geometry and encounters stay map-local.
 const MapRoot := preload("res://gameplay/maps/map_root.gd")
 @export var scene: PackedScene
+@export var encounters: MapEncounters
 
 
 func capture_layout() -> Dictionary:

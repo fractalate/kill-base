@@ -4,6 +4,10 @@ const Definition := preload("res://core/content_registry/definition.gd")
 const Routes := preload("res://gameplay/navigation/street_routes.gd")
 const EntryGeometry := preload("res://gameplay/navigation/entry_geometry.gd")
 const FrameGeometry := preload("res://core/content_registry/frame_geometry.gd")
+const Encounters := preload("res://gameplay/maps/encounters.gd")
+const Encounter := preload("res://gameplay/maps/encounter.gd")
+const Difficulty := preload("res://gameplay/maps/encounter_difficulty.gd")
+const EntryProgram := preload("res://gameplay/spawning/entry_program.gd")
 const MapDefinition := preload("res://gameplay/maps/map_definition.gd")
 const MeleeWeapon := preload("res://gameplay/equipment/melee_weapon.gd")
 const Config := preload("res://core/session/run_config.gd")
@@ -47,7 +51,11 @@ func _collect(folder: String) -> void:
 		if file.ends_with("/"):
 			_collect(path)
 		elif file.ends_with(".tres"):
-			var item := load(path) as Definition
+			var resource := load(path)
+			# Map-local resources are compiled through their owning MapDefinition.
+			if resource is Encounters or resource is Encounter or resource is Difficulty:
+				continue
+			var item := resource as Definition
 			if item == null:
 				_error(path, "resource", "expected a supported Definition")
 				continue
@@ -64,6 +72,9 @@ func _add(item: Definition, path: String) -> void:
 		if not item is MapDefinition:
 			_error(path, "script", "expected MapDefinition with an authored scene")
 		else:
+			if data.has("waves"):
+				_error(path, "data.waves", "move authored schedules to MapDefinition.encounters")
+			data.encounters = item.encounters.capture() if item.encounters else {}
 			data.layout = item.capture_layout()
 			data.tile = data.layout.get("tile", 16)
 			for problem in data.layout.get("errors", []):
@@ -135,6 +146,8 @@ func _validate() -> void:
 			_error(p, "kind", "unsupported definition kind '%s'" % item.kind)
 			continue
 		if not Values.valid(d):
+			if item.kind == "map":
+				_validate_map(item)
 			_error(p, "data", "expected finite authored values only")
 			continue
 		match item.kind:
@@ -255,23 +268,94 @@ func _validate_map(item: Dictionary) -> void:
 		var entry: Dictionary = layout.entry[lane]
 		if not entry.start.is_finite():
 			_error(p, "scene.entry." + lane, "expected finite start")
-	if not d.get("waves") is Array:
-		_error(p, "data.waves", "expected wave array")
+	_validate_encounters(item)
+
+
+# Sole authored wave validator. Schedule consumes already validated frozen values.
+func _validate_encounters(item: Dictionary) -> void:
+	var d: Dictionary = item.data
+	var p: String = "%s [%s]" % [item.source, item.id]
+	var authored: Dictionary = d.get("encounters", {})
+	d.waves = []
+	if authored.is_empty():
+		_error(p, "encounters", "missing MapEncounters resource")
 		return
-	var previous := 0
-	var lanes: Dictionary = layout.entry
-	for i in d.waves.size():
-		var wave: Variant = d.waves[i]
-		if not wave is Dictionary or not wave.get("tick") is int or wave.tick < previous or not wave.get("count") is int or wave.count <= 0 or not wave.get("spacing") is int or wave.spacing <= 0 or not lanes.has(wave.get("lane")):
-			_error(p, "data.waves[%d]" % i, "expected ordered nonnegative tick, positive count/spacing and known lane")
-			continue
-		previous = wave.tick
-		var found := false
-		for enemy in _records.values():
-			if enemy.kind == "enemy" and enemy.data.get("id") == wave.get("enemy"):
-				found = true
-		if not found:
-			_error(p, "data.waves[%d].enemy" % i, "unknown enemy alias '%s'" % wave.get("enemy"))
+	var origin: String = authored.source
+	if not origin.is_empty():
+		p += " / " + origin
+	for sequence in ["stage", "continuation"]:
+		var previous := 0
+		for i in authored[sequence].size():
+			var wave: Dictionary = authored[sequence][i]
+			var field := "encounters.%s[%d]" % [sequence, i]
+			wave.property = field
+			if not wave.has("tick"):
+				_error(p, field, "missing MapEncounter resource")
+				continue
+			var source: String = p + (" / " + wave.source if not wave.source.is_empty() else "")
+			if wave.tick < previous:
+				_error(source, field + ".tick", "expected sorted nonnegative arrival tick")
+			previous = maxi(previous, wave.tick)
+			if wave.count <= 0:
+				_error(source, field + ".count", "expected positive integer")
+			if wave.spacing < 0:
+				_error(source, field + ".spacing", "expected nonnegative ticks; zero dispatches a simultaneous burst")
+			if not wave.entry_program.is_empty():
+				var script := load(wave.entry_program) as Script
+				var parent := script.get_base_script() if script else null
+				while parent != null and parent != EntryProgram:
+					parent = parent.get_base_script()
+				if parent == null or not script.can_instantiate():
+					_error(source, field + ".entry_program", "expected concrete EntryProgram subclass")
+				else:
+					var program: EntryProgram = script.new()
+					var problem := program.configuration_error(wave.duplicate(true))
+					program.shutdown()
+					if not problem.is_empty():
+						_error(source, field + ".entry_program", problem)
+			elif not d.layout.entry.has(wave.approach):
+				_error(source, field + ".approach", "unknown scene EntryPoint '%s'" % wave.approach)
+			if _ref(source, field + ".enemy_id", wave.enemy_id, "enemy"):
+				wave.enemy = _records[wave.enemy_id].data.get("id", "")
+			var profile: Dictionary = wave.difficulty
+			if not profile.is_empty():
+				var profile_source: String = source + (" / " + profile.source if not profile.source.is_empty() else "")
+				var lengths := []
+				for key in ["count_multipliers", "hp_multipliers", "xp_multipliers", "bp_multipliers"]:
+					if not profile[key].is_empty():
+						lengths.append(profile[key].size())
+					for j in profile[key].size():
+						if not is_finite(float(profile[key][j])) or profile[key][j] <= 0:
+							_error(profile_source, field + ".difficulty.%s[%d]" % [key, j], "expected positive finite value")
+				if not lengths.is_empty() and lengths.any(func(length): return length != lengths[0]):
+					_error(profile_source, field + ".difficulty", "nonempty difficulty arrays must cover the same player counts")
+	if authored.stage_enabled:
+		if authored.stage.is_empty():
+			_error(p, "encounters.stage", "Stage requires scheduled encounters")
+		if authored.final_wave_tick < 0 or authored.stage.is_empty() or authored.stage.back().get("tick", -1) != authored.final_wave_tick:
+			_error(p, "encounters.final_wave_tick", "must name the latest Stage arrival; time alone never awards victory")
+		if authored.continuation.is_empty():
+			_error(p, "encounters.continuation", "Stage requires a Keep Fighting sequence")
+	elif not authored.stage.is_empty() or authored.final_wave_tick != -1:
+		_error(p, "encounters.stage_enabled", "disabled Stage must have no stage entries or final-wave marker")
+	if not authored.continuation.is_empty():
+		if authored.continuation_repeat_ticks <= 0 or authored.continuation_repeat_ticks <= authored.continuation.back().get("tick", 0):
+			_error(p, "encounters.continuation_repeat_ticks", "expected positive period beyond the last continuation arrival")
+		if not is_finite(authored.continuation_count_growth) or authored.continuation_count_growth <= 1.0:
+			_error(p, "encounters.continuation_count_growth", "expected finite growth above 1 for escalating continuation")
+	d.waves = authored.stage
+
+
+func _map_waves(map: Dictionary) -> Array:
+	return map.data.encounters.stage + map.data.encounters.continuation
+
+
+func _wave_origin(map: Dictionary, wave: Dictionary) -> String:
+	var path: String = map.source + " [" + map.id + "]"
+	for source in [map.data.encounters.source, wave.source]:
+		if not source.is_empty():
+			path += " / " + source
+	return path + ": " + wave.property
 
 
 func _pool_kind(pool: String) -> String:
@@ -327,6 +411,8 @@ func configuration_errors(config: Config) -> PackedStringArray:
 			problems.append("%s: data.gun: required for turret" % _records[building_id].source)
 	var map: Dictionary = _records[c.map_id]
 	var layout: Dictionary = map.data.layout
+	if c.run_type == "stage" and not map.data.encounters.stage_enabled:
+		problems.append("%s [%s]: encounters.stage_enabled: Stage requires finale and continuation data" % [map.source, map.id])
 	for placement in layout.placements + layout.foundations:
 		if placement.building_id not in pools.buildings:
 			problems.append("%s: scene.%s.building: '%s' outside eligible_content.buildings" % [map.source, placement.source, placement.building_id])
@@ -342,9 +428,9 @@ func configuration_errors(config: Config) -> PackedStringArray:
 		if alias in aliases:
 			problems.append("RunConfig.eligible_content.enemies: duplicate alias '%s'" % alias)
 		aliases.append(alias)
-	for wave in _records[c.map_id].data.waves:
-		if wave.enemy not in aliases:
-			problems.append("%s: data.waves.enemy: '%s' outside eligible_content.enemies" % [_records[c.map_id].source, wave.enemy])
+	for wave in _map_waves(map):
+		if wave.enemy_id not in pools.enemies:
+			problems.append("%s.enemy_id: '%s' outside eligible_content.enemies" % [_wave_origin(map, wave), wave.enemy_id])
 	if problems.is_empty():
 		var foundations: Array[Rect2] = []
 		var structures: Array[Rect2] = []
@@ -353,17 +439,16 @@ func configuration_errors(config: Config) -> PackedStringArray:
 		for placement in layout.placements:
 			structures.append(placement.rect)
 		var geometry := FrameGeometry.new(_frames)
-		for i in map.data.waves.size():
-			var wave: Dictionary = map.data.waves[i]
-			for enemy_id in pools.enemies:
-				var enemy: Dictionary = _records[enemy_id].data
-				if enemy.id != wave.enemy:
-					continue
-				var error := EntryGeometry.entry_error(wave.lane, enemy, layout.entry[wave.lane].start,
-					[enemy.sprite], layout.bounds, layout.entry, geometry, foundations, structures,
-					Routes.new(enemy.size, foundations, layout.bounds))
-				if not error.is_empty():
-					problems.append("%s: scene.entry.%s / data.waves[%d]: %s" % [map.source, wave.lane, i, error])
+		for wave in _map_waves(map):
+			# Arbitrary program outputs are validated at each runtime attempt, not predicted.
+			if not wave.entry_program.is_empty():
+				continue
+			var enemy: Dictionary = _records[wave.enemy_id].data
+			var error := EntryGeometry.entry_error(wave.approach, enemy, layout.entry[wave.approach].start,
+				[enemy.sprite], layout.bounds, layout.entry, geometry, foundations, structures,
+				Routes.new(enemy.size, foundations, layout.bounds))
+			if not error.is_empty():
+				problems.append("%s.approach / scene.entry.%s: %s" % [_wave_origin(map, wave), wave.approach, error])
 	if setting.default_enemy not in aliases:
 		problems.append("RunConfig.eligible_content.enemies: missing default enemy '%s'" % setting.default_enemy)
 	return problems

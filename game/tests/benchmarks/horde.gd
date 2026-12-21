@@ -35,7 +35,7 @@ func _measure() -> void:
 	for index in options.runs:
 		var waves := []
 		for lane in ["west", "east", "north", "south"]:
-			waves.append({"tick": 60, "lane": lane, "enemy": "runner", "count": 16, "spacing": 60})
+			waves.append({"tick": 60, "approach": lane, "enemy": "runner", "count": 16, "spacing": 60})
 		var fixture := Fixture.new(Fixture.wave_configuration(waves, {"seed": options.seed + index}))
 		fixture.mount(root, false, null, Profiled)
 		fixtures.append(fixture)

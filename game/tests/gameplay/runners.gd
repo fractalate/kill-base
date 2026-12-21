@@ -16,10 +16,6 @@ func _initialize() -> void:
 
 
 func _test() -> void:
-	for key in ["tick", "spacing", "count", "enemy", "lane"]:
-		var bad := Content.waves.duplicate(true)
-		bad[1][key] = "unknown" if key in ["enemy", "lane"] else -1
-		assert(Schedule.schedule_error(bad).contains("wave 1"))
 	var run := Run.instantiate()
 	root.add_child(run)
 	await physics_frame

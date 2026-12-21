@@ -4,7 +4,7 @@ extends Node2D
 const Placement := preload("res://gameplay/maps/building_placement.gd")
 const Foundation := preload("res://gameplay/maps/foundation.gd")
 const Spawn := preload("res://gameplay/maps/defender_spawn.gd")
-const Lane := preload("res://gameplay/maps/entry_lane.gd")
+const EntryPoint := preload("res://gameplay/maps/entry_point.gd")
 @export var bounds := Rect2i(0, 0, 1280, 720)
 @export_range(1, 256) var tile := 16
 
@@ -61,13 +61,13 @@ func capture_layout() -> Dictionary:
 		elif node is Spawn:
 			spawns += 1
 			result.spawn = point
-		elif node is Lane:
-			if result.entry.has(node.lane):
-				result.errors.append("%s.lane: duplicate lane '%s'" % [path, node.lane])
-			var inward: Vector2 = {"west": Vector2.RIGHT, "east": Vector2.LEFT, "north": Vector2.DOWN, "south": Vector2.UP}.get(node.lane, Vector2.ZERO)
-			if node.direction != inward or inward == Vector2.ZERO:
-				result.errors.append("%s.direction: expected inward unit direction" % path)
-			result.entry[node.lane] = {"start": point, "direction": node.direction}
+		elif node is EntryPoint:
+			if node.entry_id.is_empty() or result.entry.has(node.entry_id):
+				result.errors.append("%s.entry_id: empty or duplicate entry ID '%s'" % [path, node.entry_id])
+			if not node.direction.is_finite() or node.direction.is_zero_approx():
+				result.errors.append("%s.direction: expected finite nonzero vector toward the map" % path)
+			result.entry[node.entry_id] = {"start": point, "direction": node.direction.normalized()}
+
 	if cores != 1:
 		result.errors.append("placements: expected exactly one Core")
 	if spawns != 1:

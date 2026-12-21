@@ -7,7 +7,9 @@ var Content: ContentSource = ContentSource.prototype()
 const Ground := preload("res://gameplay/navigation/ground.gd")
 const CONTACT_MARGIN := 0.2
 
-var entry_lane := ""
+var entry_id := ""
+var entry_direction := Vector2.ZERO
+var entry_boundaries: Array[StaticBody2D] = []
 var entry_boundary: StaticBody2D
 var manual_entry := false
 var revealed := false
@@ -39,26 +41,37 @@ func _ready() -> void:
 			definition.get("hitbox", Rect2()))
 
 
-func begin_entry(world: Node2D, lane: String, stepped: bool) -> void:
+func begin_entry(world: Node2D, id: String, stepped: bool, generated: Dictionary = {}) -> void:
 	Content = world.Content
-	entry_lane = lane
+	entry_id = id
 	manual_entry = stepped
-	var direction: Vector2 = Content.entries[lane].direction
-	facing = -1 if direction.x < 0 else 1
-	waypoint = Content.entries[lane].start + direction * 104
-	entry_boundary = world.boundaries[lane]
-	add_collision_exception_with(entry_boundary)
+	var approach: Dictionary = generated if not generated.is_empty() else Content.entries[id]
+	entry_direction = approach.direction.normalized()
+	facing = -1 if entry_direction.x < 0 else 1
+	waypoint = preload("res://gameplay/navigation/entry_geometry.gd").ingress(position, entry_direction, definition.size, Content.bounds).goal
+	var footprint := Rect2(position - Vector2(definition.size) / 2, definition.size)
+	var bounds := Rect2(Content.bounds)
+	var outside := {"west": footprint.position.x < bounds.position.x,
+		"east": footprint.end.x > bounds.end.x,
+		"north": footprint.position.y < bounds.position.y,
+		"south": footprint.end.y > bounds.end.y}
+	for edge in outside:
+		if outside[edge]:
+			entry_boundaries.append(world.boundaries[edge])
+			add_collision_exception_with(world.boundaries[edge])
+	entry_boundary = entry_boundaries[0] if not entry_boundaries.is_empty() else null
 
 
 func advance_entry(distance: float) -> void:
-	var inward: Vector2 = Content.entries[entry_lane].direction
-	var goal := position + inward * distance
-	var hit := move_and_collide(inward * distance, false, 0.0)
+	var goal := position + entry_direction * distance
+	var hit := move_and_collide(entry_direction * distance, false, 0.0)
 	# Discard subpixel recovery from the restored edge on an unobstructed test step.
 	if manual_entry and not hit and position.distance_to(goal) < 0.001:
 		position = goal
 	if entry_boundary and Rect2(Content.bounds).encloses(ground.footprint()):
-		remove_collision_exception_with(entry_boundary)
+		for edge in entry_boundaries:
+			remove_collision_exception_with(edge)
+		entry_boundaries.clear()
 		entry_boundary = null
 
 

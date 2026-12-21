@@ -17,9 +17,11 @@ save the scene and run the project with F5. Restart the run after changing conte
   override its building's footprint; `(0, 0)` uses the shared size. It may straddle
   the map edge: the full rectangle still blocks movement, routing and shots.
 - **DefenderSpawn**: top-left of the selected Defender's ground footprint.
-- **EntryLane** (`west_entry`, etc.): `lane`, center `position` outside the map,
-  and inward unit `direction`. Enemies walk in gradually; their whole footprint
-  and registered art must start offscreen. Current lanes are west/east/north/south.
+- **EntryPoint** (`west_entry`, etc., `entry_point.gd`): arbitrary `entry_id`,
+  center `position` outside the map, and `direction` toward the map. Any finite
+  nonzero vector is accepted and normalized, including diagonals. Compass labels
+  are sample IDs. Enemies walk in gradually; their whole footprint and registered
+  art must start offscreen. Programmed entries need no scene point at all.
 
 Green rectangles show ground footprints, yellow dots show bottom-center art
 anchors, orange arrows show entry directions, and the blue border shows bounds.
@@ -51,16 +53,143 @@ those values and definition records; gameplay never loads the scene again.
 Collision, targeting, repairs/rebuilds and views use that same detached geometry.
 Map nodes contain no combat, reward or store logic.
 
-KB-43 owns the next step: inspectable encounter resources replacing `data.waves`
-and the existing scheduling validation. Preserve this placement boundary and the
-shared `navigation/entry_geometry.gd` validator. KB-44 will copy both the scene and
-map-specific encounter resources under a second stable map ID; helper scripts and
-shared actor/building definitions can be reused. The currently shipped scene is
-still the original Crosswalk layout with its original schedule.
+## Editing encounters
 
-Run `tools/game-test map_authoring geometry runners rebuild entry content_catalog`
-from the repository root. `map_authoring` saves/reloads a temporary edited scene,
-checks exact ground geometry and independent physics worlds through KB-41's
-`Fixture.map_configuration`, verifies placement-specific definitions, then checks
-reconstruction, restart and actionable validation failures. It does not simulate
-human mouse operations in the editor.
+Select `giant_crosswalk/map.tres` in the FileSystem dock and expand **Encounters**,
+or open its map-local `encounters.tres` directly. `MapEncounters.stage` and
+`.continuation` are typed arrays of `MapEncounter` resources. Expand an element:
+
+- `tick`: arrival time at 60 ticks/second; entries must be sorted, ties are allowed.
+- `approach`: an arbitrary scene `EntryPoint.entry_id`, such as `west`,
+  `corner_roof_gap` or any other label. With `entry_program`, this is only a
+  diagnostic fallback label and requires no corresponding point.
+- `enemy_id`: stable catalog ID, e.g. `enemy.runner`; the enemy must be eligible
+  in the selected run. A boss uses the same entry fields and is optional.
+- `count`: positive integer; `spacing`: nonnegative ticks, with **0** emitting
+  the whole count simultaneously. Spawn attempt `n` is due at
+  `tick + n * spacing`, starting with `n = 0`. Earlier enemies remain alive.
+- `difficulty`: optional `EncounterDifficulty` resource with count, HP, XP and BP
+  multiplier arrays. Index 0 describes difficulty count 1. Empty arrays mean no
+  override; nonempty arrays must have equal lengths and positive finite values.
+  Count multipliers apply to the encounter's base count, preserving map differences.
+  KB-69 owns executing scaling, rounding and counts beyond the authored profile.
+
+`final_wave_tick` must match the latest Stage arrival. Multiple groups may share
+that time. It describes the start of the final wave, even while earlier groups
+are still dispatching. It never awards victory. With `stage_enabled`, both Stage
+entries and a continuation sequence are required. Disabling Stage prevents a
+Stage run from resolving; empty no-Stage content is useful for controlled fixtures.
+
+Continuation ticks are relative to the continuation start. Its positive
+`continuation_repeat_ticks` must exceed the last arrival tick, and
+`continuation_count_growth` must be finite and greater than 1. These and difficulty
+profiles are frozen, validated authoring data for KB-69/70; the current scheduler
+executes Stage entries only. KB-70 owns settled victory after all dispatched and
+carried enemies die and a Defender survives, then starting continuation. Neither
+an elapsed timestamp nor a boss label signals victory.
+
+Crosswalk Stage defaults are 50 west Runners at tick 54 and 50 east Runners at
+tick 84, with spacing 216. These were restored after the successful three-north
+Inspector validation, so KB-44 can compare B against the original A baseline. The two-player multipliers,
+final-wave marker at 84 and repeating Keep Fighting example (60 west Runners,
+relative tick 120, spacing 120, period 8000, count growth 1.25) are **provisional**,
+not accepted balance or implemented lifecycle behavior.
+
+For a short Inspector check, edit the **existing Stage element 0**. Keep the
+Stage array size at **2**; expanding element 0 uses its small arrow, not **Add
+Element**. Set tick **60**, count **3**, spacing **30**, approach **north**. Leave the
+second element and `final_wave_tick = 84` unchanged. Save and restart with F5.
+Select ordinary **Giant Crosswalk** (P01/P03 use controlled scenario schedules).
+Three north arrivals are scheduled at 1, 1.5 and 2 seconds; east arrivals continue.
+Art walks into view shortly after dispatch. Restore element 0 to tick **54**,
+count **50**, spacing **216**, approach **west**, then save after checking.
+
+The Remote run node's `events` array records exact
+`[tick, "spawn", serial, approach_id, position]` attempts. To check an invalid approach,
+change the first approach to `missing`, save and restart: pre-Start diagnostics name
+the map ID, resource and `encounters.stage[0].approach`. Restore it afterward.
+
+Entries are ordered by tick. Adding a third entry at tick 60 after the existing
+tick 84 entry is invalid; edit the existing first entry for the check above. A
+final-wave-marker error can accompany an unsorted sequence. For a deliberately
+added encounter, place it in tick order and keep the marker at the latest arrival.
+
+## Code editing and generated entries
+
+`.tres` and `.tscn` are plain text; code and the Inspector edit the same authored
+values. Tools can also instantiate/duplicate MapEncounters, set its exported
+properties and save it with `ResourceSaver`. Save and restart to resolve new
+content; live gameplay uses the frozen values from Start.
+
+For a ring, set an encounter's `entry_program` to
+`res://gameplay/spawning/programs/inward_ring.gd`, count to **32**, spacing to **0**.
+This emits a full circle outside the map at the arrival tick, directed inward.
+No named scene entries are needed. Optional `entry_parameters` are `radius`
+(pixels; omitted means half the map diagonal plus 64), `phase` (radians) and
+`rotation_per_tick` (radians per authority tick). A larger footprint/art may need
+more radius. This is a reusable example, not new shipped Crosswalk tuning. The
+three-north-enemy check is recorded in KB-43; Crosswalk defaults are restored.
+
+Custom `.gd` programs extend `res://gameplay/spawning/entry_program.gd` and implement:
+
+```gdscript
+func sample(encounter: Dictionary, index: int, tick: int,
+        rng: RandomNumberGenerator) -> Dictionary:
+    var center := Rect2(world.Content.bounds).get_center()
+    var angle := TAU * index / float(encounter.count)
+    var start := center + Vector2.from_angle(angle) * 900.0
+    return {"start": start, "direction": start.direction_to(center)}
+```
+
+Each encounter/run gets its own program instance and a bound live `world`.
+`index` is the zero-based spawn attempt, `tick` the current authority tick; the
+supplied RNG is the run's named `waves` stream. A program can vary origins/vectors
+with time or live run state. Optional `id` labels diagnostics. Each enemy captures
+its own direction at spawn, so later samples do not redirect earlier enemies.
+`configuration_error(encounter)` optionally checks parameters before Start and
+must work without a bound world. Shutdown releases the bound world.
+
+Catalog freezes only the program script path and parameter values. It validates
+the program type/schema before Start; arbitrary future outputs are checked at
+**each runtime attempt**, never claimed to be predicted by preflight. Invalid
+vectors, on-screen starts and blocked/unreachable approaches produce
+`enemy_entry_rejected` events and `Schedule.rejected` records with the map,
+resource/property, program and attempt. Attempts are consumed; retry policy
+remains with KB-69. Static named approaches still receive geometry preflight.
+
+The common geometry path supports arbitrary distant origins, full-footprint
+ray entry and exact diagonal sweeps. Corner entrants temporarily ignore both
+crossed map edges and restore them when fully inside. Foundations and structures
+still block motion. Programs are paused with the authority clock, isolated per
+run and released before world teardown; reentrant dispatch is rejected.
+
+Catalog compiles these resources into value-only `data.encounters` with their
+property/resource provenance. `data.waves` is a derived Stage view for the current
+scheduler, not an authoring input; legacy authored `data.waves` is rejected.
+`Catalog._validate_encounters/configuration_errors` owns pre-Start validation.
+Both Stage and continuation approaches use the shared
+`navigation/entry_geometry.gd`, including offscreen art/footprints and routing.
+The live scheduler rechecks current geometry and preserves the run's `waves` RNG
+stream. No Resource or scene node crosses into RunConfig.
+
+For KB-44, copy `map.tscn`, `map.tres` and `encounters.tres` into map B's directory,
+point B's MapDefinition at its two files, and assign its own stable map ID/name.
+Keep B's encounter/profile subresources inside B's file. Share scripts and
+actor/building definitions; edit B's ordinary base counts independently. Register
+B in the setting and selection consumers without hard-coding map buttons.
+
+Run `tools/game-test arbitrary_entries encounter_authoring map_authoring geometry runners rebuild entry content_catalog`.
+`encounter_authoring` saves/reloads temporary encounter and map resources, verifies
+exact dispatch, pause/restart, frozen copies, optional bosses and pre-Start errors.
+`map_authoring` saves/reloads temporary edited scenes and checks ground geometry,
+building definitions and independent worlds. Both reuse KB-41's
+`Fixture.map_configuration(scene, waves_or_encounters, overrides)`; its array
+adapter remains available for controlled legacy fixtures. Empty arrays select
+no-Stage/Endless test content unless the caller explicitly requests another type.
+These checks do not simulate human mouse operations in the editor.
+
+`arbitrary_entries` saves/reloads a ring resource, emits 32 simultaneous outside
+origins, checks inward convergence and boundary restoration, accepts a diagonal
+named point, exercises time-varying code, seeded replay, pause, two-run isolation,
+live rejection and reentrant shutdown. On a graphical display it also compares
+the diagonal entrant's clipped pixels with its registered art.

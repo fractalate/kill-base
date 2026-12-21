@@ -96,7 +96,7 @@ different world, independent config/clock/RNG and one scripted Defender. Legal
 24-pixel grid candidates are deterministically shuffled, excluding 128 pixels
 around the Defender. Blocked candidates are counted; failure to place the entire
 requested crowd fails the command. Four normal boundary schedules add an enemy
-per lane at ticks 60, 120, 180 and so on (16 per lane total).
+per approach at ticks 60, 120, 180 and so on (16 per approach total).
 
 The initial crowd and Defender receive **1,000,000 current HP** to sustain the
 experiment. This is controlled setup, not shipped tuning. All actors still move,
@@ -153,10 +153,56 @@ The future DEBUG menu and 4–8 participant visual horde remain with their owner
 
 See [in-project map authoring help](../game/gameplay/maps/README.md) for editable
 nodes, coordinate conventions and the frozen layout boundary.
-`Fixture.map_configuration(scene, waves, overrides)` extends the KB-41 builder
+`Fixture.map_configuration(scene, waves_or_encounters, overrides)` extends the KB-41 builder
 with a supplied PackedScene, using the same detached setting/map IDs and catalog
 validation. `wave_configuration` delegates to it with the shipped scene.
 `tools/game-test map_authoring` saves/reloads a temporary edited scene and tests
 fractional colliders/anchors, foundation sizes, placement references, live target
 selection, collision/line blocking, safe reconstruction, isolated restart and
 pre-Start validation errors. Shipped content is unchanged by this fixture.
+
+
+## Encounter resource fixtures
+
+`tools/game-test encounter_authoring` saves and reloads temporary `MapEncounters`
+and `MapDefinition` resources, then checks exact dispatch ticks/approaches/counts in a
+real run, solo pause, deterministic restart, frozen source isolation, final-wave
+metadata with and without a controlled boss, and pre-Start resource/property
+errors. A blocked larger continuation footprint and an on-screen footprint use
+the production shared entry validator. The boss is controlled test content, not a
+new shipped enemy. Runtime Stage victory and difficulty/continuation execution
+remain with KB-69/70.
+
+`Fixture.map_configuration` accepts either a typed MapEncounters or the existing
+array of tick/approach/enemy-alias/count/spacing dictionaries. `encounters_for` adapts
+those small controlled arrays into typed resources with fixture-only finale and
+continuation data, so Catalog remains the sole authored schedule validator. Empty
+arrays disable Stage and default the fixture to Endless; an explicit Stage
+request still fails preflight without finale/continuation data. See the
+[in-project help](../game/gameplay/maps/README.md#editing-encounters) for the schema
+and reproducible Inspector edits. Headless round trips do not establish human
+editor usability; that remains a user validation step.
+
+
+## Arbitrary and programmatic entries
+
+`tools/game-test arbitrary_entries` uses KB-41's Fixture.map_configuration with
+both clear controlled geometry and the real Crosswalk geometry. It checks a
+32-enemy simultaneous ring of outside origins with no named entries, movement
+inward and restoration of both corner boundary colliders, custom named diagonal
+points, saved program resources, time-varying angles, seeded two-run replay,
+pause, runtime rejection and reentrant shutdown. A live blocker added after
+preflight is respected. Under a graphical display it additionally compares the
+corner entrant's clipped painted pixels with registered art. Example:
+
+```sh
+xvfb-run -a build/godot --path game --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/integration/arbitrary_entries.gd
+```
+
+The real schema is in [code editing and generated entries](../game/gameplay/maps/README.md#code-editing-and-generated-entries).
+Resource/script paths and parameter values are frozen; EntryProgram instances
+and their world bindings belong only to a run. Compass IDs are convenience names,
+with no fixed directional set. `MapEncounter.approach` and EntryPoint.entry_id
+replace the former lane field; fixture arrays/events now use `approach` too.
+Zero spacing is valid for a simultaneous burst. Deferred KB-69/70 lifecycle work
+still does not execute continuation or apply difficulty profiles.

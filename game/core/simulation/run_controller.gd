@@ -64,6 +64,7 @@ func _enter_tree() -> void:
 	defender.weapon = Content.weapon
 	defender.presentation_enabled = presentation_enabled
 	schedule.Content = Content
+	schedule.entry_rejected.connect(_entry_rejected)
 	if not scenario_script:
 		schedule.waves = Content.waves
 	drops.Content = Content
@@ -130,6 +131,7 @@ func _ensure_context(is_multiplayer_run: bool) -> void:
 
 
 func _exit_tree() -> void:
+	schedule.shutdown()
 	if context:
 		context.shutdown()
 
@@ -223,7 +225,7 @@ func _update_hud() -> void:
 	$World/Combat.refresh()
 	for runner in runners:
 		if $World.catalog.first_visible(runner, Content.bounds):
-			events.append([ticks, "first_visible", runner.serial, runner.entry_lane, runner.position])
+			events.append([ticks, "first_visible", runner.serial, runner.entry_id, runner.position])
 	$HUD.refresh(self)
 
 
@@ -253,8 +255,13 @@ func _maintain() -> void:
 	rules._maintain()
 
 
-func spawn_entry(lane: String, variant: Dictionary, spawn: Vector2, stepped: bool) -> String:
-	var error: String = $World.entry_error(lane, variant, spawn, [variant.sprite])
+func _entry_rejected(details: Dictionary) -> void:
+	events.append([ticks, "rejected", details.reason])
+	semantic(&"enemy_entry_rejected", details)
+
+
+func spawn_entry(id: String, variant: Dictionary, spawn: Vector2, stepped: bool, generated: Dictionary = {}) -> String:
+	var error: String = $World.entry_error(id, variant, spawn, [variant.sprite], generated)
 	if not error.is_empty():
 		events.append([ticks, "rejected", error])
 		return error
@@ -264,10 +271,10 @@ func spawn_entry(lane: String, variant: Dictionary, spawn: Vector2, stepped: boo
 	next_serial += 1
 	runner.position = spawn
 	$World.add_child(runner)
-	runner.begin_entry($World, lane, stepped)
+	runner.begin_entry($World, id, stepped, generated)
 	runners.append(runner)
-	events.append([ticks, "spawn", runner.serial, lane, spawn])
-	semantic(&"enemy_spawned", {"serial": runner.serial, "lane": lane, "position": spawn})
+	events.append([ticks, "spawn", runner.serial, id, spawn])
+	semantic(&"enemy_spawned", {"serial": runner.serial, "approach": id, "position": spawn})
 	return ""
 
 

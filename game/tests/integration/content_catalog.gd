@@ -98,15 +98,14 @@ func _test() -> void:
 	invalid = Catalog.new(["res://packs", "res://gameplay/pickups"], broken)
 	assert(str(invalid.errors()).contains("unsupported definition kind"))
 	broken = fixture_sources()
-	broken["fixture/second.tres"].data.waves[0].count = -1
+	broken["fixture/second.tres"].encounters.stage[0].count = -1
 	invalid = Catalog.new(["res://packs", "res://gameplay/pickups"], broken)
-	assert(str(invalid.errors()).contains("fixture/second.tres: data.waves[0]"))
+	assert(str(invalid.errors()).contains("encounters.stage[0].count"))
 	for case in [
 		["fixture/setting.tres", "maps", false],
 		["fixture/setting.tres", "enemy_packs", true],
 		["fixture/setting.tres", "buildings", false],
 		["fixture/setting.tres", "scenario", false],
-		["fixture/second.tres", "waves", false],
 		["fixture/rin.tres", "hp", "wrong"],
 		["fixture/rin.tres", "size", false],
 	]:
