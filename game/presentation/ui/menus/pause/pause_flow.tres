@@ -1,6 +1,6 @@
 [gd_resource type="Resource" format=3 uid="uid://bw2ksumc23vw4"]
 
-[ext_resource type="Script" uid="uid://cqw1ltqm7e1p5" path="res://presentation/ui/menus/pause_flow.gd" id="1"]
+[ext_resource type="Script" uid="uid://cqw1ltqm7e1p5" path="res://presentation/ui/menus/pause/pause_flow.gd" id="1"]
 
 [resource]
 script = ExtResource("1")

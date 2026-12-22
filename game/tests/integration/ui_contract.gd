@@ -1,14 +1,15 @@
 extends SceneTree
 
+const Menu := preload("res://tests/support/menu_driver.gd")
 const Main := preload("res://main.tscn")
 const Fixture := preload("res://tests/support/run_fixture.gd")
-const PauseScreen := preload("res://presentation/ui/menus/pause_screen.tscn")
+const PauseScreen := preload("res://presentation/ui/menus/pause/pause_screen.tscn")
 var _folders: Array[DirAccess] = []
 var _controlled_run: Node
 
 
 class FlowProbe:
-	extends "res://presentation/ui/menus/pause_flow.gd"
+	extends "res://presentation/ui/menus/pause/pause_flow.gd"
 	var activations := 0
 
 	func handle(action: StringName) -> StringName:
@@ -103,7 +104,7 @@ func _domain_trace(run: Node) -> Array:
 
 
 func _launch_b(main: Node) -> void:
-	main.launcher.button_for(&"launch_map", {"map_id": "map.giant_crosswalk_b"}).pressed.emit()
+	Menu.start(main, "map.giant_crosswalk_b")
 	_controlled_run = main.run
 	_freeze()
 
@@ -123,8 +124,9 @@ func _test() -> void:
 		root.add_child(main)
 		await process_frame
 		var preview: Node = main.run
-		main.launcher.action_requested.emit(&"launch_map", {"map_id": "map.missing"})
-		assert(main.run == preview and main.router.screen == &"launcher" and not main.feedback.is_empty())
+		main.launcher.button_for(&"single_player").pressed.emit()
+		main.map_screen.action_requested.emit(&"pick_map", {"map_id": "map.missing"})
+		assert(main.run == preview and main.router.screen == &"map" and not main.feedback.is_empty())
 		_launch_b(main)
 		var context: RefCounted = main.run.context
 		var frozen: Dictionary = context.config.snapshot()
@@ -168,9 +170,9 @@ func _test() -> void:
 		# A changed Back destination is purely flow policy, without any scene edit.
 		main.pause_flow.back_action = &"open_launcher"
 		main._show_menu()
-		var old_button: Button = main.launcher.all_buttons()[0]
+		var old_button: Button = main.map_screen.all_buttons().back()
 		await _pad(JOY_BUTTON_B)
-		assert(main.router.screen == &"launcher" and not main.started and context.closed)
+		assert(main.router.screen == &"map" and not main.started and context.closed)
 		assert(main.selected_map_id == "map.giant_crosswalk_b")
 		# The retained model is separate from the live run; choosing B again creates fresh authority.
 		_launch_b(main)
@@ -180,7 +182,7 @@ func _test() -> void:
 		main._show_defeat()
 		assert(not main.pause_screen.button_for(&"open_launcher").disabled)
 		main.pause_screen.button_for(&"open_launcher").pressed.emit()
-		assert(current.closed and main.router.screen == &"launcher")
+		assert(current.closed and main.router.screen == &"map")
 		main.free()
 		await process_frame
 		assert(context.command_completed.get_connections().is_empty())
@@ -220,7 +222,7 @@ func _screen_contract() -> void:
 
 func _flow_contract() -> void:
 	var main := Main.instantiate()
-	var button := preload("res://presentation/ui/menus/action_button.tscn").instantiate()
+	var button := preload("res://presentation/ui/menus/shared/action_button.tscn").instantiate()
 	button.action = &"local_example"
 	button.text = "Local action"
 	main.pause_screen.button_for(&"resume").get_parent().add_child(button)

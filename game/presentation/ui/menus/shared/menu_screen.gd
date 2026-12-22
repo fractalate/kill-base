@@ -2,8 +2,8 @@ extends Control
 
 signal action_requested(action: StringName, payload: Dictionary)
 
-const ActionButton := preload("res://presentation/ui/menus/action_button.gd")
-const FocusPolicy := preload("res://presentation/ui/menus/focus_policy.gd")
+const ActionButton := preload("res://presentation/ui/menus/shared/action_button.gd")
+const FocusPolicy := preload("res://presentation/ui/menus/shared/focus_policy.gd")
 
 @export var heading: Label
 @export var details: Label
@@ -33,6 +33,9 @@ func _ready() -> void:
 
 
 func present(model: Dictionary, preferred_focus: StringName = &"") -> void:
+	var focused := get_viewport().gui_get_focus_owner() as ActionButton
+	var retained_action: StringName = focused.action if focused and is_ancestor_of(focused) else &""
+	var retained_payload: Dictionary = focused.payload.duplicate(true) if retained_action != &"" else {}
 	heading.text = model.get("heading", "")
 	details.text = model.get("details", "")
 	hint.text = model.get("hint", "")
@@ -67,6 +70,13 @@ func present(model: Dictionary, preferred_focus: StringName = &"") -> void:
 		button.action_requested.connect(_forward)
 		_choices.append(button)
 	focus_policy.apply(all_buttons(), preferred_focus, model.get("focus_context", &""))
+	var target := button_for(retained_action, retained_payload) if retained_action != &"" else null
+	if target == null and model.has("selected_payload"):
+		for button in _choices:
+			if button.payload == model.selected_payload:
+				target = button
+	if target and target.is_visible_in_tree() and not target.disabled:
+		target.grab_focus()
 
 
 func all_buttons() -> Array:

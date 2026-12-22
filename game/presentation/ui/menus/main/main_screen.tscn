@@ -1,0 +1,111 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://presentation/ui/menus/shared/menu_screen.gd" id="1"]
+[ext_resource type="Theme" path="res://presentation/ui/menus/shared/menu_theme.tres" id="2"]
+[ext_resource type="Resource" path="res://presentation/ui/menus/main/main_screen_focus.tres" id="3"]
+[ext_resource type="PackedScene" path="res://presentation/ui/menus/shared/action_button.tscn" id="4"]
+
+[node name="MainScreen" type="Control" node_paths=PackedStringArray("heading", "details", "hint", "panel")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2")
+script = ExtResource("1")
+heading = NodePath("Center/Panel/Content/Heading")
+details = NodePath("Center/Panel/Content/Details")
+hint = NodePath("Center/Panel/Content/Hint")
+panel = NodePath("Center/Panel")
+focus_policy = ExtResource("3")
+
+[node name="Shade" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.025, 0.04, 0.1, 0.72)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(564, 0)
+layout_mode = 2
+
+[node name="Content" type="VBoxContainer" parent="Center/Panel"]
+layout_mode = 2
+
+[node name="Heading" type="Label" parent="Center/Panel/Content"]
+layout_mode = 2
+theme_type_variation = &"MenuHeading"
+text = "Kill Base"
+horizontal_alignment = 1
+
+[node name="Details" type="Label" parent="Center/Panel/Content"]
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+theme_type_variation = &"MenuDetails"
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Actions" type="VBoxContainer" parent="Center/Panel/Content"]
+layout_mode = 2
+
+[node name="Hint" type="Label" parent="Center/Panel/Content"]
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+theme_type_variation = &"MenuHint"
+text = "Enter   Select"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Solo" parent="Center/Panel/Content/Actions" instance=ExtResource("4")]
+layout_mode = 2
+text = "Single Player"
+action = &"single_player"
+
+[node name="Multiplayer" parent="Center/Panel/Content/Actions" instance=ExtResource("4")]
+layout_mode = 2
+text = "Multiplayer — unavailable"
+action = &"multiplayer"
+disabled = true
+
+[node name="Store" parent="Center/Panel/Content/Actions" instance=ExtResource("4")]
+layout_mode = 2
+text = "Store — unavailable"
+action = &"store"
+disabled = true
+
+[node name="Options" parent="Center/Panel/Content/Actions" instance=ExtResource("4")]
+layout_mode = 2
+text = "Options — unavailable"
+action = &"options"
+disabled = true
+
+[node name="Quit" parent="Center/Panel/Content/Actions" instance=ExtResource("4")]
+layout_mode = 2
+text = "Quit"
+action = &"quit"
+
+[node name="Debug" parent="." instance=ExtResource("4")]
+layout_mode = 0
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -142.0
+offset_top = -62.0
+offset_right = -24.0
+offset_bottom = -24.0
+text = "DEBUG"
+action = &"open_debug"

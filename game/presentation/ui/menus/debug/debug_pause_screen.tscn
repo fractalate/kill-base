@@ -1,11 +1,11 @@
-[gd_scene format=3 uid="uid://cu1cl02chxcjk"]
+[gd_scene format=3]
 
-[ext_resource type="Script" uid="uid://4e5ucaetsx0x" path="res://presentation/ui/menus/menu_screen.gd" id="1"]
-[ext_resource type="Theme" uid="uid://da74loxa171s4" path="res://presentation/ui/menus/menu_theme.tres" id="2"]
-[ext_resource type="Resource" uid="uid://c72pkkv7da4bt" path="res://presentation/ui/menus/pause_focus.tres" id="3"]
-[ext_resource type="PackedScene" path="res://presentation/ui/menus/action_button.tscn" id="4"]
+[ext_resource type="Script" path="res://presentation/ui/menus/shared/menu_screen.gd" id="1"]
+[ext_resource type="Theme" path="res://presentation/ui/menus/shared/menu_theme.tres" id="2"]
+[ext_resource type="Resource" path="res://presentation/ui/menus/debug/debug_pause_focus.tres" id="3"]
+[ext_resource type="PackedScene" path="res://presentation/ui/menus/shared/action_button.tscn" id="4"]
 
-[node name="PauseScreen" type="Control" unique_id=689070943 node_paths=PackedStringArray("heading", "details", "hint", "panel")]
+[node name="DebugPauseScreen" type="Control" unique_id=689070943 node_paths=PackedStringArray("heading", "details", "hint", "panel")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -68,13 +68,8 @@ action = &"resume"
 
 [node name="Launcher" parent="Center/Panel/Content/Actions" unique_id=932922538 instance=ExtResource("4")]
 layout_mode = 2
-text = "Choose map"
-action = &"open_launcher"
-
-[node name="Scenario" parent="Center/Panel/Content/Actions" unique_id=1830720663 instance=ExtResource("4")]
-layout_mode = 2
-text = "Scenario action"
-action = &"scenario_action"
+text = "DEBUG menu"
+action = &"open_debug"
 
 [node name="Hint" type="Label" parent="Center/Panel/Content" unique_id=1530797355]
 custom_minimum_size = Vector2(1, 0)
@@ -83,3 +78,8 @@ theme_type_variation = &"MenuHint"
 text = "Enter   Select"
 horizontal_alignment = 1
 autowrap_mode = 2
+
+[node name="Scenario" parent="Center/Panel/Content/Actions" instance=ExtResource("4")]
+layout_mode = 2
+text = "Scenario action"
+action = &"scenario_action"

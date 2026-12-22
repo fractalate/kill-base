@@ -2,6 +2,11 @@
 
 Delivered 2026-12-21, corrected and **user-accepted/Done on 2026-12-22**
 (“looks good. this is done!”), including the editor-label warning fix.
+Subsequent solo-entry/DEBUG implementation: [KB-79-handoff.md](KB-79-handoff.md).
+The prototype launch directions below are historical starting points.
+Current menu files are grouped by flow; `run_menu.gd` is now `entry_flow.gd`.
+Use the [menu folder index](../game/presentation/ui/menus/README.md) and current
+[authoring guide](UI-authoring.md) for relocated paths.
 Read [UI-authoring.md](UI-authoring.md) for the actual contract and exact edit files.
 KB-42/43/44 and KB-24 remain accepted/Done; A/B authored content is unchanged.
 

@@ -1,22 +1,36 @@
 extends RefCounted
 
-# Screen-to-screen policy. Effects commit only after the domain adapter succeeds.
+# Screen policy is independent of controls. Only successful effects commit routes.
 const ROUTES := {
-	&"launcher": {&"launch_map": &"launch_map", &"launch_scenario": &"launch_scenario"},
+	&"main": {&"single_player": &"single_player", &"open_debug": &"open_debug", &"quit": &"quit"},
+	&"setting": {&"pick_setting": &"pick_setting", &"cancel": &"back"},
+	&"map": {&"pick_map": &"pick_map", &"cancel": &"back"},
+	&"defender": {&"pick_defender": &"pick_defender", &"configure": &"configure", &"start": &"start", &"cancel": &"back"},
+	&"configure": {&"adjust_seed": &"adjust_seed", &"apply_config": &"apply_config", &"cancel": &"back"},
+	&"debug": {&"launch_scenario": &"launch_scenario", &"cancel": &"back"},
 	&"playing": {&"pause": &"open_pause"},
-	&"defeat": {&"open_launcher": &"open_launcher"},
+	&"defeat": {&"open_launcher": &"open_launcher", &"cancel": &"open_launcher"},
+	&"debug_pause": {&"resume": &"resume", &"cancel": &"resume", &"open_debug": &"return_debug", &"scenario_action": &"scenario_action"},
+	&"debug_defeat": {&"open_debug": &"return_debug", &"cancel": &"return_debug"},
 }
-const DESTINATIONS := {
-	&"launch_map": &"playing", &"launch_scenario": &"playing",
-	&"resume": &"playing", &"scenario_action": &"playing",
-	&"open_pause": &"pause", &"open_launcher": &"launcher",
-}
-var screen: StringName = &"launcher"
+var screen: StringName = &"main"
+var history: Array[StringName] = []
 
 
 func effect(action: StringName) -> StringName:
 	return ROUTES.get(screen, {}).get(action, &"unhandled")
 
 
+func visit(destination: StringName) -> void:
+	history.append(screen)
+	screen = destination
+
+
+func back() -> void:
+	screen = history.pop_back() if not history.is_empty() else &"main"
+
+
 func complete(command: StringName) -> void:
-	screen = DESTINATIONS.get(command, screen)
+	match command:
+		&"resume", &"scenario_action", &"start", &"launch_scenario": screen = &"playing"
+		&"open_pause": screen = &"pause"

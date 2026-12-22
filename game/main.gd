@@ -1,53 +1,52 @@
-extends "res://presentation/ui/menus/run_menu.gd"
+extends "res://presentation/ui/menus/entry_flow.gd"
 
 const Run := preload("res://core/session/run.tscn")
 
 
 func _ready() -> void:
-	var problems := ContentSource.catalog().startup_errors()
+	var problems := catalog.startup_errors()
 	if not problems.is_empty():
 		_show_content_errors(problems)
 		return
-	# Scenario modules are optional, including in copies without playtests/.
-	if DirAccess.dir_exists_absolute("res://playtests"):
-		for folder in DirAccess.get_directories_at("res://playtests"):
-			var path := "res://playtests/%s/scenario.gd" % folder
+	# Debug modules are discovered by path and never required for ordinary entry.
+	for folder in ["res://playtests", "res://debug"]:
+		if not DirAccess.dir_exists_absolute(folder):
+			continue
+		for child in DirAccess.get_directories_at(folder):
+			var path: String = folder.path_join(child).path_join("scenario.gd")
 			if ResourceLoader.exists(path):
-				var mode := load(path) as Script
-				if mode.MAP_ID == Content.arena.id:
-					modes.append(mode)
-	modes.append(null) # The map's normal run is always available.
+				modes.append(load(path) as Script)
 	setup()
 
 
 func _show_content_errors(problems: PackedStringArray) -> void:
-	feedback = "Fix the listed pack files and relaunch."
-	pause_screen.hide()
+	for screen in screens():
+		screen.hide()
 	launcher.show()
+	launcher.action_requested.connect(_on_action)
 	launcher.present({"heading": "Content errors", "details": "\n".join(problems),
-		"hint": feedback, "choices": []})
+		"hint": "Fix the listed pack files and relaunch.",
+		"action_states": {&"single_player": {"enabled": false}, &"open_debug": {"enabled": false}}})
 
 
 func _new_run(mode: Script = null) -> bool:
-	var next := Run.instantiate()
-	next.scenario_script = mode
+	var configuration: RefCounted
 	if mode == null:
-		var catalog := ContentSource.catalog()
-		var values := catalog.default_request(multiplayer_run, next.run_seed).snapshot()
-		values.map_id = selected_map_id
-		var request := catalog.Config.new(values)
+		var request := draft.request(catalog)
 		var errors := catalog.configuration_errors(request)
 		if not errors.is_empty():
 			feedback = "; ".join(errors)
-			next.free()
 			return false
-		next.configuration = catalog.resolve(request)
-	# Resolve first; rejection keeps the current run and screen intact.
-	if run:
-		if run.defeat.is_connected(_show_defeat):
-			run.defeat.disconnect(_show_defeat)
-		remove_child(run)
-		run.queue_free()
+		configuration = catalog.resolve(request)
+		if configuration == null:
+			return _reject("Run configuration could not be resolved.")
+	elif mode.has_method("configuration"):
+		configuration = mode.configuration()
+	# Resolve/validate before even instantiating actors; rejection leaves selection intact.
+	var next := Run.instantiate()
+	next.configuration = configuration
+	next.scenario_script = mode
+	_release_run()
 	run = next
 	run.defeat.connect(_show_defeat)
 	add_child(run)

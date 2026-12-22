@@ -37,15 +37,15 @@ equal-difficulty solo/multiplayer resolution, restart and semantic spawn replay.
 It runs ordinary authority through both first arrivals, then counts the complete
 Stage schedule with production expiry/scheduler/world spawns and diagnostic
 time jumps, omitting combat (A 100, B 150). These are spawn correctness checks,
-not survival/balance evidence. `session` and P03 `menu` cover current launcher
-selection/return/reselection, including simulated keyboard/controller input for B;
+not survival/balance evidence. `session` and `solo_entry` cover Start-only selection/return/reselection, including
+simulated keyboard/controller input for B; P03 `menu` covers its DEBUG access;
 `arbitrary_entries` checks a simultaneous ring against both shipped scenes.
 See the [KB-44 handoff](KB-44-handoff.md) for manual authoring and pending normal
 menu/network/results integration.
 
 ## UI authoring regression
 
-`tools/game-test ui_contract menu controls session` exercises KB-72’s authored
+`tools/game-test solo_entry ui_contract menu controls session` exercises KB-72’s authored
 scene/Theme/action/flow boundary. `ui_contract` saves/reloads rearranged layout,
 Theme and focus edits, deletes a control without editing flow/model/focus, changes
 Back, verifies nonfatal/deduplicated warnings, repeats keyboard/pad open/close/map
@@ -170,9 +170,10 @@ xvfb-run -a build/godot --path game --rendering-method gl_compatibility --script
 boundary entry with normal/padded art; `menu` checks simulated control navigation.
 These do not establish hardware input usability or readability in an actual horde.
 For user validation, open the project in Godot, play the ordinary run, check menu
-pause/resume, then use the existing P03 Behind the buildings probe for routing,
+pause/resume, then open side DEBUG and use the P03 Behind the buildings probe for routing,
 entry slices and turret rebuild. Report the build, seed, display and actual devices.
-The future DEBUG menu and 4–8 participant visual horde remain with their owners.
+The DEBUG migration is described in [KB-79 handoff](KB-79-handoff.md); the
+4–8 participant visual horde remains with its owner.
 
 ## Editor map fixtures
 
@@ -231,3 +232,31 @@ with no fixed directional set. `MapEncounter.approach` and EntryPoint.entry_id
 replace the former lane field; fixture arrays/events now use `approach` too.
 Zero spacing is valid for a simultaneous burst. Deferred KB-69/70 lifecycle work
 still does not execute continuation or apply difficulty profiles.
+
+
+## Solo entry / DEBUG checks (KB-79/80)
+
+`tools/game-test solo_entry ui_contract menu controls session crosswalk_variants run_services system_fixtures`
+checks the ordinary entry and debug separation. Fresh startup has no run actor or
+preview context. Only Start resolves/constructs ordinary gameplay. Retained draft
+choices and the Configure seed transaction survive Back, pause/defeat return and
+repeated entry/exit. Controlled catalog variants cover multiple and single choices;
+production still has Nao only. Saved scene-only Start deletion and rearrangement
+remain independent of the flow, generated lists, Theme and focus.
+
+`solo_entry` graphically checks all new screens, the side DEBUG position,
+nonoverlap and panel pixels, and saves captures with `KB_UI_CAPTURE_DIR`.
+For authoritative movement trace comparisons use `--fixed-fps 60` in graphical
+`ui_contract` too: its controlled `move_and_slide` commands run outside engine
+physics callbacks and otherwise inherit variable frame delta. This is a fixture
+clock requirement, not a hardware throughput or deterministic-network claim.
+
+```sh
+xvfb-run -a build/godot --path game --fixed-fps 60 --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/integration/solo_entry.gd
+xvfb-run -a build/godot --path game --fixed-fps 60 --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/integration/ui_contract.gd
+```
+
+`tools/game-test --no-playtests` removes the optional playtests from a fresh copy.
+The optional system fixture remains available from DEBUG; an additional copy with
+both `playtests/` and `debug/` removed verifies zero optional module dependencies
+for main launch and ordinary solo tests. No physical device input is claimed.

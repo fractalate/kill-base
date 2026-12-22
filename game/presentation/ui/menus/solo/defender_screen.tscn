@@ -1,11 +1,11 @@
 [gd_scene load_steps=5 format=3]
 
-[ext_resource type="Script" path="res://presentation/ui/menus/menu_screen.gd" id="1"]
-[ext_resource type="Theme" path="res://presentation/ui/menus/menu_theme.tres" id="2"]
-[ext_resource type="Resource" path="res://presentation/ui/menus/launcher_focus.tres" id="3"]
-[ext_resource type="PackedScene" path="res://presentation/ui/menus/action_button.tscn" id="4"]
+[ext_resource type="Script" path="res://presentation/ui/menus/shared/menu_screen.gd" id="1"]
+[ext_resource type="Theme" path="res://presentation/ui/menus/shared/menu_theme.tres" id="2"]
+[ext_resource type="Resource" path="res://presentation/ui/menus/solo/defender_screen_focus.tres" id="3"]
+[ext_resource type="PackedScene" path="res://presentation/ui/menus/shared/action_button.tscn" id="4"]
 
-[node name="LauncherScreen" type="Control" node_paths=PackedStringArray("heading", "details", "hint", "panel", "choices_container")]
+[node name="DefenderScreen" type="Control" node_paths=PackedStringArray("heading", "details", "hint", "panel", "choices_container")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -18,7 +18,7 @@ heading = NodePath("Center/Panel/Content/Heading")
 details = NodePath("Center/Panel/Content/Details")
 hint = NodePath("Center/Panel/Content/Hint")
 panel = NodePath("Center/Panel")
-choices_container = NodePath("Center/Panel/Content/Actions")
+choices_container = NodePath("Center/Panel/Content/Choices")
 choice_scene = ExtResource("4")
 focus_policy = ExtResource("3")
 
@@ -49,16 +49,19 @@ layout_mode = 2
 [node name="Heading" type="Label" parent="Center/Panel/Content"]
 layout_mode = 2
 theme_type_variation = &"MenuHeading"
-text = "Kill Base"
+text = "Choose Defender"
 horizontal_alignment = 1
 
 [node name="Details" type="Label" parent="Center/Panel/Content"]
 custom_minimum_size = Vector2(1, 0)
 layout_mode = 2
 theme_type_variation = &"MenuDetails"
-text = "Prototype launcher"
+text = ""
 horizontal_alignment = 1
 autowrap_mode = 2
+
+[node name="Choices" type="VBoxContainer" parent="Center/Panel/Content"]
+layout_mode = 2
 
 [node name="Actions" type="VBoxContainer" parent="Center/Panel/Content"]
 layout_mode = 2
@@ -70,3 +73,18 @@ theme_type_variation = &"MenuHint"
 text = "Enter   Select"
 horizontal_alignment = 1
 autowrap_mode = 2
+
+[node name="Configure" parent="Center/Panel/Content/Actions" instance=ExtResource("4")]
+layout_mode = 2
+text = "Configure Run"
+action = &"configure"
+
+[node name="Start" parent="Center/Panel/Content/Actions" instance=ExtResource("4")]
+layout_mode = 2
+text = "Start"
+action = &"start"
+
+[node name="Back" parent="Center/Panel/Content/Actions" instance=ExtResource("4")]
+layout_mode = 2
+text = "Back"
+action = &"cancel"

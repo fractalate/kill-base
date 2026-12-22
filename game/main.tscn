@@ -1,21 +1,52 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://main.gd" id="1"]
-[ext_resource type="PackedScene" path="res://presentation/ui/menus/launcher_screen.tscn" id="2"]
-[ext_resource type="PackedScene" path="res://presentation/ui/menus/pause_screen.tscn" id="3"]
-[ext_resource type="Resource" path="res://presentation/ui/menus/pause_flow.tres" id="4"]
+[ext_resource type="PackedScene" path="res://presentation/ui/menus/main/main_screen.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://presentation/ui/menus/solo/setting_screen.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://presentation/ui/menus/solo/map_screen.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://presentation/ui/menus/solo/defender_screen.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://presentation/ui/menus/solo/configure_screen.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://presentation/ui/menus/debug/debug_screen.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://presentation/ui/menus/debug/debug_pause_screen.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://presentation/ui/menus/pause/pause_screen.tscn" id="9"]
+[ext_resource type="Resource" path="res://presentation/ui/menus/pause/pause_flow.tres" id="10"]
 
-[node name="Main" type="Node" node_paths=PackedStringArray("launcher", "pause_screen", "menu_layer")]
+[node name="Main" type="Node" node_paths=PackedStringArray("launcher", "setting_screen", "map_screen", "defender_screen", "configure_screen", "debug_screen", "debug_pause_screen", "pause_screen", "menu_layer")]
 script = ExtResource("1")
-launcher = NodePath("Menu/LauncherScreen")
+launcher = NodePath("Menu/MainScreen")
+setting_screen = NodePath("Menu/SettingScreen")
+map_screen = NodePath("Menu/MapScreen")
+defender_screen = NodePath("Menu/DefenderScreen")
+configure_screen = NodePath("Menu/ConfigureScreen")
+debug_screen = NodePath("Menu/DebugScreen")
+debug_pause_screen = NodePath("Menu/DebugPauseScreen")
 pause_screen = NodePath("Menu/PauseScreen")
 menu_layer = NodePath("Menu")
-pause_policy = ExtResource("4")
+pause_policy = ExtResource("10")
 
 [node name="Menu" type="CanvasLayer" parent="."]
 layer = 5
 
-[node name="LauncherScreen" parent="Menu" instance=ExtResource("2")]
+[node name="MainScreen" parent="Menu" instance=ExtResource("2")]
+visible = false
 
-[node name="PauseScreen" parent="Menu" instance=ExtResource("3")]
+[node name="SettingScreen" parent="Menu" instance=ExtResource("3")]
+visible = false
+
+[node name="MapScreen" parent="Menu" instance=ExtResource("4")]
+visible = false
+
+[node name="DefenderScreen" parent="Menu" instance=ExtResource("5")]
+visible = false
+
+[node name="ConfigureScreen" parent="Menu" instance=ExtResource("6")]
+visible = false
+
+[node name="DebugScreen" parent="Menu" instance=ExtResource("7")]
+visible = false
+
+[node name="DebugPauseScreen" parent="Menu" instance=ExtResource("8")]
+visible = false
+
+[node name="PauseScreen" parent="Menu" instance=ExtResource("9")]
 visible = false

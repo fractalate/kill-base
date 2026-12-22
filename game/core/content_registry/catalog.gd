@@ -35,6 +35,27 @@ func record(id: String) -> Dictionary:
 	return _records.get(id, {}).duplicate(true)
 
 
+func setting_choices() -> Array[Dictionary]:
+	var choices: Array[Dictionary] = []
+	var ids := _records.keys()
+	ids.sort()
+	for id in ids:
+		var item: Dictionary = _records[id]
+		if item.kind == "setting":
+			choices.append({"id": id, "name": item.data.get("name", id)})
+	return choices
+
+
+func defender_choices(setting_id: String) -> Array[Dictionary]:
+	var choices: Array[Dictionary] = []
+	var pools: Dictionary = record(setting_id).get("data", {}).get("scenario", {})
+	for id in pools.get("defenders", []):
+		var item := record(id)
+		if item.get("kind") == "defender":
+			choices.append({"id": id, "name": item.data.name})
+	return choices
+
+
 func map_choices(setting_id: String) -> Array[Dictionary]:
 	# Ordered setting membership is shared by solo and lobby selection consumers.
 	# Return detached values, never authoring Resources or a process-global pick.

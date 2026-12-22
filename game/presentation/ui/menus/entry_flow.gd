@@ -1,0 +1,299 @@
+extends Node
+
+const ContentSource := preload("res://core/content_registry/content.gd")
+const Screen := preload("res://presentation/ui/menus/shared/menu_screen.gd")
+const Router := preload("res://presentation/ui/menus/menu_router.gd")
+const PauseFlow := preload("res://presentation/ui/menus/pause/pause_flow.gd")
+const Draft := preload("res://presentation/ui/menus/solo/solo_draft.gd")
+
+@export var launcher: Screen
+@export var setting_screen: Screen
+@export var map_screen: Screen
+@export var defender_screen: Screen
+@export var configure_screen: Screen
+@export var debug_screen: Screen
+@export var debug_pause_screen: Screen
+@export var pause_screen: Screen
+@export var menu_layer: CanvasLayer
+@export var pause_policy: PauseFlow
+
+var catalog: ContentSource.Catalog = ContentSource.catalog()
+var draft := Draft.new()
+var selected_map_id: String:
+	get: return draft.map_id
+var modes: Array[Script] = []
+var run: Node
+var started := false
+var pad := false
+var menu_device := -1
+var router := Router.new()
+var pause_flow: PauseFlow
+var feedback := ""
+var configure_seed := 1
+var debug_run := false
+var _configured := false
+
+
+func screens() -> Array:
+	return [launcher, setting_screen, map_screen, defender_screen, configure_screen,
+		debug_screen, debug_pause_screen, pause_screen]
+
+
+func setup() -> void:
+	draft.initialize(catalog)
+	pad = not Input.get_connected_joypads().is_empty()
+	pause_flow = pause_policy.duplicate(true)
+	for screen in screens():
+		screen.action_requested.connect(_on_action)
+	_configured = true
+	_present()
+
+
+func _new_run(_mode: Script = null) -> bool:
+	return false
+
+
+func _row(action: StringName, label: String, payload: Dictionary = {}) -> Dictionary:
+	return {"action": action, "label": label, "payload": payload}
+
+
+func _active_screen() -> Screen:
+	return {&"main": launcher, &"setting": setting_screen, &"map": map_screen,
+		&"defender": defender_screen, &"configure": configure_screen, &"debug": debug_screen,
+		&"pause": pause_screen, &"defeat": pause_screen,
+		&"debug_pause": debug_pause_screen, &"debug_defeat": debug_pause_screen}.get(router.screen)
+
+
+func _name(id: String) -> String:
+	return catalog.record(id).get("data", {}).get("name", id)
+
+
+func _summary() -> String:
+	return "%s  /  %s\n%s  •  Seed %d" % [_name(draft.setting_id), _name(draft.map_id), _name(draft.defender_id), draft.seed]
+
+
+func _present() -> void:
+	menu_layer.visible = router.screen != &"playing"
+	var active := _active_screen()
+	for screen in screens():
+		screen.visible = screen == active
+	if active == null:
+		return
+	var model := {"hint": _hint(), "focus_context": router.screen}
+	var choices: Array = []
+	match router.screen:
+		&"main":
+			model.heading = "Kill Base"
+			model.details = "Single Player is available offline.\nMultiplayer, Store and Options are not available in this build."
+		&"setting", &"map", &"defender":
+			var entries: Array
+			var action: StringName
+			var field: String
+			match router.screen:
+				&"setting":
+					entries = catalog.setting_choices()
+					action = &"pick_setting"
+					field = "setting_id"
+					model.heading = "Choose setting"
+				&"map":
+					entries = catalog.map_choices(draft.setting_id)
+					action = &"pick_map"
+					field = "map_id"
+					model.heading = "Choose map"
+				&"defender":
+					entries = catalog.defender_choices(draft.setting_id)
+					action = &"pick_defender"
+					field = "defender_id"
+					model.heading = "Choose Defender"
+			for entry in entries:
+				choices.append(_row(action, entry.name, {field: entry.id}))
+			model.choices = choices
+			model.selected_payload = {field: draft.get(field)}
+			model.details = _summary()
+			if router.screen == &"defender":
+				model.action_states = {&"start": {"enabled": not entries.is_empty()}}
+		&"configure":
+			model.heading = "Configure Run"
+			model.details = "Run seed: %d\nThe same seed repeats the encounter randomness.\nStage • Standard challenge" % configure_seed
+		&"debug":
+			model.heading = "DEBUG"
+			model.details = "Optional playtests and controlled system fixtures"
+			for i in modes.size():
+				choices.append(_row(&"launch_scenario", modes[i].TITLE, {"index": i}))
+			model.choices = choices
+		&"pause", &"defeat", &"debug_pause", &"debug_defeat":
+			var defeated := router.screen in [&"defeat", &"debug_defeat"]
+			model.heading = "Defeat" if defeated else "Paused"
+			model.details = "%s\nSeed %d" % [_name(run.context.config.map_id), run.context.config.seed]
+			model.action_states = {&"resume": {"visible": not defeated}}
+			if debug_run:
+				var mode: Script = run.scenario_script
+				model.action_states[&"scenario_action"] = {"visible": not defeated and mode.available(run), "label": mode.ACTION}
+	active.present(model)
+
+
+func _show_defeat() -> void:
+	router.screen = &"debug_defeat" if debug_run else &"defeat"
+	_present()
+
+
+func _show_menu() -> void:
+	if started and not run.defeated:
+		run.set_menu_open(true)
+		router.screen = &"debug_pause" if debug_run else &"pause"
+	_present()
+
+
+func _resume() -> void:
+	if not started:
+		run.start(false)
+		started = true
+	run.set_menu_open(false)
+	if pad and menu_device >= 0:
+		run.controls.device = menu_device
+		run.controls.using_pad = true
+		run.controls.disconnected = false
+
+
+func _release_run() -> void:
+	if is_instance_valid(run):
+		if run.defeat.is_connected(_show_defeat):
+			run.defeat.disconnect(_show_defeat)
+		if run.context:
+			run.context.shutdown()
+		remove_child(run)
+		run.queue_free()
+	run = null
+	started = false
+
+
+func _selection_destination() -> StringName:
+	if catalog.map_choices(draft.setting_id).size() != 1:
+		return &"map"
+	return &"defender"
+
+
+func _execute(effect: StringName, payload: Dictionary) -> bool:
+	# Only invoked semantic actions reach this domain adapter.
+	match effect:
+		&"single_player":
+			router.visit(&"setting" if catalog.setting_choices().size() != 1 else _selection_destination())
+		&"pick_setting":
+			if not draft.select_setting(payload.get("setting_id", ""), catalog):
+				return _reject("Setting is unavailable.")
+			router.visit(_selection_destination())
+		&"pick_map":
+			if not draft.select_map(payload.get("map_id", ""), catalog):
+				return _reject("Map is unavailable.")
+			router.visit(&"defender")
+		&"pick_defender":
+			if not draft.select_defender(payload.get("defender_id", ""), catalog):
+				return _reject("Defender is unavailable.")
+		&"configure":
+			configure_seed = draft.seed
+			router.visit(&"configure")
+		&"adjust_seed":
+			configure_seed = clampi(configure_seed + int(payload.get("delta", 0)), 1, 2147483647)
+		&"apply_config":
+			draft.seed = configure_seed
+			router.back()
+		&"back": router.back()
+		&"start":
+			if not _new_run():
+				return false
+			debug_run = false
+			_resume()
+		&"open_debug": router.visit(&"debug")
+		&"launch_scenario":
+			var index: int = payload.get("index", -1)
+			if index < 0 or index >= modes.size():
+				return _reject("Scenario is unavailable.")
+			if not _new_run(modes[index]):
+				return false
+			debug_run = true
+			_resume()
+		&"open_launcher":
+			_release_run()
+			debug_run = false
+			# Restore the real visited selection path, retaining all draft values.
+			router.history.assign([&"main"])
+			if catalog.setting_choices().size() != 1:
+				router.history.append(&"setting")
+			router.screen = _selection_destination()
+		&"return_debug":
+			_release_run()
+			debug_run = false
+			router.history.assign([&"main"])
+			router.screen = &"debug"
+		&"open_pause": _show_menu()
+		&"resume": _resume()
+		&"scenario_action":
+			var mode: Script = run.scenario_script
+			if mode == null or not mode.available(run):
+				return _reject("Action is unavailable.")
+			mode.perform(run)
+			if run.defeated:
+				_show_defeat()
+				return true
+			_resume()
+		&"quit": get_tree().quit()
+		_:
+			var message := "No command handler for '%s'." % effect
+			var active := _active_screen()
+			if active:
+				active.warn_once("command:" + String(effect), message)
+			return _reject(message)
+	return true
+
+
+func _reject(message: String) -> bool:
+	feedback = message
+	return false
+
+
+func _on_action(action: StringName, payload: Dictionary = {}) -> void:
+	feedback = ""
+	var effect := pause_flow.handle(action) if router.screen == &"pause" else router.effect(action)
+	if effect == &"unhandled":
+		var screen := _active_screen()
+		if screen:
+			screen.warn_once("handler:" + String(action), "No handler for action '%s'; action ignored." % action)
+	elif effect != &"" and _execute(effect, payload):
+		# _show_menu/defeat can select debug-specific destinations during dispatch.
+		if effect != &"open_pause" and not (effect == &"scenario_action" and run.defeated):
+			router.complete(effect)
+	_present()
+
+
+func _hint() -> String:
+	if not feedback.is_empty():
+		return feedback
+	var hint := "A / ×   Select" if pad else "Enter   Select"
+	if router.screen != &"main":
+		hint += "      B / ○   Back" if pad else "      Esc   Back"
+	return hint
+
+
+func _input(event: InputEvent) -> void:
+	if not _configured:
+		return
+	if event is InputEventJoypadButton and event.pressed:
+		menu_device = event.device
+	if event is InputEventJoypadMotion and absf(event.axis_value) > 0.5:
+		pad = true
+	elif event is InputEventJoypadButton or event is InputEventKey or event is InputEventMouseButton:
+		pad = event is InputEventJoypadButton
+	var active := _active_screen()
+	if active:
+		active.hint.text = _hint()
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause_menu"):
+		if router.screen == &"playing":
+			_on_action(&"pause")
+		elif router.screen != &"main":
+			_on_action(&"cancel")
+		get_viewport().set_input_as_handled()
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(run) and run.defeat.is_connected(_show_defeat):
+		run.defeat.disconnect(_show_defeat)
