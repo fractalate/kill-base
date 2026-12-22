@@ -44,7 +44,7 @@ func _displace() -> void:
 	for mode in ["normal", "flashing", "cooldown", "both"]:
 		world.set_health(WALL, 0)
 		world.set_health(WALL, 66)
-		run.player.hp = 100
+		run.player.health.reset_for_setup(100)
 		run.player.flash_until = 60 if mode == "flashing" else 0
 		actor.contact_ready = 60 if mode == "cooldown" else 0
 		actor.position = Vector2(492, 360)

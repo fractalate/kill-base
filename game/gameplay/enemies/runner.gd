@@ -1,11 +1,13 @@
 extends CharacterBody2D
 
 const Rules := preload("res://gameplay/combat/rules.gd")
-
+const Stats := preload("res://gameplay/stats/stat_set.gd")
+const Health := preload("res://gameplay/stats/health_state.gd")
 const ContentSource := preload("res://core/content_registry/content.gd")
-var Content: ContentSource = ContentSource.prototype()
 const Ground := preload("res://gameplay/navigation/ground.gd")
 const CONTACT_MARGIN := 0.2
+
+var Content: ContentSource = ContentSource.prototype()
 
 var entry_id := ""
 var entry_direction := Vector2.ZERO
@@ -16,7 +18,10 @@ var revealed := false
 var serial: int
 var definition: Dictionary
 var ground: Ground
-var hp: int
+var stats: Stats
+var health: Health
+var hp: int:
+	get: return health.current
 var contact_ready := 0
 var melee_ready := 0
 var building_target := Rect2()
@@ -30,10 +35,11 @@ var waypoint := Vector2.INF
 
 func _init(variant: Dictionary = {}) -> void:
 	definition = variant if not variant.is_empty() else Content.default_enemy
-	hp = definition.hp
 
 
 func _ready() -> void:
+	stats = Stats.new(definition.stats, Content.config.play_mode)
+	health = Health.new(stats)
 	motion_mode = MOTION_MODE_FLOATING
 	collision_layer = 2
 	collision_mask = 3
@@ -136,7 +142,7 @@ func advance(world: Node2D, defender: Vector2, core_alive: bool, delta: float,
 	if manual_entry:
 		return
 	if entry_boundary:
-		advance_entry(float(definition.speed) * delta)
+		advance_entry(stats.value("move_speed") * delta)
 		return
 	var target := select_target(world, defender, core_alive)
 	if building_target == Content.core_site and waypoint.is_finite():
@@ -152,7 +158,7 @@ func advance(world: Node2D, defender: Vector2, core_alive: bool, delta: float,
 	var direction := position.direction_to(step)
 	if absf(direction.x) > 0.01:
 		facing = 1 if direction.x > 0 else -1
-	var motion := direction * float(definition.speed) * delta
+	var motion := direction * stats.value("move_speed") * delta
 	# Land on turn points before sweeping the next segment.
 	if (path.size() > 2 or step == target) and step.distance_to(position) < motion.length():
 		motion = step - position
@@ -207,3 +213,14 @@ func imminent(defender: Rect2, world: Node2D) -> bool:
 		return false
 	var path: PackedVector2Array = world.street_path(position, defender.get_center(), ground.size)
 	return path.size() == 2 and path[1].is_equal_approx(defender.get_center())
+
+
+func shutdown_stats() -> void:
+	if health:
+		health.shutdown()
+	if stats:
+		stats.shutdown()
+
+
+func _exit_tree() -> void:
+	shutdown_stats()

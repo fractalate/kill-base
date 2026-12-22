@@ -92,7 +92,7 @@ func _measure() -> void:
 		"method": "Sequential authority ticks in separate World2D spaces; await one physics frame per batch. Microseconds around step include commands and synchronous event subscribers. Counts sampled after each batch; nearest-rank quantiles. Warmup excluded. Phase timers cover controller callbacks; batch timer excludes count/report collection and physics-frame wait. Elapsed includes both.",
 		"coverage": {"defenders_per_run": 1, "control": "scripted stationary movement command; aim rotates every 30 ticks; no hardware input",
 			"enemies": "Production Runner physics/navigation/targeting/contact/building attacks; controlled nonoverlapping grid placements; initial current HP set to 1000000 to sustain the horde, ordinary scheduled entrants retain authored HP",
-			"defender_hp": "Current HP set to 1000000 for measurement survival; authored configuration/stats unchanged",
+			"defender_hp": "Controlled runtime maximum-HP source plus 1000000 current HP for survival; authored configuration unchanged",
 			"pickups": "Controlled stationary XP/BP tokens; production collection and later rewards enabled",
 			"projectiles": "0: core turret hits resolve immediately; beams are presentation only; live projectile simulation unavailable",
 			"unavailable": "4–8 live participants (KB-54), remote clients (KB-84), rendered horde and deployment capacity. Initial 500-enemy size is an engineering proposal, not a product capacity rule."}}
@@ -129,10 +129,15 @@ func _populate(fixture: Fixture) -> Dictionary:
 		if not error.is_empty():
 			rejected[error] = rejected.get(error, 0) + 1
 			continue
-		fixture.run.runners.back().hp = 1000000
+		var actor = fixture.run.runners.back()
+		var endurance = actor.stats.create_source("benchmark endurance")
+		endurance.replace_modifiers([{"stat": "max_hp", "op": "flat", "value": 1000000 - actor.stats.value("max_hp")}])
+		actor.health.reset_for_setup(1000000)
 		accepted += 1
 	assert(accepted == options.enemies, "Not enough legal fixture placements")
-	fixture.run.player.hp = 1000000
+	var endurance = fixture.run.player.stats.create_source("benchmark endurance")
+	endurance.replace_modifiers([{"stat": "max_hp", "op": "flat", "value": 1000000 - fixture.run.player.stats.value("max_hp")}])
+	fixture.run.player.health.reset_for_setup(1000000)
 	for i in options.pickups:
 		fixture.run.drops.tokens.append({"kind": "xp" if i % 2 == 0 else "bp", "amount": 1,
 			"point": candidates[i % candidates.size()], "serial": -1 - i})

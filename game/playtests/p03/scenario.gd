@@ -181,7 +181,7 @@ func _reset(title: String, at: Vector2) -> void:
 	player.place(at)
 	run.reset_combat()
 	run.controls.repair_held = false
-	run.player.hp = Content.defender.hp
+	run.player.health.reset_for_setup()
 	run.player.flash_until = 0
 	world.set_health(Content.walls[2], Content.durability(Content.walls[2]))
 
@@ -218,7 +218,7 @@ func _entry(index: int) -> void:
 	var start: Vector2 = Content.entries[lane].start
 	if blocked:
 		start.y = EDGE_SHOP.get_center().y
-	var variant := Content.default_enemy.duplicate()
+	var variant := Content.default_enemy.duplicate(true)
 	if padded_entry:
 		variant.sprite = PADDED_RUNNER
 	var error: String = run.spawn_entry(lane, variant, start, true)
@@ -246,26 +246,26 @@ func _step() -> void:
 
 func _combat() -> void:
 	_reset("Combat", Vector2(184, 488))
-	var variant := Content.default_enemy.duplicate()
-	variant.speed = 40.0
+	var variant := Content.default_enemy.duplicate(true)
+	variant.stats.move_speed = 40.0
 	variant.notice = 2000
 	_spawn("roof_combat", variant, Vector2(272, 488), player.position, true)
 
 
 func _encounter() -> void:
 	_reset("Contact", Vector2(232, 488))
-	var variant := Content.default_enemy.duplicate()
-	variant.speed = 40.0
+	var variant := Content.default_enemy.duplicate(true)
+	variant.stats.move_speed = 40.0
 	variant.notice = 2000
 	_spawn("roof", variant, Vector2(132, 488), player.position, true)
 
 
 func _routes() -> void:
 	_reset("Swapped" if swapped else "Routes", SPAWN)
-	var small := Content.default_enemy.duplicate()
+	var small := Content.default_enemy.duplicate(true)
 	small.id = "small"
 	small.size = Vector2(12, 12)
-	var large := Content.default_enemy.duplicate()
+	var large := Content.default_enemy.duplicate(true)
 	large.id = "large"
 	large.size = Vector2(24, 24)
 	large.sprite = "enemies/elite"
@@ -310,7 +310,7 @@ func _send_runner(focus := false) -> void:
 func after_hits() -> void:
 	if scenario == "Breach":
 		world.get_node("Combat").refresh()
-	if scenario == "Contact" and run.player.hp < Content.defender.hp:
+	if scenario == "Contact" and run.player.hp < run.player.health.maximum:
 		_clear_runners()
 		scenario = "Hit"
 	elif scenario in ["Breach", "Turret"]:

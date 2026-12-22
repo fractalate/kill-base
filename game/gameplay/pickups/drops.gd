@@ -4,7 +4,6 @@ const ContentSource := preload("res://core/content_registry/content.gd")
 var Content: ContentSource = ContentSource.prototype()
 
 var tokens: Array[Dictionary] = []
-var reach: float = Content.data("rewards").reach
 
 
 func scatter(enemy: CharacterBody2D, tick: int, events: Array) -> void:
@@ -17,7 +16,7 @@ func scatter(enemy: CharacterBody2D, tick: int, events: Array) -> void:
 		events.append([tick, "drop", enemy.serial, kind, point])
 
 
-func collect(position: Vector2) -> Array[Dictionary]:
+func collect(position: Vector2, reach: float) -> Array[Dictionary]:
 	var collected: Array[Dictionary] = []
 	var loose: Array[Dictionary] = []
 	for token in tokens:

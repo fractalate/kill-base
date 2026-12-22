@@ -143,13 +143,13 @@ does not require a new class for each row or field.
 | Membership, IDs, bound service lifetimes | RunContext | Starting lineup, entity/attack registration → scoped IDs, validation | KB-38 |
 | Tick, seed/RNG, spawn schedule, serials, diagnostic arrays, defeat | RunContext owns clock/RNG/dispatcher/events; Schedule owns prepared spawn queue; controller owns prototype serials/diagnostics | Clock/dispatcher/WaveDirector/Lifecycle: config, commands, settled casualties → ticks, events, outcome | KB-40, KB-69, KB-71 |
 | Device, held keys/sticks/mouse, focus/menu state | LocalInput; controller focus/menu; RunMenu navigation | Input/session adapter: local events/connection → ID/value commands | KB-54, KB-79, KB-84 |
-| Defender HP/XP, hit-flash deadline, swing timer, aim/facing/physics position | Defender node | Participant/Health/Loadout/Stat services: IDs, intent, modifiers → state snapshots and damage/attack requests | KB-45, KB-49, KB-54, KB-58 |
-| Runner HP, navigation, entry, contact/melee timers, physics position | Each Runner node | Enemy/TargetQuery: definition, clock, geometry, targets → motion/attack requests | KB-60 |
+| Defender effective stats/current HP; XP, hit flash, swing timer, aim/facing/physics position | Per-actor StatSet + HealthState; Defender owns other fields | Participant/Health/Loadout/Stat services: IDs, intent, modifiers → state snapshots and damage/attack requests | KB-45, KB-49, KB-54, KB-58 |
+| Runner effective stats/current HP; navigation, entry, contact/melee timers, physics position | Per-actor StatSet + HealthState; Runner owns other fields | Enemy/TargetQuery: definition, clock, geometry, targets → motion/attack requests | KB-60 |
 | Building HP/lifecycle, markers, solids, geometry/routes caches | World.BuildingState; World owns physical/cached representation | Building/MapRoot: frozen scene placement IDs/Rect2 footprints, damage/action results → operational state, geometry changes | KB-42, KB-66 |
 | BP | Team balance | TeamWallet: serial credit/payment requests → accepted/rejected balance changes | KB-66 |
 | Repair target/time/origin/block flag, turret timers | PrototypeRules writes controller-owned transitional fields | BuildingAction/Attack service: actor intent, clock, wallet, geometry → work state/payment/attacks | KB-58, KB-66 |
 | Drops and pickup serials | Drops | Pickup/XP/Offer: deaths, eligibility, claim order, frozen lineup → exclusive claims, hundredth XP, banked offers | KB-64, KB-65 |
-| Stats/status timers, critical sample, damage/death attribution | Prototype direct fields/calculations; new state awaits owning tickets | Stats/Status/Attack/Health: IDs, modifiers, components → effective values, one sample/attack, exactly-once casualty | KB-45–KB-52 |
+| Status timers, critical sample, damage/death attribution | Status/attack ownership still pending; stats has no timers | Stats/Status/Attack/Health: IDs, modifiers, components → effective values, one sample/attack, exactly-once casualty | KB-45–KB-52 |
 | Beams/flights/flash/draw caches, sprite images, HUD labels | CombatDisplay, Standing, SpriteCatalog, HUD | Presentation: read models/events → visuals; never a gameplay mutation owner | KB-40, KB-72 |
 | P01 setup and P03 pending actions/scenario flags/images | Optional scenario modules under the run | Debug adapter: explicit fixture setup/actions → same production services | KB-80 |
 | Local Gems/store/Generation/receipts; connections/host/votes/metrics | Future owning services; not yet implemented | LocalProfile/Session/Ballot/Metrics: results/commands → durable receipts, membership, ballots, counters | KB-71, KB-73, KB-76, KB-78, KB-83 |
@@ -254,3 +254,31 @@ All runtime ground sites use `Rect2` keys; integer rounding is restricted to pai
 and pixel inspection. Foundations retain their own sizes and off-map extents.
 See [map authoring help](../game/gameplay/maps/README.md) for the schema and
 KB-43/44 handoff. No authoring Node or Resource crosses the RunConfig boundary.
+
+
+## Effective stats and health (KB-25)
+
+The [stats handoff](KB-25-handoff.md) is the current implementation contract for
+`StatSet`, owned contribution handles, units/stages/bounds, permanent Luck,
+maximum-HP changes and Recovery. `legacy.move`, weapon/Runner cadence, pickup
+collection and the HUD consume these effective values. Current Defender/Runner
+HP has one writer, `HealthState`; KB-49 should adopt its transaction seam.
+Building health remains with `BuildingState` and safe reconstruction; dynamic
+building strength/maxima and repair effects remain KB-49/66 work. No mitigation,
+critical or Luck formula decision from KB-48 is implied.
+
+The detached `legacy` model now includes `stats`, `health`, `loadout` and
+`weapon` (independent range, effective interval and next deadline). XP/BP remain
+separate. Stats holds no expiry schedule; KB-51 owns timed removal. Participant
+retention/team Luck remain KB-54/63, using `freeze_permanent()` and the same
+retained stat set after actor removal. Source creation uses frozen play mode.
+Movement still commits in commands before expiry; Recovery, attack formation
+and pickup collection see the later effective values in their existing phases.
+
+
+Actor pack `data.stats` is now the sole starting-value authority. The shared
+StatSet schema has named unit/minimum/maximum/rounding rules and no base defaults;
+only authored actor keys are calculated. Catalog requires complete Defender and
+current enemy-consumer profiles, rejecting legacy actor hp/speed fields.
+`DefenderStatSources` binds owned contributions with explicit source/equipment
+operations; cleared contributions disappear. Growth remains optional/partial.

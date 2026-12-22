@@ -60,7 +60,7 @@ func _enter_tree() -> void:
 	world.presentation_enabled = presentation_enabled
 	var defender := get_node("World/Defender")
 	defender.Content = Content
-	defender.hp = Content.defender.hp
+	defender.configure_stats(Content.config.play_mode)
 	defender.weapon = Content.weapon
 	defender.presentation_enabled = presentation_enabled
 	schedule.Content = Content
@@ -120,6 +120,9 @@ func _ensure_context(is_multiplayer_run: bool) -> void:
 	context = RunContext.new(frozen)
 	Content.config = context.config
 	_multiplayer_run = context.config.play_mode == "multiplayer"
+	# Diagnostics without an explicit config establish their final mode at Start.
+	if configuration == null and is_multiplayer_run:
+		player.configure_stats(context.config.play_mode)
 	context.clock._tick = _fixture_ticks
 	rng = context.random.stream("waves")
 	if presentation_enabled:
@@ -196,11 +199,15 @@ func advance_phase(phase: StringName, _tick: int, delta: float) -> void:
 		&"expiry":
 			schedule.dispatch(ticks, rng, $World, spawn_entry)
 		&"movement_targeting":
+			var recovered: Dictionary = player.health.advance_recovery(delta)
+			if not recovered.is_empty() and recovered.applied > 0:
+				semantic(&"defender_recovered", recovered)
 			controls.update_aim(player.position)
 			player.point_toward(controls.aim)
 			if extension:
 				extension.advance(player)
 			for runner in runners:
+				runner.health.advance_recovery(delta)
 				runner.pushed_contact = runner.touching(player.ground.hitbox())
 				if runner.pushed_contact:
 					runner.yield_to_player(_movement, player.position)

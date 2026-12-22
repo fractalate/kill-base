@@ -10,7 +10,8 @@ data = {
 "id": "runner", "sprite": "enemies/runner", "size": Vector2(16, 16),
 	"priorities": ["nearby_defender", "nearby_rebuild", "core"],
 	"after_core": ["defender"],
-	"speed": 82.0, "hp": 30, "notice": 96.0,
+	"stats": {"max_hp": 30, "recovery": 0.0, "move_speed": 82.0, "attack_speed": 1.0},
+	"notice": 96.0,
 	"xp": 5, "bp": 2,
 	"contact": 10, "contact_interval": 72,
 	"melee": 12, "melee_interval": 60

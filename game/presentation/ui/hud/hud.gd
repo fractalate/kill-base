@@ -34,7 +34,7 @@ func refresh(run: Node) -> void:
 	$Rewards/XP.text = "XP  %d" % run.player.xp
 	$Rewards/BP.text = "Team BP  %d" % run.team.bp
 	$MapBackground/MapName.text = mode.status() if mode else "%s    %d / %d HP" % [
-		Content.defender.name.to_upper(), run.player.hp, Content.defender.hp]
+		Content.defender.name.to_upper(), run.player.hp, run.player.health.maximum]
 	var pad: bool = run.controls.using_pad
 	var prompt := _repair_hint(run) if run.repair_target.has_area() else ""
 	if run.controls.disconnected:

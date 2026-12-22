@@ -102,7 +102,7 @@ func _test() -> void:
 			assert(catalog.resolutions == attempt + 1)
 			assert(run.configuration.snapshot() == context.config.snapshot())
 			if attempt == 1:
-				run.player.hp = 0
+				run.player.health.reset_for_setup(0)
 				run.rules.evaluate_outcome()
 				assert(main.router.screen == &"defeat")
 			else:

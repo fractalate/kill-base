@@ -12,6 +12,7 @@ const MapDefinition := preload("res://gameplay/maps/map_definition.gd")
 const MeleeWeapon := preload("res://gameplay/equipment/melee_weapon.gd")
 const Config := preload("res://core/session/run_config.gd")
 const Values := preload("res://core/session/values.gd")
+const Stats := preload("res://gameplay/stats/stat_set.gd")
 const KINDS := ["setting", "map", "roster", "defender", "weapon", "gear", "enemy_pack", "enemy", "building", "art", "rewards"]
 const TARGETS := ["nearby_defender", "defender", "core", "building", "wall", "turret", "attacking_building", "nearby_rebuild", "rebuild"]
 var _records := {}
@@ -221,10 +222,11 @@ func _validate() -> void:
 			"roster":
 				_list(p, "data.defenders", d.get("defenders"), "defender")
 			"defender":
+				_validate_stats(p, d, Stats.DEFENDER_STATS)
+				for error in Stats.stat_values_errors(d.get("growth", {})):
+					_error(p, "data.growth", error)
 				_ref(p, "data.weapon", d.get("weapon"), "weapon")
 				_size(p, "data.size", d.get("size"))
-				_positive(p, d, ["hp", "speed"])
-				_integers(p, d, ["hp"])
 				if not d.get("name") is String or d.name.is_empty():
 					_error(p, "data.name", "expected Defender display name")
 			"weapon":
@@ -235,8 +237,9 @@ func _validate() -> void:
 				_list(p, "data.enemies", d.get("enemies"), "enemy")
 				_list(p, "data.art_only", d.get("art_only", []), "art")
 			"enemy":
-				_positive(p, d, ["speed", "hp", "contact_interval", "melee_interval"])
-				_integers(p, d, ["hp", "contact_interval", "melee_interval"])
+				_validate_stats(p, d, Stats.ENEMY_STATS)
+				_positive(p, d, ["contact_interval", "melee_interval"])
+				_integers(p, d, ["contact_interval", "melee_interval"])
 				_size(p, "data.size", d.get("size"))
 				if not d.get("id") is String or d.id.is_empty():
 					_error(p, "data.id", "expected enemy alias")
@@ -263,13 +266,19 @@ func _validate() -> void:
 						_integers(p + ": data.gun", d.gun, ["damage", "interval"])
 			"map":
 				_validate_map(item)
-			"rewards":
-				_positive(p, d, ["reach"])
 		if item.kind in ["defender", "enemy", "weapon", "building"]:
 			for field in ["sprite", "vertical", "rubble"]:
 				if field == "sprite" or d.has(field):
 					if not _frames.has(d.get(field)):
 						_error(p, "data." + field, "unknown sprite key '%s'" % d.get(field))
+
+
+func _validate_stats(path: String, data: Dictionary, required: Array) -> void:
+	for legacy in ["hp", "speed"]:
+		if data.has(legacy):
+			_error(path, "data." + legacy, "use data.stats.max_hp/move_speed; legacy stat fields are unsupported")
+	for error in Stats.base_errors(data.get("stats"), required):
+		_error(path, "data.stats", error)
 
 
 func _validate_map(item: Dictionary) -> void:

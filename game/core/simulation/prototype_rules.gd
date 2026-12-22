@@ -89,7 +89,7 @@ func _maintain() -> void:
 func _attacks() -> void:
 	var hits: Array[Dictionary] = []
 	if run.ticks >= run.player.swing_ready:
-		run.player.swing_ready = run.ticks + run.player.weapon.interval
+		run.player.swing_ready = run.ticks + run.player.stats.attack_interval_ticks(run.player.weapon.interval)
 		run.semantic(&"weapon_swung", {"aim": run.player.aim})
 		for runner in run.runners:
 			if Attacks.swept(run.get_node("World"), run.player.position, run.player.aim, runner.ground.hitbox(), run.player.weapon):
@@ -107,7 +107,7 @@ func _attacks() -> void:
 	# Select every target from the same snapshot before applying any damage.
 	for hit in hits:
 		var runner: Runner = hit.target
-		runner.hp = maxi(0, runner.hp - hit.damage)
+		runner.health.damage(hit.damage)
 		run.events.append([run.ticks, "hit", hit.source, runner.serial, runner.hp])
 		run.semantic(&"enemy_damaged", {"source": hit.source, "serial": runner.serial, "hp": runner.hp})
 
@@ -125,7 +125,7 @@ func _resolve_rewards() -> void:
 		runner.queue_free()
 	for runner in dead:
 		run.drops.scatter(runner, run.ticks, run.events)
-	for token in run.drops.collect(run.player.position):
+	for token in run.drops.collect(run.player.position, run.player.stats.value("reach")):
 		if token.kind == "xp":
 			run.player.xp += token.amount
 		else:
@@ -153,7 +153,7 @@ func _resolve_hits() -> void:
 					rect = site
 					break
 		if rect.has_area() and run.get_node("World").hp[rect] > 0:
-			runner.melee_ready = run.ticks + runner.definition.melee_interval
+			runner.melee_ready = run.ticks + runner.stats.attack_interval_ticks(runner.definition.melee_interval)
 			damage_structure(rect, runner.definition.melee, runner.serial)
 
 
@@ -166,7 +166,7 @@ func _contact(runner: Runner) -> void:
 		return
 	run.player.flash_until = run.ticks + Rules.HIT_FLASH_TICKS
 	runner.contact_ready = run.ticks + runner.definition.contact_interval
-	run.player.hp = maxi(0, run.player.hp - runner.definition.contact)
+	run.player.health.damage(runner.definition.contact)
 	run.events.append([run.ticks, "contact", runner.serial, run.player.hp])
 	run.semantic(&"defender_damaged", {"source": runner.serial, "hp": run.player.hp})
 

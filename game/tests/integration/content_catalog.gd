@@ -62,17 +62,17 @@ func _test() -> void:
 	var second := catalog.resolve(Config.new(base))
 	assert(second != null)
 	# Neither authored Resources, catalog read models nor resolved views mutate frozen runs.
-	sources["fixture/rin.tres"].data.hp = 999
+	sources["fixture/rin.tres"].data.stats.max_hp = 999
 	var exposed := catalog.record("defender.rin")
-	exposed.data.hp = 999
+	exposed.data.stats.max_hp = 999
 	var a := Content.new(first)
 	var b := Content.new(second)
 	assert(a.arena.id == "map.giant_crosswalk" and b.arena.id == "map.second")
 	assert(a.spawn_rect.position != b.spawn_rect.position and a.turrets[0] != b.turrets[0])
-	assert(a.weapon.damage == 30 and b.weapon.damage == 17 and b.defender.hp == 100)
-	a.defender.hp = 1
+	assert(a.weapon.damage == 30 and b.weapon.damage == 17 and b.defender.stats.max_hp == 100)
+	a.defender.stats.max_hp = 1
 	a.arena.data.layout.spawn = Vector2.ZERO
-	assert(Content.new(first).defender.hp == 100 and b.arena.data.layout.spawn != Vector2.ZERO)
+	assert(Content.new(first).defender.stats.max_hp == 100 and b.arena.data.layout.spawn != Vector2.ZERO)
 	assert(first.snapshot().eligible_content.defenders == ["defender.nao", "defender.rin"])
 	assert(first.snapshot().eligible_content.weapons == ["weapon.naginata", "weapon.fixture"])
 	var extra := Definition.new()

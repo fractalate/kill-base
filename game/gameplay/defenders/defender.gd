@@ -2,12 +2,19 @@ extends CharacterBody2D
 
 const Ground := preload("res://gameplay/navigation/ground.gd")
 const ContentSource := preload("res://core/content_registry/content.gd")
-var Content: ContentSource = ContentSource.prototype()
+const DefenderStatSources := preload("res://gameplay/stats/defender_stat_sources.gd")
+const StatSet := preload("res://gameplay/stats/stat_set.gd")
+const Health := preload("res://gameplay/stats/health_state.gd")
 const INK := Color("10192b")
 const GOLD := Color("ffbd51")
 
+var Content: ContentSource = ContentSource.prototype()
 var presentation_enabled := true
-var hp: int = Content.defender.hp
+var stat_sources: DefenderStatSources
+var stats: StatSet
+var health: Health
+var hp: int:
+	get: return health.current
 var xp := 0
 var flash_until := 0
 var swing_ready := 1
@@ -17,7 +24,25 @@ var aim := Vector2.RIGHT
 var facing := 1
 
 
+func configure_stats(play_mode: String) -> void:
+	if stat_sources:
+		health.shutdown()
+		stat_sources.shutdown()
+	stat_sources = DefenderStatSources.new(Content.config.starting_lineup[0].defender_id, Content.defender, play_mode)
+	stats = stat_sources.stats
+	health = Health.new(stats)
+
+
+func shutdown_stats() -> void:
+	if health:
+		health.shutdown()
+	if stat_sources:
+		stat_sources.shutdown()
+
+
 func _ready() -> void:
+	if not stats:
+		configure_stats(Content.config.play_mode)
 	ground = Ground.new(self, "defender_1", Content.defender.sprite, Content.spawn_rect.size)
 	place(Rect2(Content.spawn_rect).get_center())
 
@@ -59,3 +84,7 @@ func _draw() -> void:
 	draw_set_transform(inset, aim.angle())
 	draw_colored_polygon(PackedVector2Array([Vector2(16,-8), Vector2(32,0), Vector2(16,8)]), INK)
 	draw_colored_polygon(PackedVector2Array([Vector2(18,-5), Vector2(28,0), Vector2(18,5)]), GOLD)
+
+
+func _exit_tree() -> void:
+	shutdown_stats()

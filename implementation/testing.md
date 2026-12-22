@@ -15,7 +15,10 @@ No runtime reads from `design/` are needed.
 
 Graphical checks additionally need an X11/display service and compatible GL
 drivers. This environment uses `xvfb`, `xauth`, `libgl1-mesa-dri` and `libglx-mesa0`
-with software rendering. A real editor/display is also suitable. Graphics failure
+with software rendering. Godot also needs `libxcursor1`, `libxi6`,
+`libxinerama1` and `libxkbcommon-x11-0` for X11. Use `--display-driver x11`
+under Xvfb and probe one graphical script before launching the full matrix.
+A real editor/display is also suitable. Graphics failure
 is a separate unavailable/failed check, never a headless pass.
 
 ```sh
@@ -123,8 +126,9 @@ around the Defender. Blocked candidates are counted; failure to place the entire
 requested crowd fails the command. Four normal boundary schedules add an enemy
 per approach at ticks 60, 120, 180 and so on (16 per approach total).
 
-The initial crowd and Defender receive **1,000,000 current HP** to sustain the
-experiment. This is controlled setup, not shipped tuning. All actors still move,
+The initial crowd and Defender receive a controlled maximum-HP source and
+**1,000,000 current HP** through `HealthState.reset_for_setup` to sustain the
+experiment. KB-25 added that source so diagnostic setup obeys health bounds. This is controlled setup, not shipped tuning. All actors still move,
 collide, target, attack and take damage through production rules. Ordinary
 scheduled entrants retain authored HP. Pickups use the real collection service.
 No human device is used. A stationary movement command and rotating aim drive
@@ -260,3 +264,42 @@ xvfb-run -a build/godot --path game --fixed-fps 60 --rendering-method gl_compati
 The optional system fixture remains available from DEBUG; an additional copy with
 both `playtests/` and `debug/` removed verifies zero optional module dependencies
 for main launch and ordinary solo tests. No physical device input is claimed.
+
+
+## Stats pipeline (KB-25/45/46/47)
+
+`tools/game-test stats_pipeline` uses KB-41 builders and the actual catalog,
+command dispatcher, actors, attacks, health transactions and pickup service.
+It checks complete pack profiles, scoped values without fallbacks, pack-only
+live authoring, deterministic stages/bounds/precision; source replacement, revocation
+and alias isolation; growth/equipment/solo/temporary/building contributions;
+retained permanent Luck with status-owned expiry; concurrent runs; measured
+Nao/controlled-Rin movement and swings; HP clamps/Recovery versus healing;
+Reach collection and unchanged weapon geometry; pause and repeated teardown.
+The controlled Rin, gear tuning, solo profile and status owner are fixtures.
+See [the handoff](KB-25-handoff.md) for exact values, ownership and reproduction.
+
+Optional side DEBUG → Stats fixture offers **Toggle stats fixture** in diagnostic
+Pause. It reuses those services, has no enemies, and shows real HP/Recovery,
+movement/cadence and pickup effects. Ordinary menus/maps/Start behavior is intact.
+It is not a shipped inventory, Store, status system or second simulation.
+
+```sh
+tools/game-test stats_pipeline controls combat repairs rebuild run_contracts run_services
+xvfb-run -a build/godot --display-driver x11 --path game --fixed-fps 60 --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/integration/stats_pipeline.gd
+tools/game-test --clean
+tools/game-test --no-playtests
+```
+
+Graphical regressions also include `solo_entry`, `ui_contract` and P03
+`render`/`entry`/`menu`. All input remains simulated; software rendering does not
+establish physical-device usability. No new horde capacity measurement is claimed.
+
+
+The stats architecture revision moves all actor starting values into their pack
+`data.stats`, keeps growth optional/partial and removes reward-owned pickup radius.
+Shared definitions use named unit/bound/rounding fields without defaults.
+`create_source` / `replace_modifiers` expose ownership explicitly; equipment
+identity/level is explicit and cleared source slots are removed. Catalog reports
+resource/field errors for missing starting values and old actor hp/speed fields.
+The mounted alternate profile now also proves pack-owned Recovery and Reach.

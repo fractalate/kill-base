@@ -6,9 +6,7 @@
 script = ExtResource("1")
 kind = "rewards"
 id = "rewards"
-data = {
-"reach": 33.0
-}
+data = {}
 frames = {
 "pickups/xp": ["art/xp.png", Vector2i(8, 8)],
 "pickups/bp": ["art/bp.png", Vector2i(8, 8)]

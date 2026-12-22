@@ -58,7 +58,7 @@ func _test() -> void:
 				assert(Rect2(Content.bounds).encloses(nao.ground.footprint()))
 				assert(nao.ground.anchor().distance_to(expected) < 0.5)
 				frame_stops.append(nao.ground.anchor())
-				nao.walk(direction.normalized() * Content.defender.speed)
+				nao.walk(direction.normalized() * Content.defender.stats.move_speed)
 				assert(Rect2(Content.bounds).encloses(nao.ground.footprint()))
 		if height == 40:
 			stops = frame_stops
