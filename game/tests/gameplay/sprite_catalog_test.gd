@@ -13,12 +13,13 @@ func _initialize() -> void:
 
 func _test() -> void:
 	var catalog := Catalog.new()
-	assert(catalog.frames.size() == 16)
+	assert(catalog.frames.size() == 17)
 	for key in catalog.frames:
 		assert(catalog.status[key] == "Painted", key)
 		assert(catalog.frames[key].size == catalog.images[key].get_size())
 	assert(catalog.frame_rect(NAO, FEET) == Rect2(148, 152, 24, 40))
 	assert(catalog.frame_rect(NAO, FEET, true) == catalog.frame_rect(NAO, FEET))
+	assert(catalog.frame_rect("defenders/rin", FEET) == catalog.frame_rect(NAO, FEET))
 
 	# Pad Nao by 7 on the left, 1 on the right, 2 above, 4 below.
 	var padded := Image.create(32, 46, false, Image.FORMAT_RGBA8)
@@ -56,7 +57,7 @@ func _test() -> void:
 	assert(variant.status[VERTICAL] == "Wrong size")
 	assert(variant.frame_rect(VERTICAL, FEET) == Rect2(154, 132, 12, 60))
 	assert(variant.textures[VERTICAL].get_size() == Vector2(12, 60))
-	print("16 sprites, asymmetric padding, mirror registration and four fallbacks passed")
+	print("17 sprites, asymmetric padding, mirror registration and four fallbacks passed")
 	quit()
 
 

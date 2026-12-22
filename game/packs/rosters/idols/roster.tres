@@ -7,7 +7,7 @@ script = ExtResource("1")
 kind = "roster"
 id = "roster.idols"
 data = {
-"defenders": ["defender.nao"]
+"defenders": ["defender.nao", "defender.rin"]
 }
 frames = {
 

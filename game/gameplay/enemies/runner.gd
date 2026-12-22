@@ -22,13 +22,13 @@ var stats: Stats
 var health: Health
 var hp: int:
 	get: return health.current
-var contact_ready := 0
+var contact_ready := {} # Entity serial -> next allowed touch; no shared Defender immunity.
 var melee_ready := 0
 var building_target := Rect2()
 var obstacle := Rect2()
 var facing := 1
 var destination := Vector2.INF
-var pushed_contact := false
+var pushed_contacts := {} # Participant serials touched before crowd displacement this tick.
 var pursuing := false
 var waypoint := Vector2.INF
 
@@ -42,7 +42,7 @@ func _ready() -> void:
 	health = Health.new(stats)
 	motion_mode = MOTION_MODE_FLOATING
 	collision_layer = 2
-	collision_mask = 3
+	collision_mask = 7
 	ground = Ground.new(self, "enemy_%d" % serial, definition.sprite, definition.size,
 			definition.get("hitbox", Rect2()))
 
@@ -109,7 +109,7 @@ func select_target(world: Node2D, defender: Vector2, core_alive: bool) -> Vector
 				return destination
 			continue
 		if rule in ["defender", "nearby_defender"]:
-			if rule == "defender" or position.distance_to(defender) <= definition.notice:
+			if defender.is_finite() and (rule == "defender" or position.distance_to(defender) <= definition.notice):
 				pursuing = true
 				return defender
 			continue
@@ -192,7 +192,7 @@ func yield_to_player(movement: Vector2, defender: Vector2) -> void:
 	var offset := away.dot(side)
 	if offset < 0 or (is_zero_approx(offset) and serial % 2 == 1):
 		side = -side
-	# Nao ignores the runner layer. Move the runner sideways against the
+	# Defenders ignore the runner layer. Move the runner sideways against the
 	# other bodies, trying the opposite side if the queue blocks the first.
 	var push := side * movement.length() * 1.5
 	var hit := move_and_collide(push)

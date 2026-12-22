@@ -3,6 +3,7 @@ extends Node2D
 const Ground := preload("res://gameplay/navigation/ground.gd")
 const ContentSource := preload("res://core/content_registry/content.gd")
 var Content: ContentSource = ContentSource.prototype()
+const Defender := preload("res://gameplay/defenders/defender.gd")
 const Runner := preload("res://gameplay/enemies/runner.gd")
 const World := preload("res://core/simulation/world.gd")
 const PLAYER_COLOR := Color("66e2cf")
@@ -94,11 +95,11 @@ func _covered(actor: CharacterBody2D, front: Ground, color: Color) -> bool:
 
 func _visibility(order: Array[Ground], actors: Dictionary) -> void:
 	var threats: Array[Vector2] = []
-	var player := world.get_node("Defender")
+	var defenders: Array = actors.values().filter(func(actor): return actor is Defender)
 	for ground: Ground in actors:
 		var actor: CharacterBody2D = actors[ground]
-		var defender := actor == player
-		if not defender and not actor.imminent(player.ground.hitbox(), world):
+		var defender := actor is Defender
+		if not defender and not defenders.any(func(body): return actor.imminent(body.ground.hitbox(), world)):
 			continue
 		var hidden := false
 		for front in order:

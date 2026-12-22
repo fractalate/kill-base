@@ -143,11 +143,11 @@ does not require a new class for each row or field.
 | Membership, IDs, bound service lifetimes | RunContext | Starting lineup, entity/attack registration → scoped IDs, validation | KB-38 |
 | Tick, seed/RNG, spawn schedule, serials, diagnostic arrays, defeat | RunContext owns clock/RNG/dispatcher/events; Schedule owns prepared spawn queue; controller owns prototype serials/diagnostics | Clock/dispatcher/WaveDirector/Lifecycle: config, commands, settled casualties → ticks, events, outcome | KB-40, KB-69, KB-71 |
 | Device, held keys/sticks/mouse, focus/menu state | LocalInput; controller focus/menu; RunMenu navigation | Input/session adapter: local events/connection → ID/value commands | KB-54, KB-79, KB-84 |
-| Defender effective stats/current HP; XP, hit flash, swing timer, aim/facing/physics position | Per-actor StatSet + HealthState; Defender owns other fields | Participant/Health/Loadout/Stat services: IDs, intent, modifiers → state snapshots and damage/attack requests | KB-45, KB-49, KB-54, KB-58 |
+| Defender effective stats/current HP; XP, hit flash, swing timer, aim/facing/physics position | Retained Participant owns StatSet/HealthState and nonphysical fields; its Defender owns physics | Participant/Health/Loadout/Stat services: IDs, intent, modifiers → state snapshots and damage/attack requests | KB-45, KB-49, KB-54, KB-58 |
 | Runner effective stats/current HP; navigation, entry, contact/melee timers, physics position | Per-actor StatSet + HealthState; Runner owns other fields | Enemy/TargetQuery: definition, clock, geometry, targets → motion/attack requests | KB-60 |
 | Building HP/lifecycle, markers, solids, geometry/routes caches | World.BuildingState; World owns physical/cached representation | Building/MapRoot: frozen scene placement IDs/Rect2 footprints, damage/action results → operational state, geometry changes | KB-42, KB-66 |
 | BP | Team balance | TeamWallet: serial credit/payment requests → accepted/rejected balance changes | KB-66 |
-| Repair target/time/origin/block flag, turret timers | PrototypeRules writes controller-owned transitional fields | BuildingAction/Attack service: actor intent, clock, wallet, geometry → work state/payment/attacks | KB-58, KB-66 |
+| Repair target/time/origin/block flag, turret timers | PrototypeRules writes per-participant work and controller turret timers | BuildingAction/Attack service: actor intent, clock, wallet, geometry → work state/payment/attacks | KB-58, KB-66 |
 | Drops and pickup serials | Drops | Pickup/XP/Offer: deaths, eligibility, claim order, frozen lineup → exclusive claims, hundredth XP, banked offers | KB-64, KB-65 |
 | Status timers, critical sample, damage/death attribution | Status/attack ownership still pending; stats has no timers | Stats/Status/Attack/Health: IDs, modifiers, components → effective values, one sample/attack, exactly-once casualty | KB-45–KB-52 |
 | Beams/flights/flash/draw caches, sprite images, HUD labels | CombatDisplay, Standing, SpriteCatalog, HUD | Presentation: read models/events → visuals; never a gameplay mutation owner | KB-40, KB-72 |
@@ -216,11 +216,12 @@ Concurrent physics runs need separate Godot `World2D` spaces, e.g. one
 `SubViewport` with its own `world_2d = World2D.new()` for each run. The live
 catalog fixture exercises two such worlds, movement, damage, BP spending and
 restart isolation. This is a local isolation seam, not a new multiplayer server
-or a deployment decision. The prototype still drives one Defender; additional
-seats, complete menus, authored Crosswalk copies, domain services, wave scaling
-and remote co-op remain with their owning tickets. Rin/second-map definitions
-in the catalog fixture are controlled authoring fixtures, not new shipped
-content or finalized Rin tuning.
+or a deployment decision. KB-54 now supports every resolved starting participant
+in the same world, including duplicate Naos and shipped Rin. The separate
+catalog alternate (`defender.catalog_fixture`) remains controlled authoring
+content. Both accepted Crosswalk maps and shipped Rin have their own pack data;
+full party/lobby/network entry, domain services and wave scaling retain their
+owners. The historical horde CLI continues to drive one actor per run.
 
 Shutdown closes admission, stops the clock, discards pending commands, shuts
 services down, removes physics actors and clears view/result subscriptions and
@@ -270,8 +271,9 @@ critical or Luck formula decision from KB-48 is implied.
 The detached `legacy` model now includes `stats`, `health`, `loadout` and
 `weapon` (independent range, effective interval and next deadline). XP/BP remain
 separate. Stats holds no expiry schedule; KB-51 owns timed removal. Participant
-retention/team Luck remain KB-54/63, using `freeze_permanent()` and the same
-retained stat set after actor removal. Source creation uses frozen play mode.
+retention is implemented by KB-54's Participant owner; team Luck averaging/drop
+policy remains KB-63. Disconnect uses `freeze_permanent()` and retains the same
+stat set after actor removal, while the status owner expires temporary sources. Source creation uses frozen play mode.
 Movement still commits in commands before expiry; Recovery, attack formation
 and pickup collection see the later effective values in their existing phases.
 
@@ -282,3 +284,50 @@ only authored actor keys are calculated. Catalog requires complete Defender and
 current enemy-consumer profiles, rejecting legacy actor hp/speed fields.
 `DefenderStatSources` binds owned contributions with explicit source/equipment
 operations; cleared contributions disappear. Growth remains optional/partial.
+
+
+## Retained participants and controls (KB-54 / adjacent KB-55)
+
+See [KB-54 handoff](KB-54-handoff.md) for current owner APIs, reproduction,
+provisional tuning, validation results and the precise remaining ticket scope.
+The controller composes one retained `Participant` and physical `Defender` per
+resolved lineup entry. Start issues participant/entity IDs and stable P-numbers.
+Character choice, connection, local input binding and physical lifetime are
+independent. Tree removal retires the EntityId and actor reference only; run
+shutdown releases stats/health. Disconnect additionally freezes permanent sources.
+Neither path changes the starting denominator/mode/difficulty or admits a return.
+
+`legacy.control` consumes the own-entity command schema `{direction, aim, repair,
+sample_tick}`. Direction has length ≤1 and aim is unit length. Unknown/inactive
+participants, foreign/retired entities, invalid payloads and stale/future/repeated
+samples are rejected before mutation. The current provisional input-age allowance
+is 15 authority ticks. Missing commands do not repeat committed movement; stale
+held work/velocity clears. `legacy.move` remains the direction-only tooling port
+through the same movement/stat consumer. Trusted local/transport adapters must
+bind the authenticated sender's participant; the ID alone is not authentication.
+
+Movement, aim, Recovery, nearest living targeting, crowd yield/contact, swings,
+pickup claims, work/rebuild and settled-wipe queries now use explicit participant/
+actor collections. Per-enemy contact deadlines are keyed by Defender EntityId,
+independently of building melee and flash. Rebuild clears all living Defenders
+and Runners. Defender-derived swing/hit/contact/collection/work events include
+participant serials, scoped by their event envelope's run ID. No KB-48 formula
+changes or second stat/health writer are introduced.
+
+`legacy.participants` is a detached array of all retained starters, including
+removed/disconnected records, stable round numbers, IDs/flags, position/aim/XP,
+health/stats/permanent Luck/loadout/weapon/work. Existing top-level fields project
+the primary seat; HUD HP/XP consumes that model. Primary `player`, `controls` and
+repair properties remain conveniences for the accepted solo/diagnostic callers.
+`Content.defender/weapon` likewise describes the first selected seat, never the
+profile/starter source for additional seats. Actual per-seat composition resolves
+each lineup entry's own Defender/weapon from the frozen content records.
+
+Input adapters belong to the controller, separately from retained participants.
+Explicit binding rejects duplicate keyboard/pad ownership. A local menu/device
+loss clears only its seat; application focus loss clears local held input.
+Multiplayer menus leave authority/other seats running, even with one survivor;
+solo pause freezes all phases/status expiry. Ordinary selection gains Rin;
+multiple actors are launched only by resolved controlled DEBUG lineups. Networking,
+full party/lobby/menu entry, revival, shared precise XP and team Luck/drop policy
+remain with their existing owners rather than being inferred from these seams.

@@ -164,7 +164,7 @@ Delete **Start** only in `solo/defender_screen.tscn`: repeated rendering leaves 
 absent, emits one missing-state warning, and never starts gameplay. Configure
 Run and Back still work. `solo_entry` saves/reloads this edit with rearranged
 controls; `ui_contract` retains the independent Theme/focus/Back/handler checks.
-The current seed control is functional; difficulty/Endless, Rin, results, Store,
+The current seed control is functional; difficulty/Endless, results, Store,
 Options and Multiplayer dependencies remain explicit in the current handoff.
 
 
@@ -172,3 +172,9 @@ The user accepted the KB-79 solo-entry/DEBUG slice and menu folder organization
 on 2026-12-22 (“these all look pretty good to me. done!”). Richer in-run/pause
 presentation remains KB-74 with KB-25 stats and KB-73 metrics; that later work
 must preserve this accepted authoring boundary.
+
+
+KB-54 adds shipped Rin through existing catalog choices and optional two-actor
+DEBUG scenarios without edits to menu scenes, Theme, focus or routes. HUD HP/XP
+now use the detached primary participant model; other actor bars/labels and
+swings use their own participant. See [KB-54 handoff](KB-54-handoff.md).

@@ -109,19 +109,24 @@ func _completed(sequence: int, result: RefCounted) -> void:
 		"accepted": result.accepted, "data": result.data.duplicate(true)})
 
 
-func command(service: StringName, operation: StringName, payload: Dictionary = {}, entity: Context.Ids.EntityId = null) -> Command:
-	return Command.new(context.id, context.participant_ids()[0], service, operation, payload, entity)
+func command(service: StringName, operation: StringName, payload: Dictionary = {}, entity: Context.Ids.EntityId = null, participant_index := 0) -> Command:
+	return Command.new(context.id, context.participant_ids()[participant_index], service, operation, payload, entity)
 
 
-func at(tick: int, service: StringName, operation: StringName, payload: Dictionary = {}, entity: Context.Ids.EntityId = null) -> void:
+func at(tick: int, service: StringName, operation: StringName, payload: Dictionary = {}, entity: Context.Ids.EntityId = null, participant_index := 0) -> void:
 	assert(tick > context.clock.tick and not context.closed)
 	if not _script.has(tick):
 		_script[tick] = []
-	_script[tick].append(command(service, operation, payload, entity))
+	_script[tick].append(command(service, operation, payload, entity, participant_index))
 
 
-func move_at(tick: int, direction: Vector2) -> void:
-	at(tick, &"legacy", &"move", {"direction": direction}, run.defender_entity_id)
+func move_at(tick: int, direction: Vector2, participant_index := 0) -> void:
+	at(tick, &"legacy", &"move", {"direction": direction}, run.participants[participant_index].entity_id, participant_index)
+
+
+func control_at(tick: int, participant_index: int, direction: Vector2, aim: Vector2, repair := false) -> void:
+	at(tick, &"legacy", &"control", {"direction": direction, "aim": aim, "repair": repair, "sample_tick": tick - 1},
+		run.participants[participant_index].entity_id, participant_index)
 
 
 func step(count := 1) -> void:
@@ -131,10 +136,23 @@ func step(count := 1) -> void:
 		if not context.closed and not context.clock.paused:
 			var tick := context.clock.tick + 1
 			var requests: Array = _script.get(tick, [])
-			# The normal input adapter sends an intent every tick, including neutral.
-			if is_instance_valid(run) and not requests.any(func(request): return request.service == &"legacy" and request.operation == &"move"):
-				context.enqueue(command(&"legacy", &"move", {"direction": run.controls.movement()}, run.defender_entity_id))
+			if is_instance_valid(run):
+				var supplied: Array = []
+				for request in requests:
+					if request.service == &"legacy" and request.operation in [&"move", &"control"]:
+						supplied.append(request.participant_id.serial)
+				run.enqueue_local_inputs(supplied)
 			for request in requests:
+				if is_instance_valid(run) and request.service == &"legacy" and request.operation == &"move":
+					# Scripted travel uses the ordinary adapter's current aim/work sample.
+					var participant = run.participant_for(request.participant_id)
+					var input = run.local_inputs.get(participant.slot)
+					if input and participant.actor:
+						input.update_aim(participant.actor.position)
+					request = Command.new(context.id, participant.id, &"legacy", &"control", {
+						"direction": request.payload.direction, "aim": input.aim if input else participant.aim,
+						"repair": input.repair_held if input else false, "sample_tick": context.clock.tick,
+					}, request.entity_id)
 				context.enqueue(request)
 			_script.erase(tick)
 		context.step()

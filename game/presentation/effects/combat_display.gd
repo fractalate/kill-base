@@ -14,8 +14,7 @@ const FLIGHT_TICKS := 15
 
 @onready var run := get_parent().get_parent()
 @onready var catalog: Catalog = $"..".catalog
-var swing_tick := -SWING_TICKS
-var swing_aim := Vector2.RIGHT
+var swings := {}
 var flights: Array[Dictionary] = []
 var beams: Array[Dictionary] = []
 
@@ -28,8 +27,7 @@ func attach(context: RefCounted) -> void:
 func _event(event: RefCounted) -> void:
 	match event.kind:
 		&"weapon_swung":
-			swing_tick = event.tick
-			swing_aim = event.data.aim
+			swings[event.data.participant_id] = {"tick": event.tick, "aim": event.data.aim}
 		&"turret_fired":
 			fire(event.tick, event.data.origin, event.data.target)
 		&"pickup_collected":
@@ -39,17 +37,22 @@ func _event(event: RefCounted) -> void:
 func reset() -> void:
 	beams.clear()
 	flights.clear()
-	swing_tick = run.ticks - SWING_TICKS
+	swings.clear()
 	refresh()
 
 
 func collect(tick: int, token: Dictionary) -> void:
-	flights.append({"tick": tick, "start": token.point, "kind": token.kind})
+	var participant = run.participants.filter(func(entrant): return entrant.id.serial == token.participant_id)[0]
+	flights.append({"tick": tick, "start": token.point, "kind": token.kind,
+		"participant_id": token.participant_id, "target": participant.actor.position + Vector2(0, -8)})
 
 
 func flight_position(flight: Dictionary) -> Vector2:
 	var t := clampf((run.ticks - flight.tick) / float(FLIGHT_TICKS), 0.0, 1.0)
-	var target: Vector2 = run.player.position + Vector2(0, -8)
+	var target: Vector2 = flight.target
+	for participant in run.participants:
+		if participant.id.serial == flight.participant_id and participant.actor:
+			target = participant.actor.position + Vector2(0, -8)
 	var start: Vector2 = flight.start
 	var arc := Vector2(-4 if flight.kind == "xp" else 4, -9)
 	return start.lerp(target, t * t) + arc * (4.0 * t * (1.0 - t))
@@ -62,13 +65,15 @@ func refresh() -> void:
 
 
 func _draw() -> void:
-	if run.repair_target.has_area():
-		var rect := Rect2(run.repair_target).grow(4)
-		var tint := MINT if run.repair_ticks else GOLD
+	for participant in run.participants:
+		if not participant.repair_target.has_area():
+			continue
+		var rect := Rect2(participant.repair_target).grow(4)
+		var tint := MINT if participant.repair_ticks else GOLD
 		draw_rect(rect, INK, false, 4)
 		draw_rect(rect, tint, false, 2)
-		if run.repair_ticks:
-			var progress: float = float(run.repair_ticks) / Rules.REPAIR.interval
+		if participant.repair_ticks:
+			var progress: float = float(participant.repair_ticks) / Rules.REPAIR.interval
 			draw_rect(Rect2(rect.position.x, rect.end.y + 2, rect.size.x * progress, 3), MINT)
 	for token in run.drops.tokens:
 		var center: Vector2 = token.point.round()
@@ -86,19 +91,23 @@ func _draw() -> void:
 			draw_line(beam.start, beam.end, Color(Color.WHITE, life), 1.5)
 			draw_circle(beam.start, 5 * life, MINT)
 			draw_circle(beam.end, 6 * life, Color.WHITE)
-	var age: int = run.ticks - swing_tick
-	if age >= SWING_TICKS:
-		return
-	var phase := age / float(SWING_TICKS - 1)
-	var start := swing_aim.angle() - deg_to_rad(run.player.weapon.arc / 2.0)
-	var angle: float = start + deg_to_rad(run.player.weapon.arc) * phase
-	var center: Vector2 = run.player.position.round()
-	var fade := 1.0 - phase * phase
-	draw_arc(center, run.player.weapon.reach, start, angle, 28, Color(GOLD, fade), 2)
-	draw_arc(center, run.player.weapon.reach - 4, maxf(start, angle - 0.65), angle, 12, Color(Color.WHITE, fade), 3)
-	draw_set_transform(center, angle)
-	catalog.draw_frame(self, run.player.weapon.sprite, Vector2(22, 4))
-	draw_set_transform(Vector2.ZERO)
+	for participant in run.participants:
+		if participant.id == null or not participant.actor or not swings.has(participant.id.serial):
+			continue
+		var swing: Dictionary = swings[participant.id.serial]
+		var age: int = run.ticks - swing.tick
+		if age >= SWING_TICKS:
+			continue
+		var phase := age / float(SWING_TICKS - 1)
+		var start: float = swing.aim.angle() - deg_to_rad(participant.weapon.arc / 2.0)
+		var angle: float = start + deg_to_rad(participant.weapon.arc) * phase
+		var center: Vector2 = participant.actor.position.round()
+		var fade := 1.0 - phase * phase
+		draw_arc(center, participant.weapon.reach, start, angle, 28, Color(GOLD, fade), 2)
+		draw_arc(center, participant.weapon.reach - 4, maxf(start, angle - 0.65), angle, 12, Color(Color.WHITE, fade), 3)
+		draw_set_transform(center, angle)
+		catalog.draw_frame(self, participant.weapon.sprite, Vector2(22, 4))
+		draw_set_transform(Vector2.ZERO)
 
 
 func fire(tick: int, origin: Vector2, target: Vector2) -> void:

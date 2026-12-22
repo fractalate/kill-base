@@ -2,7 +2,11 @@ extends RefCounted
 
 const DEAD_ZONE := 0.22
 
-var player_id: int
+# Binding is adapter state, separate from participant identity and last active device.
+var keyboard_mouse_enabled := true
+var pad_enabled := true
+var assigned_device := -1
+var seat_number: int
 var device := -1
 var using_pad := false:
 	set(value):
@@ -19,7 +23,7 @@ var _mouse := Vector2.INF
 
 
 func _init(slot: int) -> void:
-	player_id = slot
+	seat_number = slot
 
 
 func clear_held() -> void:
@@ -40,6 +44,8 @@ func disconnect_pad(id: int) -> void:
 
 func handle(event: InputEvent) -> void:
 	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		if not pad_enabled or (assigned_device >= 0 and event.device != assigned_device):
+			return
 		if device != -1 and device != event.device:
 			return
 		if event is InputEventJoypadButton:
@@ -63,7 +69,7 @@ func handle(event: InputEvent) -> void:
 			repair_held = true
 		disconnected = false
 		_mouse = Vector2.INF
-	elif event is InputEventKey and not event.echo:
+	elif keyboard_mouse_enabled and event is InputEventKey and not event.echo:
 		if event.physical_keycode in [KEY_A, KEY_D, KEY_W, KEY_S, KEY_E]:
 			if event.pressed:
 				using_pad = false
@@ -73,7 +79,7 @@ func handle(event: InputEvent) -> void:
 					repair_held = event.pressed
 			else:
 				_keys[event.physical_keycode] = int(event.pressed)
-	elif event is InputEventMouseMotion and not event.relative.is_zero_approx():
+	elif keyboard_mouse_enabled and event is InputEventMouseMotion and not event.relative.is_zero_approx():
 		_mouse = event.position
 		using_pad = false
 		disconnected = false

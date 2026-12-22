@@ -14,7 +14,7 @@ func fixture_sources() -> Dictionary:
 	setting.data.maps.append("map.second")
 	setting.data.preferred_roster = "roster.fixture"
 	setting.data.scenario.rosters = ["roster.fixture"]
-	setting.data.scenario.defenders.append("defender.rin")
+	setting.data.scenario.defenders = ["defender.nao", "defender.catalog_fixture"]
 	setting.data.scenario.weapons.append("weapon.fixture")
 	var second: Definition = load("res://packs/settings/urban_japan/maps/giant_crosswalk/map.tres").duplicate(true)
 	second.id = "map.second"
@@ -27,9 +27,9 @@ func fixture_sources() -> Dictionary:
 	var roster := Definition.new()
 	roster.id = "roster.fixture"
 	roster.kind = "roster"
-	roster.data = {"defenders": ["defender.nao", "defender.rin"]}
+	roster.data = {"defenders": ["defender.nao", "defender.catalog_fixture"]}
 	var rin: Definition = load("res://packs/rosters/idols/defenders/nao/defender.tres").duplicate(true)
-	rin.id = "defender.rin"
+	rin.id = "defender.catalog_fixture"
 	rin.data.name = "Rin"
 	rin.data.weapon = "weapon.fixture"
 	rin.frames = {} # Borrow existing metadata without redeclaring its sprite.
@@ -56,14 +56,14 @@ func _test() -> void:
 	var first := catalog.resolve(Config.new(base))
 	assert(first != null, str(catalog.configuration_errors(Config.new(base))))
 	base.map_id = "map.second"
-	base.starting_lineup[0].defender_id = "defender.rin"
+	base.starting_lineup[0].defender_id = "defender.catalog_fixture"
 	base.difficulty_count = 8
 	base.modifiers.enemy_fire_spread_to_defenders = true
 	var second := catalog.resolve(Config.new(base))
 	assert(second != null)
 	# Neither authored Resources, catalog read models nor resolved views mutate frozen runs.
 	sources["fixture/rin.tres"].data.stats.max_hp = 999
-	var exposed := catalog.record("defender.rin")
+	var exposed := catalog.record("defender.catalog_fixture")
 	exposed.data.stats.max_hp = 999
 	var a := Content.new(first)
 	var b := Content.new(second)
@@ -73,7 +73,7 @@ func _test() -> void:
 	a.defender.stats.max_hp = 1
 	a.arena.data.layout.spawn = Vector2.ZERO
 	assert(Content.new(first).defender.stats.max_hp == 100 and b.arena.data.layout.spawn != Vector2.ZERO)
-	assert(first.snapshot().eligible_content.defenders == ["defender.nao", "defender.rin"])
+	assert(first.snapshot().eligible_content.defenders == ["defender.nao", "defender.catalog_fixture"])
 	assert(first.snapshot().eligible_content.weapons == ["weapon.naginata", "weapon.fixture"])
 	var extra := Definition.new()
 	extra.id = "gear.unrelated"

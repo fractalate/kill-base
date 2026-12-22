@@ -276,12 +276,12 @@ func _live() -> void:
 
 
 func _profiles() -> void:
-	# Alternate profile is fixture-only. Shipped Rin and multiple runtime participants are KB-54.
+	# Alternate profile is fixture-only. These Recovery/Reach values are independent of shipped Rin tuning.
 	var setting := load("res://packs/settings/urban_japan/setting.tres").duplicate(true)
 	setting.id = "setting.stats_fixture"
 	setting.data.preferred_roster = "roster.stats_fixture"
 	setting.data.scenario.rosters = ["roster.stats_fixture"]
-	setting.data.scenario.defenders.append("defender.stats_rin")
+	setting.data.scenario.defenders = ["defender.nao", "defender.stats_rin"]
 	var roster := Fixture.Catalog.Definition.new()
 	roster.id = "roster.stats_fixture"
 	roster.kind = "roster"

@@ -245,7 +245,7 @@ checks the ordinary entry and debug separation. Fresh startup has no run actor o
 preview context. Only Start resolves/constructs ordinary gameplay. Retained draft
 choices and the Configure seed transaction survive Back, pause/defeat return and
 repeated entry/exit. Controlled catalog variants cover multiple and single choices;
-production still has Nao only. Saved scene-only Start deletion and rearrangement
+production now includes shipped Nao and Rin (KB-54). Saved scene-only Start deletion and rearrangement
 remain independent of the flow, generated lists, Theme and focus.
 
 `solo_entry` graphically checks all new screens, the side DEBUG position,
@@ -276,7 +276,7 @@ and alias isolation; growth/equipment/solo/temporary/building contributions;
 retained permanent Luck with status-owned expiry; concurrent runs; measured
 Nao/controlled-Rin movement and swings; HP clamps/Recovery versus healing;
 Reach collection and unchanged weapon geometry; pause and repeated teardown.
-The controlled Rin, gear tuning, solo profile and status owner are fixtures.
+The alternate `defender.stats_rin` profile, gear tuning, solo profile and status owner are fixtures. Shipped Rin has separate pack tuning.
 See [the handoff](KB-25-handoff.md) for exact values, ownership and reproduction.
 
 Optional side DEBUG → Stats fixture offers **Toggle stats fixture** in diagnostic
@@ -303,3 +303,40 @@ Shared definitions use named unit/bound/rounding fields without defaults.
 identity/level is explicit and cleared source slots are removed. Catalog reports
 resource/field errors for missing starting values and old actor hp/speed fields.
 The mounted alternate profile now also proves pack-owned Recovery and Reach.
+
+
+## Participants and shipped Rin (KB-54 / adjacent KB-55)
+
+`tools/game-test participants` extends KB-41's same production-backed fixtures.
+It verifies two Naos and Nao/Rin in the same World2D, distinct identities and
+independent health/XP/loadout/contributions/aim/movement/cadence; owned commands,
+three local seats with simulated keyboard/two pads, controlled remote commands
+and stale expiry; per-enemy/per-Defender contact, nearest living targeting,
+real attacks/pickups, simultaneous repairs and clearing all Defenders on rebuild.
+It removes actors explicitly and externally, preserving stable P-number gaps,
+health/XP/stats and frozen permanent Luck while a status service expires temporary
+Luck. Concurrent runs, solo pause after removal, repeated/reentrant shutdown,
+pack-only saved Rin authoring and ordinary Rin Start/retained drafts are covered.
+
+Fixture `command`/`at` accept a final participant index (default 0);
+`move_at(tick, direction, participant_index)` samples current adapter aim/work,
+and `control_at(tick, participant_index, direction, aim, repair)` supplies exact
+controlled values. `step` supplies ordinary input only for local seats without
+scripted commands. Neutral/default samples are per participant. No game rules
+are reimplemented by these helpers. Endurance HP/zero-speed enemies in the crowd
+comparison are controlled setup, not shipped tuning or capacity evidence.
+
+```sh
+tools/game-test participants stats_pipeline content_catalog controls combat repairs rebuild run_contracts run_services session solo_entry ui_contract system_fixtures geometry runners
+KB_UI_CAPTURE_DIR="$PWD/build/kb54-graphics" xvfb-run -a build/godot --display-driver x11 --path game --fixed-fps 60 --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/integration/participants.gd
+tools/game-test --clean
+tools/game-test --no-playtests
+```
+
+Graphical participants additionally checks actual blue pixels in solo, red Nao
+and blue Rin together, and view refresh after primary removal. Repeat the six
+stats/solo/UI/P03 graphical regressions above. All device/remote samples are
+simulated. Manual hardware, real clients, full revival, shared precise XP and
+team Luck/drop behavior retain the owners in [KB-54 handoff](KB-54-handoff.md).
+The historical horde CLI still drives one Defender per run; no new multi-actor
+capacity or balance baseline is claimed.

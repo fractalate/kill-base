@@ -70,7 +70,7 @@ no scenario waves, flags, markers, BP or seed leak into it.
 
 | Owner | Still required |
 | --- | --- |
-| KB-54 (after KB-46) | Shipped Rin definition/art and independent participant runtime. Production currently has only Nao. The menu enumerates actual eligible definitions; a controlled alternate Defender verifies the multi-choice seam. |
+| KB-54 | Shipped Rin and retained independent participants are user-accepted and Done. The ordinary catalog screen lists Nao/Rin; multi-actor launch stays in controlled DEBUG. See [KB-54 handoff](KB-54-handoff.md). |
 | KB-69/70/71 | Difficulty execution, Stage victory, Endless/continuation and final outcomes. This Configure Run slice exposes the real repeatable seed only; Stage/difficulty 1 remain fixed. No nonfunctional difficulty/Endless toggle is offered. |
 | KB-75, KB-70/71, KB-77 | Real results/stats/awards/rewards and post-results integration. Current defeat/abandon returns directly to selection. No fake results screen is added. |
 | KB-76, KB-78 | Persistent Options/preferences and real Store operations. Their main-menu controls explicitly remain unavailable. Draft retention lasts only for this process/menu instance. |
@@ -129,3 +129,15 @@ stat-backed health state. No menu scene/Theme/focus/flow changes were needed.
 Optional side DEBUG discovers the new Stats fixture; returning to ordinary Start
 retains the accepted draft and creates clean stats. KB-79/80 broader integration
 criteria and all acceptance above remain open/unchanged.
+
+
+## Participant integration (KB-54/55)
+
+Ordinary solo selection now includes shipped Rin with her own complete pack,
+blue art and shared naginata. DEBUG discovers Nao/Rin and two-Nao controlled
+lineups. Start-only resolution, both maps, retained draft transactions, menu
+organization and scene/Theme/focus/semantic authoring are preserved. The HUD
+reads retained participant HP/XP; removing the primary actor leaves its model
+available and other Defenders running. See [current participant ownership and
+verification](KB-54-handoff.md). KB-54 and its delivered adjacent KB-55 slice were user-accepted on 2026-12-22;
+KB-54 is Done. This does not complete KB-55/28 or KB-79/80/36's remaining criteria.

@@ -158,7 +158,7 @@ func _entry_authoring() -> void:
 	for repetition in 4:
 		main._present()
 	assert(main.defender_screen.button_for(&"start") == null)
-	assert(main.defender_screen._choices.size() == 1 and main.run == null)
+	assert(main.defender_screen._choices.size() == 2 and main.run == null)
 	assert(main.defender_screen._warnings.size() == 1)
 	await _layout(main.defender_screen, "deleted-start")
 	main.defender_screen.button_for(&"configure").pressed.emit()
@@ -169,7 +169,7 @@ func _entry_authoring() -> void:
 
 
 func _catalog_paths() -> void:
-	# Controlled extra setting/Defender: verify list membership without shipping fake Rin.
+	# Controlled extra setting/Defender: verify list membership alongside shipped Nao/Rin.
 	var setting := load("res://packs/settings/urban_japan/setting.tres").duplicate(true)
 	setting.id = "setting.selection_fixture"
 	setting.data.name = "Selection fixture"

@@ -40,9 +40,9 @@ There are three stats components:
 | [`defender_stat_sources.gd`](../game/gameplay/stats/defender_stat_sources.gd) | Bind one Defender's pack/profile ID, absolute level growth, equipment slots and solo contributions to its StatSet. No inventory, save or progression implementation. |
 | [`health_state.gd`](../game/gameplay/stats/health_state.gd) | One current-HP writer per Defender/Runner: damage, healing, Recovery and maximum clamps. KB-49 adoption seam. |
 
-The live trace is `pack data.stats → Catalog.resolve → Content.defender →
-Defender.configure_stats → StatSet → legacy.move / PrototypeRules / HealthState /
-Drops.collect / HUD`. Runner uses its pack stats through the same evaluator and
+The live trace is `pack data.stats → Catalog.resolve → Content.data(lineup Defender ID) →
+Participant.DefenderStatSources → StatSet → legacy.control / PrototypeRules /
+HealthState / Drops.collect / HUD`. Runner uses its pack stats through the same evaluator and
 health state. Actors' `hp` properties read HealthState, never definition defaults.
 Current HP, XP and currency are outside the effective-stat calculation.
 
@@ -75,12 +75,13 @@ Equipment identity/level is explicit and its snapshot contains no handles.
 Closed owners reject updates and return empty stat/loadout models; current-health
 snapshots preserve their final values.
 
-`freeze_permanent()` prevents changes to permanent sources. A future participant
-owner must retain the same stat set after physical removal, while the status owner
+`freeze_permanent()` prevents changes to permanent sources. The KB-54 participant
+owner retains the same stat set after physical removal, while the status owner
 removes temporary effects at their original deadlines. `permanent_luck` uses the
 same evaluator with temporary sources filtered out. Detached retention/expiry is
-controlled fixture coverage; live disconnect/participant retention is KB-54/63.
-Current physical actor shutdown still releases its stat owner.
+controlled fixture coverage; live disconnect/participant retention is now implemented by KB-54; team Luck/drop
+policy remains KB-63. Physical actor removal no longer releases its stat owner;
+run shutdown does.
 
 ## Evaluation, units and precision
 
@@ -150,9 +151,10 @@ preserve safe reconstruction/solidity; stat callbacks must not bypass safe clear
 (independent range, base/effective interval, next attack deadline). Reads and HUD
 refresh are inert. KB-74 can use them without adding another calculator.
 
-Controlled Rin is a complete catalog profile with 80 HP, 240 px/s, Power .9,
+The controlled `defender.stats_rin` is a complete catalog profile with 80 HP, 240 px/s, Power .9,
 cadence ×1.25, Reach 43.5 and Recovery 3. Mounted runs verify its actual travel,
-cadence, healing and collection. Shipped Rin/independent participants remain KB-54.
+cadence, healing and collection. Shipped Rin/independent participants are now implemented by KB-54, user-accepted and Done;
+their separate pack profile is described in [KB-54 handoff](KB-54-handoff.md).
 `tests/support/stat_status_probe.gd` owns controlled expiry in the ordinary expiry
 phase. It is not the KB-51 status/stacking implementation. Real equipment, solo
 Store/profile and progression producers remain with their owning tickets.
@@ -181,7 +183,7 @@ Store/profile and progression producers remain with their owning tickets.
 | KB-48 | Power/Mind/defense/Luck/critical/Marked policy; blocker unchanged. |
 | KB-49/50 | Health orchestration, pair cooldowns, revival, casualties/attribution/metrics. |
 | KB-51/52 | Status expiry, stacking, gates and status read models; no stats timer. |
-| KB-54 | Shipped Rin, independent participants and nonphysical retention/disconnect ownership. |
+| KB-54/55 | KB-54 is accepted and Done, including delivered adjacent commands/crowd integration; KB-55 broader device/remote criteria stay open. |
 | KB-57/59 | Real loadout/gear progression and triggered effects; drive explicit equipment port. |
 | KB-63/64/65 | Team Luck/loot, shared precise XP, thresholds, banked offers/progression. |
 | KB-66/67 | Building stats/strength/abilities and repair effectiveness, safe reconstruction. |
@@ -208,10 +210,14 @@ validation remain unrun. No capacity/balance result is claimed. Downstream ticke
 remain open; the user accepted closure of the delivered stats epic and children.
 
 
-## Next implementation leg
+## Participant integration after stats acceptance
 
-KB-54 is ready: shipped pack-backed Rin and independent retained participants.
-Move stat/health ownership out of singular physical-actor lifetime, migrate real
-movement/attacks/targeting/pickups/repair/view callers, and verify two Defenders
-in the same run. Necessary KB-55 command/control integration may accompany it;
-full transport/lobby/revival/combat-policy work retains its existing owners.
+KB-54 now composes shipped Rin and independent retained participants from the
+frozen lineup. `Participant` owns the existing stat/source/health objects; actor
+removal retires only physics/entity identity. Disconnect freezes permanent
+sources while status owners retain temporary expiry. Movement/attacks/targeting/
+pickups/repair and detached views iterate participants, with one evaluator and
+one current-HP writer. See [KB-54 handoff](KB-54-handoff.md) for provisional versus
+controlled Rin values, actual results and remaining KB-55/56/63/64/84 ownership.
+KB-54 and the delivered adjacent KB-55 slice are user-accepted on 2026-12-22;
+KB-54 is Done, with KB-55/28 broader criteria open. KB-25/45/46/47 remain Done.

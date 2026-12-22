@@ -31,10 +31,11 @@ func refresh(run: Node) -> void:
 	var mode: Node = run.extension
 	var entry: bool = mode != null and mode.entry_index >= 0
 	$Rewards.visible = not mode or mode.combat_enabled() or mode.maintenance()
-	$Rewards/XP.text = "XP  %d" % run.player.xp
+	var primary: Dictionary = run.context.read_model(&"legacy").participants[0]
+	$Rewards/XP.text = "XP  %d" % primary.xp
 	$Rewards/BP.text = "Team BP  %d" % run.team.bp
 	$MapBackground/MapName.text = mode.status() if mode else "%s    %d / %d HP" % [
-		Content.defender.name.to_upper(), run.player.hp, run.player.health.maximum]
+		primary.name.to_upper(), primary.health.hp, primary.health.max_hp]
 	var pad: bool = run.controls.using_pad
 	var prompt := _repair_hint(run) if run.repair_target.has_area() else ""
 	if run.controls.disconnected:
@@ -43,6 +44,8 @@ func refresh(run: Node) -> void:
 		prompt = "Core down    •    Repairs offline"
 	elif mode:
 		prompt = mode.prompt_for(pad, prompt)
+	elif prompt.is_empty() and run.participants.size() > 1:
+		prompt = "P1 WASD / Mouse / E    P2 Pad 0    Esc Menu (P1)"
 	elif prompt.is_empty():
 		prompt = "Left stick   Move     Right stick   Aim     Start   Menu" if pad else "WASD   Move     Mouse   Aim     Esc   Menu"
 	$PromptBackground/Prompt.text = prompt
@@ -55,6 +58,6 @@ func refresh(run: Node) -> void:
 			shift = 80
 		elif entry and panel == $PromptBackground:
 			shift = -76
-		elif home.grow(32).has_point(run.player.position):
+		elif run.actors().any(func(actor): return home.grow(32).has_point(actor.position)):
 			shift = -600 if home.position.y > 360 else 600
 		panel.position.y = home.position.y + shift

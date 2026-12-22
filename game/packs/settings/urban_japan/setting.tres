@@ -11,7 +11,7 @@ data = {
 "maps": ["map.giant_crosswalk", "map.giant_crosswalk_b"],
 "scenario": {
 "rosters": ["roster.idols"],
-"defenders": ["defender.nao"],
+"defenders": ["defender.nao", "defender.rin"],
 "weapons": ["weapon.naginata"],
 "gear": [],
 "enemies": ["enemy.runner"],

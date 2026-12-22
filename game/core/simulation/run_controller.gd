@@ -15,13 +15,19 @@ const LegacyAdapter := preload("res://core/session/legacy_run_adapter.gd")
 var configuration: RunContext.Config
 var presentation_enabled := true
 var rules: RefCounted
-var _movement := Vector2.ZERO
-var _before_move := Vector2.ZERO
 var context: RunContext
 var participant_id: Ids.ParticipantId
 var defender_entity_id: Ids.EntityId
 
-@onready var player := $World/Defender
+const Participant := preload("res://gameplay/defenders/participant.gd")
+const Defender := preload("res://gameplay/defenders/defender.gd")
+const LocalInput := preload("res://core/input/local_input.gd")
+var participants: Array[Participant] = []
+# Primary local-seat conveniences for the existing solo HUD and diagnostic scenarios.
+var player: CharacterBody2D:
+	get: return participants[0].actor if not participants.is_empty() else null
+var local_inputs := {}
+var participant_menus := {}
 var scenario_script: Script
 var extension: Node
 var run_seed := 1
@@ -42,10 +48,18 @@ var events: Array = []
 var next_serial := 0
 var team := preload("res://gameplay/progression/team.gd").new()
 var drops := preload("res://gameplay/pickups/drops.gd").new()
-var repair_target := Rect2()
-var repair_ticks := 0
-var site_blocked := false
-var repair_origin := Vector2.INF
+var repair_target: Rect2:
+	get: return participants[0].repair_target
+	set(value): participants[0].repair_target = value
+var repair_ticks: int:
+	get: return participants[0].repair_ticks
+	set(value): participants[0].repair_ticks = value
+var site_blocked: bool:
+	get: return participants[0].site_blocked
+	set(value): participants[0].site_blocked = value
+var repair_origin: Vector2:
+	get: return participants[0].repair_origin
+	set(value): participants[0].repair_origin = value
 var turret_ready := {}
 var defeated := false
 var _multiplayer_run := false
@@ -58,11 +72,32 @@ func _enter_tree() -> void:
 	var world := get_node("World")
 	world.Content = Content
 	world.presentation_enabled = presentation_enabled
-	var defender := get_node("World/Defender")
-	defender.Content = Content
-	defender.configure_stats(Content.config.play_mode)
-	defender.weapon = Content.weapon
-	defender.presentation_enabled = presentation_enabled
+	for entry in Content.config.starting_lineup:
+		var profile := Content.data(entry.defender_id)
+		var participant := Participant.new(entry, profile, Content.definition(profile.weapon), Content.config.play_mode)
+		participants.append(participant)
+		var defender: CharacterBody2D
+		if participants.size() == 1:
+			defender = get_node("World/Defender")
+		else:
+			defender = CharacterBody2D.new()
+			defender.set_script(Defender)
+			defender.name = "Defender%d" % participants.size()
+			defender.z_index = 3
+		defender.Content = Content
+		defender.participant = participant
+		defender.presentation_enabled = presentation_enabled
+		participant.attach(defender)
+		defender.tree_exiting.connect(_actor_exiting.bind(participant))
+		if defender.get_parent() == null:
+			world.add_child(defender)
+		var input := controls if participants.size() == 1 else LocalInput.new(participants.size())
+		if Content.config.starting_lineup.size() > 1:
+			input.keyboard_mouse_enabled = participants.size() == 1
+			input.pad_enabled = participants.size() > 1
+			input.assigned_device = participants.size() - 2
+		local_inputs[participant.slot] = input
+		participant_menus[participant.slot] = false
 	schedule.Content = Content
 	schedule.entry_rejected.connect(_entry_rejected)
 	if not scenario_script:
@@ -76,6 +111,7 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	_place_additional_defenders()
 	if presentation_enabled:
 		Input.joy_connection_changed.connect(_connection_changed)
 	set_physics_process(false)
@@ -95,6 +131,29 @@ func _ready() -> void:
 	var error := schedule.prepare($World)
 	if not error.is_empty():
 		push_error(error)
+
+
+func _place_additional_defenders() -> void:
+	var occupied: Array[Rect2] = [player.ground.footprint()]
+	for participant in participants.slice(1):
+		var placed := false
+		# Preserve the authored first spawn; find nearby clear footprints for extra DEBUG seats.
+		for radius in range(1, 32):
+			for offset in [Vector2(-radius, 0), Vector2(radius, 0), Vector2(0, radius), Vector2(0, -radius)]:
+				var point: Vector2 = Vector2(Content.spawn_rect.get_center()) + offset * (Vector2(participant.definition.size) + Vector2(8, 8))
+				var box := Rect2(point - Vector2(participant.definition.size) / 2, participant.definition.size)
+				if not Rect2(Content.bounds).encloses(box) or occupied.any(func(other): return box.intersects(other)):
+					continue
+				var variant := {"id": participant.definition_id, "size": participant.definition.size}
+				if not $World.spawn_error(participant.slot, variant, point, point).is_empty():
+					continue
+				participant.actor.place(point)
+				occupied.append(box)
+				placed = true
+				break
+			if placed:
+				break
+		assert(placed, "No clear starting footprint for " + participant.slot)
 
 
 func start(is_multiplayer_run: bool) -> void:
@@ -122,13 +181,24 @@ func _ensure_context(is_multiplayer_run: bool) -> void:
 	_multiplayer_run = context.config.play_mode == "multiplayer"
 	# Diagnostics without an explicit config establish their final mode at Start.
 	if configuration == null and is_multiplayer_run:
-		player.configure_stats(context.config.play_mode)
+		for participant in participants:
+			participant.shutdown()
+			participant.stat_sources = Participant.Sources.new(participant.definition_id, participant.definition, context.config.play_mode)
+			participant.stats = participant.stat_sources.stats
+			participant.health = Participant.Health.new(participant.stats)
 	context.clock._tick = _fixture_ticks
 	rng = context.random.stream("waves")
 	if presentation_enabled:
 		$World/Combat.attach(context)
-	participant_id = context.participant_ids().front()
-	defender_entity_id = context.register_entity(participant_id)
+	var ids := context.participant_ids()
+	for index in participants.size():
+		var participant := participants[index]
+		participant.id = ids[index]
+		participant.round_number = index + 1
+		if participant.actor:
+			participant.entity_id = context.register_entity(participant.id)
+	participant_id = participants[0].id
+	defender_entity_id = participants[0].entity_id
 	var bound := context.bind(&"legacy", LegacyAdapter.new(self))
 	assert(bound)
 
@@ -137,6 +207,9 @@ func _exit_tree() -> void:
 	schedule.shutdown()
 	if context:
 		context.shutdown()
+	else:
+		for participant in participants:
+			participant.shutdown()
 
 
 func set_menu_open(open: bool) -> void:
@@ -145,24 +218,114 @@ func set_menu_open(open: bool) -> void:
 	_menu_open = open
 	if context:
 		context.set_paused(open)
-	_clear_input(_multiplayer_run)
+	if _multiplayer_run:
+		set_participant_menu_open(participants[0].id, open)
+	else:
+		participant_menus[participants[0].slot] = open
+		_clear_input(false)
 	if not _multiplayer_run:
 		set_physics_process(not open and not defeated)
 
 
+func participant_for(id: Ids.ParticipantId) -> Participant:
+	for participant in participants:
+		if participant.id and participant.id.same(id):
+			return participant
+	return null
+
+
+func actors() -> Array[CharacterBody2D]:
+	var result: Array[CharacterBody2D] = []
+	for participant in participants:
+		if participant.active:
+			result.append(participant.actor)
+	return result
+
+
+func _actor_exiting(participant: Participant) -> void:
+	if context and participant.entity_id:
+		context.remove_entity(participant.entity_id)
+	participant.detach()
+	if local_inputs.has(participant.slot):
+		local_inputs[participant.slot].clear_held()
+
+
+func remove_participant_actor(id: Ids.ParticipantId, disconnected := false) -> bool:
+	var participant := participant_for(id)
+	if participant == null or context.closed:
+		return false
+	if disconnected:
+		participant.mark_disconnected()
+	var body := participant.actor
+	if body:
+		body.get_parent().remove_child(body)
+		body.queue_free()
+	return true
+
+
+func set_participant_menu_open(id: Ids.ParticipantId, open: bool) -> void:
+	var participant := participant_for(id)
+	if participant == null:
+		return
+	participant_menus[participant.slot] = open
+	participant.clear_intent()
+	if local_inputs.has(participant.slot):
+		local_inputs[participant.slot].clear_held()
+
+
+func bind_local_input(id: Ids.ParticipantId, keyboard_mouse: bool, pad_device := -1) -> bool:
+	var participant := participant_for(id)
+	if participant == null or not participant.active or pad_device < -1:
+		return false
+	for slot in local_inputs:
+		if slot == participant.slot:
+			continue
+		var other: LocalInput = local_inputs[slot]
+		if (keyboard_mouse and other.keyboard_mouse_enabled) or (pad_device >= 0 and other.pad_enabled and (other.assigned_device == -1 or other.assigned_device == pad_device)):
+			return false
+	var input := LocalInput.new(participant.round_number)
+	input.keyboard_mouse_enabled = keyboard_mouse
+	input.pad_enabled = pad_device >= 0
+	input.assigned_device = pad_device
+	local_inputs[participant.slot] = input
+	if participant == participants[0]:
+		controls = input
+	participant.clear_intent()
+	return true
+
+
+func unbind_local_input(id: Ids.ParticipantId) -> void:
+	var participant := participant_for(id)
+	if participant == null:
+		return
+	if local_inputs.has(participant.slot):
+		local_inputs[participant.slot].clear_held()
+	local_inputs.erase(participant.slot)
+	participant.clear_intent()
+
+
 func _clear_input(cancel_work := true) -> void:
-	controls.clear_held()
-	if cancel_work:
-		_cancel_repair()
+	for input in local_inputs.values():
+		input.clear_held()
+	for participant in participants:
+		participant.direction = Vector2.ZERO
+		participant.movement = Vector2.ZERO
+		participant.repair_held = false
+		if cancel_work:
+			participant.cancel_work()
 	if extension:
 		extension.clear_input()
 
 
 func _connection_changed(id: int, connected: bool) -> void:
-	if not connected:
-		if controls.device == id:
-			_cancel_repair()
-		controls.disconnect_pad(id)
+	if connected:
+		return
+	for participant in participants:
+		if local_inputs.has(participant.slot):
+			var input: LocalInput = local_inputs[participant.slot]
+			if input.device == id:
+				participant.clear_intent()
+			input.disconnect_pad(id)
 
 
 func _notification(what: int) -> void:
@@ -174,48 +337,81 @@ func _notification(what: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _focused and not _menu_open:
-		controls.handle(event)
-		if not controls.repair_held:
-			repair_ticks = 0
-		if extension:
-			extension.handle(event, controls.device)
+	if not _focused:
+		return
+	for participant in participants:
+		if participant.active and not participant_menus[participant.slot] and local_inputs.has(participant.slot):
+			local_inputs[participant.slot].handle(event)
+	if extension and not _menu_open:
+		extension.handle(event, controls.device)
+
+
+func enqueue_local_inputs(excluded: Array = []) -> void:
+	for participant in participants:
+		if not participant.active or participant.id.serial in excluded or not local_inputs.has(participant.slot):
+			continue
+		var input: LocalInput = local_inputs[participant.slot]
+		var blocked: bool = not _focused or participant_menus[participant.slot]
+		if not blocked:
+			input.update_aim(participant.actor.position)
+		context.enqueue(RunCommand.new(context.id, participant.id, &"legacy", &"control", {
+			"direction": Vector2.ZERO if blocked else input.movement(),
+			"aim": participant.aim if blocked else input.aim,
+			"repair": false if blocked else input.repair_held, "sample_tick": ticks,
+		}, participant.entity_id))
 
 
 func _physics_process(_delta: float) -> void:
 	_ensure_context(_multiplayer_run)
 	if context.closed or context.clock.paused or defeated:
 		return
-	context.enqueue(RunCommand.new(context.id, participant_id, &"legacy", &"move", {"direction": controls.movement()}, defender_entity_id))
+	enqueue_local_inputs()
 	context.step()
-	if presentation_enabled:
+	if presentation_enabled and not context.closed:
 		_update_hud()
 
 
 func advance_phase(phase: StringName, _tick: int, delta: float) -> void:
 	match phase:
 		&"commands":
-			_movement = player.position - _before_move
+			pass
 		&"expiry":
 			schedule.dispatch(ticks, rng, $World, spawn_entry)
 		&"movement_targeting":
-			var recovered: Dictionary = player.health.advance_recovery(delta)
-			if not recovered.is_empty() and recovered.applied > 0:
-				semantic(&"defender_recovered", recovered)
-			controls.update_aim(player.position)
-			player.point_toward(controls.aim)
-			if extension:
+			for participant in participants:
+				if not participant.active:
+					continue
+				var recovered := participant.health.advance_recovery(delta)
+				if not recovered.is_empty() and recovered.applied > 0:
+					recovered.participant_id = participant.id.serial
+					semantic(&"defender_recovered", recovered)
+					if context.closed:
+						return
+				if not participant.active:
+					continue
+				participant.actor.point_toward(participant.aim)
+			if extension and player:
 				extension.advance(player)
+			var defenders := actors()
 			for runner in runners:
 				runner.health.advance_recovery(delta)
-				runner.pushed_contact = runner.touching(player.ground.hitbox())
-				if runner.pushed_contact:
-					runner.yield_to_player(_movement, player.position)
-				runner.advance($World, player.position, core_alive(), delta, player.ground.size)
+				runner.pushed_contacts.clear()
+				var nearest: CharacterBody2D
+				for defender in defenders:
+					if runner.touching(defender.ground.hitbox()):
+						runner.pushed_contacts[defender.participant.id.serial] = true
+						runner.yield_to_player(defender.participant.movement, defender.position)
+					if nearest == null or runner.position.distance_squared_to(defender.position) < runner.position.distance_squared_to(nearest.position):
+						nearest = defender
+				runner.advance($World, nearest.position if nearest else Vector2.INF, core_alive(), delta,
+					nearest.ground.size if nearest else Vector2.ZERO)
+			for participant in participants:
+				participant.movement = Vector2.ZERO
 		&"attacks_hits":
 			if not extension or extension.combat_enabled():
 				rules._attacks()
-			rules._resolve_hits()
+			if not context.closed:
+				rules._resolve_hits()
 		&"deaths_rewards":
 			if not extension or extension.combat_enabled():
 				rules._resolve_rewards()
@@ -228,7 +424,8 @@ func advance_phase(phase: StringName, _tick: int, delta: float) -> void:
 
 
 func _update_hud() -> void:
-	player.modulate = Color("ff9494") if ticks < player.flash_until else Color.WHITE
+	for defender in actors():
+		defender.modulate = Color("ff9494") if ticks < defender.flash_until else Color.WHITE
 	$World/Combat.refresh()
 	for runner in runners:
 		if $World.catalog.first_visible(runner, Content.bounds):
@@ -287,11 +484,12 @@ func spawn_entry(id: String, variant: Dictionary, spawn: Vector2, stepped: bool,
 
 func reset_combat() -> void:
 	_cancel_repair()
-	player.xp = 0
+	for participant in participants:
+		participant.xp = 0
+		participant.swing_ready = ticks
 	team.bp = 0
 	drops.tokens.clear()
 	turret_ready.clear()
-	player.swing_ready = ticks
 	if presentation_enabled:
 		$World/Combat.reset()
 

@@ -30,7 +30,7 @@ func _finish(run: Node) -> void:
 	run.repair_ticks = PERIOD - 1
 	run.repair_origin = run.player.position
 	run.team.bp = 1
-	run.controls.repair_held = true
+	run.participants[0].repair_held = true
 	run._maintain()
 
 
@@ -46,7 +46,7 @@ func _displace() -> void:
 		world.set_health(WALL, 66)
 		run.player.health.reset_for_setup(100)
 		run.player.flash_until = 60 if mode == "flashing" else 0
-		actor.contact_ready = 60 if mode == "cooldown" else 0
+		actor.contact_ready = {run.defender_entity_id.serial: 60} if mode == "cooldown" else {}
 		actor.position = Vector2(492, 360)
 		run.player.place(Vector2(496, 380) if mode == "both" else Vector2(462, 340))
 		_finish(run)
@@ -84,7 +84,7 @@ func _turret() -> void:
 	run.team.bp = 10
 	run.repair_target = TOWER
 	run.repair_origin = run.player.position
-	run.controls.repair_held = true
+	run.participants[0].repair_held = true
 	for i in 8 * PERIOD:
 		run._maintain()
 	assert(world.standing(TOWER) and world.structures[TOWER] == body)

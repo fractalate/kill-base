@@ -19,6 +19,8 @@ func damage_structure(rect: Rect2, amount: int, source: Variant) -> void:
 	run.get_node("World").set_health(rect, remaining)
 	run.events.append([run.ticks, "melee" if source is int else "test_damage", source, rect, remaining])
 	run.semantic(&"building_damaged", {"site": rect, "hp": remaining, "source": source})
+	if run.context.closed:
+		return
 	if rect == run.Content.core_site and remaining == 0:
 		_cancel_repair()
 		run.events.append([run.ticks, "core_down"])
@@ -26,13 +28,15 @@ func damage_structure(rect: Rect2, amount: int, source: Variant) -> void:
 
 
 func _cancel_repair() -> void:
-	run.site_blocked = false
-	run.repair_target = Rect2()
-	run.repair_ticks = 0
+	for participant in run.participants:
+		participant.cancel_work()
 
 
-func _nearest_damage() -> Rect2:
-	var footprint: Rect2 = run.player.ground.footprint()
+func _nearest_damage(defender: CharacterBody2D = null) -> Rect2:
+	var body: CharacterBody2D = defender if defender else run.player
+	if body == null:
+		return Rect2()
+	var footprint: Rect2 = body.ground.footprint()
 	var best = Rect2()
 	var limit: float = Rules.REPAIR.reach
 	for entry in run.Content.placements:
@@ -52,48 +56,69 @@ func _maintain() -> void:
 	if run.defeated or not run.core_alive() or (run.extension and not run.extension.maintenance()):
 		_cancel_repair()
 		return
-	var target = _nearest_damage()
-	if target != run.repair_target:
-		run.site_blocked = false
-		run.repair_ticks = 0
-		run.repair_target = target
-	var stationary: bool = run.controls.movement().is_zero_approx() and run.player.position.is_equal_approx(run.repair_origin)
-	run.repair_origin = run.player.position
-	if not target.has_area() or not stationary or not run.controls.repair_held or run.team.bp < Rules.REPAIR.cost:
-		run.repair_ticks = 0
+	for participant in run.participants:
+		if participant.active:
+			_maintain_participant(participant)
+		else:
+			participant.cancel_work()
+		if run.context and run.context.closed:
+			return
+
+
+func _maintain_participant(participant: RefCounted) -> void:
+	var body: CharacterBody2D = participant.actor
+	var target = _nearest_damage(body)
+	if target != participant.repair_target:
+		participant.site_blocked = false
+		participant.repair_ticks = 0
+		participant.repair_target = target
+	var stationary: bool = participant.direction.is_zero_approx() and body.position.is_equal_approx(participant.repair_origin)
+	participant.repair_origin = body.position
+	if not target.has_area() or not stationary or not participant.repair_held or run.team.bp < Rules.REPAIR.cost:
+		participant.repair_ticks = 0
 		return
-	run.repair_ticks += 1
-	if run.repair_ticks < Rules.REPAIR.interval:
+	participant.repair_ticks += 1
+	if participant.repair_ticks < Rules.REPAIR.interval:
 		return
-	run.repair_ticks = 0
+	participant.repair_ticks = 0
 	var maximum = run.Content.durability(target)
 	var restored = mini(maximum, run.get_node("World").hp[target] + Rules.REPAIR.hp)
 	var rebuilding: bool = not run.get_node("World").standing(target)
 	if rebuilding and restored == maximum:
-		run.site_blocked = not Rebuild.clear_site(run.get_node("World"), target, [run.player] + run.runners)
-		if run.site_blocked:
+		participant.site_blocked = not Rebuild.clear_site(run.get_node("World"), target, run.actors() + run.runners)
+		if participant.site_blocked:
 			return
 	if not run.team.spend(Rules.REPAIR.cost):
 		return
 	run.get_node("World").set_health(target, restored)
 	run.events.append([run.ticks, "rebuild" if rebuilding else "repair", target, restored, run.team.bp])
-	run.semantic(&"building_repaired", {"site": target, "hp": restored, "bp": run.team.bp, "rebuilding": rebuilding})
+	run.semantic(&"building_repaired", {"site": target, "hp": restored, "bp": run.team.bp, "rebuilding": rebuilding, "participant_id": participant.id.serial})
+	if run.context.closed:
+		return
 	if rebuilding and restored == maximum:
 		run.get_node("World").markers.erase(target)
 		for runner in run.runners:
 			_contact(runner)
 	if restored == maximum:
-		_cancel_repair()
+		participant.cancel_work()
 
 
 func _attacks() -> void:
+	run._ensure_context(run._multiplayer_run)
 	var hits: Array[Dictionary] = []
-	if run.ticks >= run.player.swing_ready:
-		run.player.swing_ready = run.ticks + run.player.stats.attack_interval_ticks(run.player.weapon.interval)
-		run.semantic(&"weapon_swung", {"aim": run.player.aim})
+	for participant in run.participants:
+		if not participant.active or run.ticks < participant.swing_ready:
+			continue
+		var body: CharacterBody2D = participant.actor
+		participant.swing_ready = run.ticks + participant.stats.attack_interval_ticks(participant.weapon.interval)
+		run.semantic(&"weapon_swung", {"aim": participant.aim, "participant_id": participant.id.serial})
+		if run.context.closed:
+			return
+		if not participant.active:
+			continue
 		for runner in run.runners:
-			if Attacks.swept(run.get_node("World"), run.player.position, run.player.aim, runner.ground.hitbox(), run.player.weapon):
-				hits.append({"target": runner, "damage": run.player.weapon.damage, "source": run.Content.defender.name.to_lower()})
+			if Attacks.swept(run.get_node("World"), body.position, participant.aim, runner.ground.hitbox(), participant.weapon):
+				hits.append({"target": runner, "damage": participant.weapon.damage, "source": participant.definition.name.to_lower(), "participant_id": participant.id.serial})
 	for turret in run.Content.turrets:
 		if not run.get_node("World").standing(turret) or run.ticks < run.turret_ready.get(turret, 0):
 			continue
@@ -102,6 +127,8 @@ func _attacks() -> void:
 			continue
 		run.turret_ready[turret] = run.ticks + run.Content.building_at(turret).gun.interval
 		run.semantic(&"turret_fired", {"origin": Rect2(turret).get_center(), "target": target.ground.hitbox().get_center()})
+		if run.context.closed:
+			return
 		var source: String = run.get_node("World").structures[turret].get_meta("id")
 		hits.append({"target": target, "damage": run.Content.building_at(turret).gun.damage, "source": source})
 	# Select every target from the same snapshot before applying any damage.
@@ -109,7 +136,12 @@ func _attacks() -> void:
 		var runner: Runner = hit.target
 		runner.health.damage(hit.damage)
 		run.events.append([run.ticks, "hit", hit.source, runner.serial, runner.hp])
-		run.semantic(&"enemy_damaged", {"source": hit.source, "serial": runner.serial, "hp": runner.hp})
+		var damage := {"source": hit.source, "serial": runner.serial, "hp": runner.hp}
+		if hit.has("participant_id"):
+			damage.participant_id = hit.participant_id
+		run.semantic(&"enemy_damaged", damage)
+		if run.context.closed:
+			return
 
 
 func _resolve_rewards() -> void:
@@ -120,18 +152,27 @@ func _resolve_rewards() -> void:
 	for runner in dead:
 		run.events.append([run.ticks, "death", runner.serial, runner.position.round()])
 		run.semantic(&"enemy_died", {"serial": runner.serial, "position": runner.position.round()})
+		if run.context.closed:
+			return
 		run.runners.erase(runner)
 		run.get_node("World").remove_child(runner)
 		runner.queue_free()
 	for runner in dead:
 		run.drops.scatter(runner, run.ticks, run.events)
-	for token in run.drops.collect(run.player.position, run.player.stats.value("reach")):
-		if token.kind == "xp":
-			run.player.xp += token.amount
-		else:
-			run.team.credit(token.amount)
-		run.events.append([run.ticks, "collect", token.serial, token.kind, token.amount])
-		run.semantic(&"pickup_collected", token)
+	for participant in run.participants:
+		if not participant.active:
+			continue
+		for token in run.drops.collect(participant.actor.position, participant.stats.value("reach")):
+			if token.kind == "xp":
+				participant.xp += token.amount
+			else:
+				run.team.credit(token.amount)
+			run.events.append([run.ticks, "collect", token.serial, token.kind, token.amount])
+			var collected: Dictionary = token.duplicate(true)
+			collected.participant_id = participant.id.serial
+			run.semantic(&"pickup_collected", collected)
+			if run.context.closed:
+				return
 
 
 func _resolve_hits() -> void:
@@ -139,6 +180,8 @@ func _resolve_hits() -> void:
 		if runner.manual_entry:
 			continue
 		_contact(runner)
+		if run.context.closed:
+			return
 		if run.ticks < runner.melee_ready:
 			continue
 		var rect = runner.obstacle
@@ -158,21 +201,28 @@ func _resolve_hits() -> void:
 
 
 func _contact(runner: Runner) -> void:
+	run._ensure_context(run._multiplayer_run)
 	if runner.manual_entry or (run.extension and not run.extension.contact_enabled()):
 		return
-	if run.ticks < runner.contact_ready:
-		return
-	if not runner.pushed_contact and not runner.touching(run.player.ground.hitbox()):
-		return
-	run.player.flash_until = run.ticks + Rules.HIT_FLASH_TICKS
-	runner.contact_ready = run.ticks + runner.definition.contact_interval
-	run.player.health.damage(runner.definition.contact)
-	run.events.append([run.ticks, "contact", runner.serial, run.player.hp])
-	run.semantic(&"defender_damaged", {"source": runner.serial, "hp": run.player.hp})
+	for participant in run.participants:
+		if not participant.active:
+			continue
+		var key: int = participant.entity_id.serial
+		if run.ticks < runner.contact_ready.get(key, 0):
+			continue
+		if not runner.pushed_contacts.has(participant.id.serial) and not runner.touching(participant.actor.ground.hitbox()):
+			continue
+		participant.flash_until = run.ticks + Rules.HIT_FLASH_TICKS
+		runner.contact_ready[key] = run.ticks + runner.definition.contact_interval
+		participant.health.damage(runner.definition.contact)
+		run.events.append([run.ticks, "contact", runner.serial, participant.health.current])
+		run.semantic(&"defender_damaged", {"source": runner.serial, "hp": participant.health.current, "participant_id": participant.id.serial})
+		if run.context.closed:
+			return
 
 
 func evaluate_outcome() -> void:
-	if run.player.hp == 0 and not run.defeated:
+	if run.actors().is_empty() and not run.defeated:
 		run.defeated = true
 		run.set_physics_process(false)
 		run.events.append([run.ticks, "defeat"])

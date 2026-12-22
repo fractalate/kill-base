@@ -4,7 +4,7 @@ const World := preload("res://core/simulation/world.gd")
 const CLEARANCE := 0.1
 
 
-# Plan every landing before moving anyone. Nao gets first choice, followed by
+# Plan every landing before moving anyone. Defenders get first choice in round order, followed by
 # runners in spawn order. Leave the breach open if a safe exit is unavailable.
 static func clear_site(world: World, site: Rect2, actors: Array) -> bool:
 	var landings := {}
