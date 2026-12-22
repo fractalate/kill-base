@@ -117,8 +117,7 @@ The delivered solo-entry/DEBUG slice, basic Pause/Resume/return flow and menu
 folder organization are user-accepted. The outstanding acceptance criteria and
 ownership table above remain in force; KB-79/80/36 are not declared fully complete.
 Richer in-run/pause presentation is KB-74, fed by KB-25 effective stats and KB-73
-metrics. The KB-25/45/46/47 stat pipeline is now implemented and awaiting user
-validation; see [its handoff](KB-25-handoff.md). Preserve the accepted menu flow and independent scene/Theme/focus/
+metrics. The KB-25/45/46/47 stat pipeline is now user-accepted and Done; see [its handoff](KB-25-handoff.md). Preserve the accepted menu flow and independent scene/Theme/focus/
 semantic behavior boundary when integrating its read models.
 
 

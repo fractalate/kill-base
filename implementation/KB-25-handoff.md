@@ -1,8 +1,7 @@
 # KB-25 stats — current contract
 
-KB-45/46/47 are implemented and **awaiting user validation**. The user requested
-an architecture/readability revision after the initial slice; this is the revised
-contract. Accepted maps, geometry, encounters, entry/spawn, repairs/rebuilds,
+KB-25/45/46/47 are **user-accepted and Done**. The accepted work includes the architecture/readability and skill revisions;
+this is the current contract. Accepted maps, geometry, encounters, entry/spawn, repairs/rebuilds,
 Start-only launch, retained drafts, menu organization and UI authoring remain intact.
 
 ## Authoring stats
@@ -205,4 +204,14 @@ Final checks: **24/24 clean**, **21/21 without playtests**, **6/6 graphical**,
 **5/5 focused**, both skills valid and **88 ticket records OK**. Commands/logs
 are in [KB-25 Verification](../tickets/history/KB-25.md#verification).
 Automated input is scripted/simulated; physical devices, human editor and network
-validation remain unrun. No capacity/balance result or ticket closure is claimed.
+validation remain unrun. No capacity/balance result is claimed. Downstream tickets in the ownership table
+remain open; the user accepted closure of the delivered stats epic and children.
+
+
+## Next implementation leg
+
+KB-54 is ready: shipped pack-backed Rin and independent retained participants.
+Move stat/health ownership out of singular physical-actor lifetime, migrate real
+movement/attacks/targeting/pickups/repair/view callers, and verify two Defenders
+in the same run. Necessary KB-55 command/control integration may accompany it;
+full transport/lobby/revival/combat-policy work retains its existing owners.
