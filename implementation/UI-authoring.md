@@ -39,6 +39,8 @@ intent, e.g. `open_launcher`; the node’s name, parent and label are independen
 and retains their authored labels/visibility/payloads as presentation defaults.
 Its root has explicit Inspector references to `heading`, `details`, `hint`,
 `panel` and `focus_policy`. Moving buttons needs no registration or path edits.
+Wrapping labels need a positive custom minimum width in Godot 4.8; Details/Hint
+use 1 pixel so their Containers still determine actual width.
 
 A controller calls `present(model)` with detached values. Static control state
 is optional and addressed by action, never by node path:
@@ -129,5 +131,5 @@ this simple button-list view, but must preserve this boundary.
 saved rearrangement/theme/focus edits, changed Back, nonfatal warnings, repeated
 opening/closing and exact authoritative traces using KB-41’s Fixture. Graphical
 runs additionally check pixels/bounds/nonoverlap and optional `KB_UI_CAPTURE_DIR`
-captures. All automated device events are simulated; physical-device validation
-and KB-72 closure remain pending the user.
+captures. All automated device events are simulated. The user accepted KB-72 on
+2026-12-22; no specific physical-device testing was reported.

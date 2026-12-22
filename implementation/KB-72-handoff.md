@@ -1,6 +1,7 @@
 # KB-72 implementation and migration handoff
 
-Delivered 2026-12-21; **awaiting user validation**, no closure requested yet.
+Delivered 2026-12-21, corrected and **user-accepted/Done on 2026-12-22**
+(“looks good. this is done!”), including the editor-label warning fix.
 Read [UI-authoring.md](UI-authoring.md) for the actual contract and exact edit files.
 KB-42/43/44 and KB-24 remain accepted/Done; A/B authored content is unchanged.
 

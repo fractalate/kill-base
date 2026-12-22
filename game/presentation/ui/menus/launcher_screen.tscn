@@ -53,6 +53,7 @@ text = "Kill Base"
 horizontal_alignment = 1
 
 [node name="Details" type="Label" parent="Center/Panel/Content"]
+custom_minimum_size = Vector2(1, 0)
 layout_mode = 2
 theme_type_variation = &"MenuDetails"
 text = "Prototype launcher"
@@ -63,6 +64,7 @@ autowrap_mode = 2
 layout_mode = 2
 
 [node name="Hint" type="Label" parent="Center/Panel/Content"]
+custom_minimum_size = Vector2(1, 0)
 layout_mode = 2
 theme_type_variation = &"MenuHint"
 text = "Enter   Select"

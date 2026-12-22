@@ -51,6 +51,7 @@ text = "Paused"
 horizontal_alignment = 1
 
 [node name="Details" type="Label" parent="Center/Panel/Content" unique_id=425669747]
+custom_minimum_size = Vector2(1, 0)
 layout_mode = 2
 theme_type_variation = &"MenuDetails"
 text = "BUILD / SEED"
@@ -76,6 +77,7 @@ text = "Scenario action"
 action = &"scenario_action"
 
 [node name="Hint" type="Label" parent="Center/Panel/Content" unique_id=1530797355]
+custom_minimum_size = Vector2(1, 0)
 layout_mode = 2
 theme_type_variation = &"MenuHint"
 text = "Enter   Select"
