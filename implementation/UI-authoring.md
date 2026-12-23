@@ -21,7 +21,7 @@ controls, focus policy and Theme live in `shared/`; `entry_flow.gd` and
 | Change what Back does in Pause | `pause/pause_flow.tres::back_action`: `resume` or `open_launcher` |
 | Change a semantic action’s meaning | `pause/pause_flow.gd::handle` or `menu_router.gd::ROUTES/visit/back/complete` |
 | Present domain state or call a domain operation | `entry_flow.gd::_present/_execute` |
-| Style generated map/scenario choices | `shared/action_button.tscn`, inheriting the shared Theme |
+| Style generated map/scenario choices | `shared/action_button.tscn`; DEBUG inherits it through `debug/scenario_button.tscn` for compact row sizing |
 
 **Deleting a button is one scene edit.** There is no exported button list to
 maintain. Leave unused flow handlers or focus entries alone: missing controls

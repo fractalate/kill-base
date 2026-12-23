@@ -51,7 +51,7 @@ func _draw() -> void:
 			var frame: Rect2 = world.catalog.frame_rect(ground.sprite_key, ground.anchor())
 			_status(rect, Vector2(ground.anchor().x, frame.position.y), world.hp[rect])
 		elif rect == Content.core_site:
-			_label("CORE DOWN", Vector2(rect.get_center()) + Vector2(0, 4))
+			_label("CORE DOWN", Vector2(rect.get_center().x, world.remains_bounds(rect).position.y - 8))
 		elif world.hp[rect] > 0:
 			var start := Vector2(rect.position.x + rect.size.x * 0.5 - 24, rect.position.y - 10)
 			for actor in actors.values():

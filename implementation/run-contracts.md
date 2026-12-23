@@ -143,19 +143,26 @@ does not require a new class for each row or field.
 | Membership, IDs, bound service lifetimes | RunContext | Starting lineup, entity/attack registration → scoped IDs, validation | KB-38 |
 | Tick, seed/RNG, spawn schedule, serials, diagnostic arrays, defeat | RunContext owns clock/RNG/dispatcher/events; Schedule owns prepared spawn queue; controller owns prototype serials/diagnostics | Clock/dispatcher/WaveDirector/Lifecycle: config, commands, settled casualties → ticks, events, outcome | KB-40, KB-69, KB-71 |
 | Device, held keys/sticks/mouse, focus/menu state | LocalInput; controller focus/menu; RunMenu navigation | Input/session adapter: local events/connection → ID/value commands | KB-54, KB-79, KB-84 |
-| Defender effective stats/current HP; XP, hit flash, swing timer, aim/facing/physics position | Retained Participant owns StatSet/HealthState and nonphysical fields; its Defender owns physics | Participant/Health/Loadout/Stat services: IDs, intent, modifiers → state snapshots and damage/attack requests | KB-45, KB-49, KB-54, KB-58 |
-| Runner effective stats/current HP; navigation, entry, contact/melee timers, physics position | Per-actor StatSet + HealthState; Runner owns other fields | Enemy/TargetQuery: definition, clock, geometry, targets → motion/attack requests | KB-60 |
+| Defender effective stats/current HP; XP, hit flash, aim/facing/physics position | Retained Participant owns StatSet/HealthState and nonphysical fields; its Defender owns physics | Participant/Health/Loadout/Stat services: IDs, intent, modifiers → state snapshots and damage/attack requests | KB-45, KB-49, KB-54 |
+| Weapon deadlines, active swings/projectiles/areas and trigger ancestry | WeaponRuntime; Participant.swing_ready is the starter facade | Loadout instance/step, effective cadence, aim → independent attacks/prepared hits/read-only visuals | KB-58/59 |
+| Runner effective stats/current HP; navigation, entry, contact/melee timers, physics position | Per-actor StatSet + HealthState; EnemyState owns frozen assignment/current target; Runner owns motion/contact timers | TargetQuery reads current participant/building records; no damage aggro or rank-specific evaluator | KB-60 |
 | Building HP/lifecycle, markers, solids, geometry/routes caches | World.BuildingState; World owns physical/cached representation | Building/MapRoot: frozen scene placement IDs/Rect2 footprints, damage/action results → operational state, geometry changes | KB-42, KB-66 |
 | BP | Team balance | TeamWallet: serial credit/payment requests → accepted/rejected balance changes | KB-66 |
 | Repair target/time/origin/block flag, turret timers | PrototypeRules writes per-participant work and controller turret timers | BuildingAction/Attack service: actor intent, clock, wallet, geometry → work state/payment/attacks | KB-58, KB-66 |
 | Drops and pickup serials | Drops | Pickup/XP/Offer: deaths, eligibility, claim order, frozen lineup → exclusive claims, hundredth XP, banked offers | KB-64, KB-65 |
 | Status timers/stack groups/action gates | Run-owned StatusRuntime, temporary StatSet handles, retained Participant or entity targets | Eligible explicit definitions/source and target handles → detached status views/capability queries; no stats/HUD timer | KB-51 |
-| Critical sample, damage/death attribution | Attack ownership still pending | Attack/Health: IDs, components → one sample/attack, exactly-once casualty | KB-48–KB-50 |
+| Attack identity/sample, damage snapshots and health transactions | Run-owned Combat gateway delegates HP storage to HealthState/BuildingState | IDs, explicit damage/stats → prepared hits and applied/overkill results | KB-48/49 |
+| Death receipts, delayed hostile effects and reward delivery | Casualties commits per entity lifetime; Drops consumes receipts once | Lethal health result → immediate collision removal, detached attribution/Luck, bounded due effects and clear/outcome barriers | KB-50 |
+| Gear event counters/cooldowns and owned temporary effects | GearRuntime; existing Loadouts/StatSet/StatusRuntime retain levels/stats/expiry | Validated trigger and domain event → attributed delayed repeat or owned status; ancestry prevents recursion | KB-59 |
 | Beams/flights/flash/draw caches, sprite images, HUD labels | CombatDisplay, Standing, SpriteCatalog, HUD | Presentation: read models/events → visuals; never a gameplay mutation owner | KB-40, KB-72 |
 | P01 setup and P03 pending actions/scenario flags/images | Optional scenario modules under the run | Debug adapter: explicit fixture setup/actions → same production services | KB-80 |
 | Local Gems/store/Generation/receipts; connections/host/votes/metrics | Future owning services; not yet implemented | LocalProfile/Session/Ballot/Metrics: results/commands → durable receipts, membership, ballots, counters | KB-71, KB-73, KB-76, KB-78, KB-83 |
 
 ## Tick-phase contract
+
+Concrete service dependencies expose readonly `owner_run_id`. Casualties,
+WeaponRuntime and GearRuntime validate dependency scope before a successful bind;
+failed binding adds no subscription or replacement participant timer owner.
 
 The implemented 60 Hz authority clock advances only through `context.step()`.
 It and `RandomStreams` can be injected into the context and claim one owner;
@@ -184,6 +191,18 @@ clear/continuation and revival. Solo pause stops every phase/timer, including
 repair progress. Inputs are cleared at menu transitions; work rechecks held
 input/range on resumption. Multiplayer menus keep the authority advancing.
 Difficulty and the original lineup remain fixed through departures.
+
+WeaponRuntime prepares all equipped patterns through the existing `attacks_hits`
+bridge before serial damage settlement. Gear completions may queue delayed
+ancestry-bounded repeats; they cannot recurse into the current hit batch.
+Casualties drains `deaths_rewards` and late repair-contact deaths before outcome,
+with a shared per-tick effect budget. Future Stage clear uses `blocks_clear()`;
+elapsed finale time and a dead boss do not grant victory.
+
+Live authoring/API contracts: [combat](../game/gameplay/combat/README.md),
+[equipment](../game/gameplay/equipment/README.md),
+[enemy targets](../game/gameplay/enemies/README.md) and
+[encounters](../game/gameplay/maps/README.md#editing-encounters).
 
 ## Prototype migration and verification
 
@@ -264,10 +283,11 @@ The [stats handoff](KB-25-handoff.md) is the current implementation contract for
 `StatSet`, owned contribution handles, units/stages/bounds, permanent Luck,
 maximum-HP changes and Recovery. `legacy.move`, weapon/Runner cadence, pickup
 collection and the HUD consume these effective values. Current Defender/Runner
-HP has one writer, `HealthState`; KB-49 should adopt its transaction seam.
+HP has one writer, `HealthState`; the KB-49 gateway adopts its transaction seam.
 Building health remains with `BuildingState` and safe reconstruction; dynamic
-building strength/maxima and repair effects remain KB-49/66 work. No mitigation,
-critical or Luck formula decision from KB-48 is implied.
+building strength/maxima and repair effects remain KB-66 work. KB-48's explicitly
+approved provisional formulas and the live transaction API are documented in
+the [combat contract](../game/gameplay/combat/README.md).
 
 The detached `legacy` model now includes `stats`, `health`, `loadout` and
 `weapon` (independent range, effective interval and next deadline). XP/BP remain

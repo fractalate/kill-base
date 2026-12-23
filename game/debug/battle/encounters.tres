@@ -1,0 +1,24 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+[ext_resource type="Script" path="res://gameplay/maps/encounters.gd" id="1"]
+[ext_resource type="Script" path="res://gameplay/maps/encounter.gd" id="2"]
+[sub_resource type="Resource" id="Hunters"]
+script = ExtResource("2")
+tick = 60
+approach = "west"
+enemy_id = "enemy.fixture_hunter"
+count = 1
+spacing = 0
+one_per_participant = true
+[sub_resource type="Resource" id="Continuation"]
+script = ExtResource("2")
+tick = 180
+approach = "east"
+count = 4
+spacing = 30
+[resource]
+script = ExtResource("1")
+stage = Array[ExtResource("2")]([SubResource("Hunters")])
+final_wave_tick = 60
+continuation = Array[ExtResource("2")]([SubResource("Continuation")])
+continuation_repeat_ticks = 2400
+continuation_count_growth = 1.25

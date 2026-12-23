@@ -1,0 +1,9 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+[ext_resource type="Script" path="res://gameplay/equipment/melee_weapon.gd" id="1"]
+[resource]
+script = ExtResource("1")
+kind = "weapon"
+id = "weapon.fixture_sweep"
+sprite = "weapons/naginata"
+maximum_level = 1
+steps = Array[Dictionary]([{"modifiers": [], "weapon": {"reach": 100.0, "arc": 180.0, "damage": 10, "interval": 24, "critical_chance": 0.0, "pattern": {"kind": "sweep", "duration_ticks": 4}}}])

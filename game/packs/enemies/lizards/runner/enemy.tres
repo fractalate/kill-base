@@ -10,11 +10,11 @@ data = {
 "id": "runner", "sprite": "enemies/runner", "size": Vector2(16, 16),
 	"priorities": ["nearby_defender", "nearby_rebuild", "core"],
 	"after_core": ["defender"],
-	"stats": {"max_hp": 30, "recovery": 0.0, "move_speed": 82.0, "attack_speed": 1.0},
+	"stats": {"max_hp": 30, "recovery": 0.0, "move_speed": 82.0, "attack_speed": 1.0, "power": 1.0, "mind": 1.0, "luck": 0.0, "armor": 0.0, "resistance": 0.0},
 	"notice": 96.0,
 	"xp": 5, "bp": 2,
-	"contact": 10, "contact_interval": 72,
-	"melee": 12, "melee_interval": 60
+	"contact": 10, "contact_interval": 72, "contact_critical_chance": 0.0,
+	"melee": 12, "melee_interval": 60, "melee_critical_chance": 0.0
 }
 frames = {
 "enemies/runner": ["art/runner.png", Vector2i(16, 20)]

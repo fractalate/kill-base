@@ -47,6 +47,10 @@ func register(key: String, frame: Frame) -> void:
 			image = Image.new()
 			if image.load_png_from_buffer(data) != OK:
 				image = null
+		elif frame.path.get_extension().to_lower() == "svg":
+			image = Image.new()
+			if image.load_svg_from_string(data.get_string_from_utf8()) != OK:
+				image = null
 	elif ResourceLoader.exists(frame.path):
 		var texture := load(frame.path) as Texture2D
 		if texture:

@@ -14,8 +14,9 @@ const MeleeWeapon := preload("res://gameplay/equipment/melee_weapon.gd")
 const Config := preload("res://core/session/run_config.gd")
 const Values := preload("res://core/session/values.gd")
 const Stats := preload("res://gameplay/stats/stat_set.gd")
+const Damage := preload("res://gameplay/combat/damage_calculator.gd")
+const TargetQuery := preload("res://gameplay/enemies/target_query.gd")
 const KINDS := ["setting", "map", "roster", "defender", "weapon", "gear", "enemy_pack", "enemy", "building", "art", "rewards"]
-const TARGETS := ["nearby_defender", "defender", "core", "building", "wall", "turret", "attacking_building", "nearby_rebuild", "rebuild"]
 var _records := {}
 var _frames := {}
 var _errors := PackedStringArray()
@@ -128,7 +129,7 @@ func _add(item: Definition, path: String) -> void:
 		if not item is MeleeWeapon:
 			_error(path, "script", "unsupported weapon implementation; expected MeleeWeapon")
 		else:
-			for field in ["sprite", "reach", "arc", "damage", "interval"]:
+			for field in ["sprite", "reach", "arc", "damage", "interval", "critical_chance"]:
 				if data.has(field):
 					_error(path, "data." + field, "weapon values belong in the exported sprite/steps fields")
 				data[field] = item.get(field)
@@ -201,6 +202,13 @@ func _validate() -> void:
 			continue
 		match item.kind:
 			"setting":
+				if not d.get("settlement") is Dictionary or d.settlement.size() != 1 or not d.settlement.get("effects_per_tick") is int or d.settlement.effects_per_tick < 1 or d.settlement.effects_per_tick > 10000:
+					_error(p, "data.settlement", "expected explicit effects_per_tick integer 1..10000")
+				if not d.get("combat") is Dictionary:
+					_error(p, "data.combat", "expected explicit versioned combat tuning")
+				else:
+					for problem in Damage.tuning_errors(d.combat):
+						_error(p, "data.combat", problem)
 				_list(p, "data.maps", d.get("maps"), "map")
 				if d.get("maps") is Array and d.maps.is_empty():
 					_error(p, "data.maps", "expected at least one map")
@@ -245,7 +253,7 @@ func _validate() -> void:
 				if not d.get("name") is String or d.name.is_empty():
 					_error(p, "data.name", "expected Defender display name")
 			"weapon":
-				_positive(p, d, ["reach", "arc", "damage", "interval"])
+				_positive(p, d, ["reach", "arc", "interval"])
 				if (d.get("arc") is int or d.get("arc") is float) and d.arc > 360:
 					_error(p, "data.arc", "must be at most 360 degrees")
 			"gear":
@@ -255,40 +263,75 @@ func _validate() -> void:
 				_list(p, "data.enemies", d.get("enemies"), "enemy")
 				_list(p, "data.art_only", d.get("art_only", []), "art")
 			"enemy":
-				_validate_stats(p, d, Stats.ENEMY_STATS)
+				var supported := ["id", "sprite", "size", "hitbox", "priorities", "after_core", "stats", "notice", "xp", "bp", "contact", "contact_interval", "contact_critical_chance", "melee", "melee_interval", "melee_critical_chance", "death_effect", "assignment_policy", "rank"]
+				for field in d:
+					if field not in supported:
+						_error(p, "data." + field, "unsupported enemy field/behavior; capabilities and phases remain KB-61/62")
+				if d.get("rank", "regular") not in ["regular", "ordinary", "elite", "boss"]:
+					_error(p, "data.rank", "expected ordinary/regular, elite or boss metadata")
+				if d.has("death_effect"):
+					_validate_death_effect(p, d.death_effect)
+				_validate_stats(p, d, Stats.ENEMY_STATS + Damage.STATS)
+				for attack in ["contact", "melee"]:
+					_validate_damage(p, attack, d.get(attack), d.get(attack + "_critical_chance"))
 				_positive(p, d, ["contact_interval", "melee_interval"])
 				_integers(p, d, ["contact_interval", "melee_interval"])
 				_size(p, "data.size", d.get("size"))
 				if not d.get("id") is String or d.id.is_empty():
 					_error(p, "data.id", "expected enemy alias")
-				for field in ["notice", "xp", "bp", "contact", "melee"]:
+				for field in ["notice", "xp", "bp"]:
 					var v: Variant = d.get(field)
 					if (not v is int and not v is float) or float(v) < 0:
 						_error(p, "data." + field, "expected nonnegative number")
+					elif field in ["xp", "bp"] and v > Damage.MAX_EXACT_INTEGER:
+						_error(p, "data." + field, "reward exceeds supported numeric storage")
 				for field in ["priorities", "after_core"]:
 					if not d.get(field) is Array or d[field].is_empty():
 						_error(p, "data." + field, "expected nonempty target rules")
 					else:
 						for target in d[field]:
-							if target not in TARGETS:
+							if not TargetQuery.valid_rule(target):
 								_error(p, "data." + field, "unsupported target '%s'" % target)
+							elif target is Dictionary and target.kind == "building_type":
+								_ref(p, "data." + field, target.id, "building")
+				if d.get("assignment_policy", "none") not in ["none", "random_building", "random_defender"]:
+					_error(p, "data.assignment_policy", "expected none, random_building or random_defender")
 			"building":
 				_size(p, "data.size", d.get("size"))
 				if d.has("hp"):
 					_integers(p, d, ["hp"])
+					if not d.get("functions") is Array or d.functions.any(func(tag): return not tag is String or tag.is_empty() or d.functions.count(tag) > 1):
+						_error(p, "data.functions", "expected explicit unique nonempty function tags")
+					for problem in Stats.base_errors(d.get("stats"), Damage.STATS):
+						_error(p, "data.stats", problem)
 				if d.has("gun"):
 					if not d.gun is Dictionary:
 						_error(p, "data.gun", "expected gun definition")
 					else:
-						_positive(p + ": data.gun", d.gun, ["reach", "damage", "interval"])
-						_integers(p + ": data.gun", d.gun, ["damage", "interval"])
+						_positive(p + ": data.gun", d.gun, ["reach", "interval"])
+						_integers(p + ": data.gun", d.gun, ["interval"])
+						_validate_damage(p, "gun.damage", d.gun.get("damage"), d.gun.get("critical_chance"))
 			"map":
 				_validate_map(item)
 		if item.kind in ["defender", "enemy", "weapon", "building"]:
-			for field in ["sprite", "vertical", "rubble"]:
+			for field in ["sprite", "vertical", "rubble", "destroyed"]:
 				if field == "sprite" or d.has(field):
 					if not _frames.has(d.get(field)):
 						_error(p, "data." + field, "unknown sprite key '%s'" % d.get(field))
+
+
+func _validate_death_effect(path: String, effect: Variant) -> void:
+	if not effect is Dictionary or effect.size() != 6 or not effect.get("delay_ticks") is int or effect.delay_ticks < 0 or effect.delay_ticks > 1000000000 or not Damage.number(effect.get("radius")) or effect.radius <= 0 or effect.radius > 1000000 or not effect.get("affects_enemies") is bool or not effect.get("telegraph") is bool:
+		_error(path, "data.death_effect", "expected bounded delay_ticks, radius > 0, damage, critical_chance, affects_enemies and telegraph only")
+		return
+	_validate_damage(path, "death_effect.damage", effect.get("damage"), effect.get("critical_chance"))
+
+
+func _validate_damage(path: String, field: String, damage: Variant, chance: Variant) -> void:
+	for problem in Damage.component_errors(damage):
+		_error(path, "data." + field, problem)
+	if not Damage.number(chance) or chance < 0 or chance > Damage.MAX_EXACT_INTEGER:
+		_error(path, "data." + field + ".critical_chance", "expected explicit nonnegative representable chance ratio")
 
 
 func _validate_stats(path: String, data: Dictionary, required: Array) -> void:
@@ -358,6 +401,8 @@ func _validate_encounters(item: Dictionary) -> void:
 			previous = maxi(previous, wave.tick)
 			if wave.count <= 0:
 				_error(source, field + ".count", "expected positive integer")
+			if wave.one_per_participant and wave.count != 1:
+				_error(source, field + ".count", "one_per_participant requires base count 1; actual lineup owns hunter count")
 			if wave.spacing < 0:
 				_error(source, field + ".spacing", "expected nonnegative ticks; zero dispatches a simultaneous burst")
 			if not wave.entry_program.is_empty():
@@ -389,6 +434,18 @@ func _validate_encounters(item: Dictionary) -> void:
 							_error(profile_source, field + ".difficulty.%s[%d]" % [key, j], "expected positive finite value")
 				if not lengths.is_empty() and lengths.any(func(length): return length != lengths[0]):
 					_error(profile_source, field + ".difficulty", "nonempty difficulty arrays must cover the same player counts")
+				if _records.has(wave.enemy_id):
+					var enemy: Dictionary = _records[wave.enemy_id].data
+					var bases := {"count_multipliers": wave.count, "xp_multipliers": enemy.get("xp"), "bp_multipliers": enemy.get("bp")}
+					if enemy.get("stats") is Dictionary:
+						bases.hp_multipliers = enemy.stats.get("max_hp")
+					for key in bases:
+						if not Damage.number(bases[key]):
+							continue
+						for multiplier in profile[key]:
+							var total: float = bases[key] * multiplier
+							if not is_finite(total) or total > (1000000000.0 if key == "hp_multipliers" else Damage.MAX_EXACT_INTEGER):
+								_error(profile_source, field + ".difficulty." + key, "scaled value exceeds supported numeric storage")
 	if authored.stage_enabled:
 		if authored.stage.is_empty():
 			_error(p, "encounters.stage", "Stage requires scheduled encounters")
@@ -399,6 +456,8 @@ func _validate_encounters(item: Dictionary) -> void:
 	elif not authored.stage.is_empty() or authored.final_wave_tick != -1:
 		_error(p, "encounters.stage_enabled", "disabled Stage must have no stage entries or final-wave marker")
 	if not authored.continuation.is_empty():
+		if authored.continuation.all(func(wave): return wave.get("one_per_participant", false)):
+			_error(p, "encounters.continuation", "count growth needs at least one ordinary group; one-per-participant groups keep their lineup count")
 		if authored.continuation_repeat_ticks <= 0 or authored.continuation_repeat_ticks <= authored.continuation.back().get("tick", 0):
 			_error(p, "encounters.continuation_repeat_ticks", "expected positive period beyond the last continuation arrival")
 		if not is_finite(authored.continuation_count_growth) or authored.continuation_count_growth <= 1.0:

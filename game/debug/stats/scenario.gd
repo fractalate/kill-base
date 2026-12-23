@@ -33,7 +33,10 @@ static func perform(run: Node) -> void:
 		_equipment(run, &"upgrade")
 		sources.set_level(3)
 		sources.set_solo_modifiers([{"stat":"move_speed", "op":"percent", "value":.25}])
-		run.player.health.damage(40)
+		var entity: RefCounted = run.participants[0].entity_id
+		var attack: RefCounted = run.combat.form_attack(entity, null, 40, 0.0, {"power": 1.0, "mind": 1.0, "luck": 0.0})
+		assert(run.combat.hit(attack, entity).accepted)
+		run.combat.retire_attack(attack)
 		var source: RefCounted = run.statuses.create_source("fixture", "Stats DEBUG")
 		var result: Dictionary = run.statuses.apply(source, run.participants[0].status_target,
 			load("res://debug/stats/status.tres"))

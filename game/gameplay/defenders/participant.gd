@@ -26,7 +26,18 @@ var xp := 0.0
 var aim := Vector2.RIGHT
 var facing := 1
 var flash_until := 0
-var swing_ready := 1
+var initial_swing_ready := 1
+var weapon_runtime: WeakRef
+var swing_ready: int:
+	get:
+		var runtime: RefCounted = weapon_runtime.get_ref() if weapon_runtime else null
+		return runtime.deadline(self) if runtime else initial_swing_ready
+	set(value):
+		var runtime: RefCounted = weapon_runtime.get_ref() if weapon_runtime else null
+		if runtime:
+			runtime.set_deadline(self, value)
+		else:
+			initial_swing_ready = value
 var last_position := Vector2.ZERO
 var movement := Vector2.ZERO
 var direction := Vector2.ZERO

@@ -310,13 +310,13 @@ func _consumers() -> void:
 	assert(participant.weapon.reach == 64 and participant.weapon.damage == 36)
 	participant.swing_ready = run.ticks
 	run._attacks()
-	assert(target.hp == 164, "authored level 2 must reach target and deal exactly 36")
+	assert(target.hp == 157, "authored base 36 × Nao Power 1.2 must deal floor(43.2) HP")
 	var next_deadline: int = participant.swing_ready
 	_check_apply(fixture, &"upgrade", "weapon.naginata")
 	assert(participant.swing_ready == next_deadline)
 	participant.swing_ready = run.ticks
 	run._attacks()
-	assert(target.hp == 122 and participant.swing_ready == run.ticks + 36)
+	assert(target.hp == 107 and participant.swing_ready == run.ticks + 36)
 	assert(fixture.configuration.snapshot().resolved_content.records["weapon.naginata"].data.steps[1].weapon.damage == 36)
 	await _capture(fixture)
 	assert(Setup.apply(fixture, &"remove", "gear.portable_wifi").accepted)
@@ -331,7 +331,7 @@ func _consumers() -> void:
 	participant.swing_ready = run.ticks
 	var event_count := fixture.events().size()
 	run._attacks()
-	assert(fixture.events().size() == event_count and target.hp == 122)
+	assert(fixture.events().size() == event_count and target.hp == 107)
 	fixture.dispose()
 
 

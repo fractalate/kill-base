@@ -7,14 +7,14 @@ script = ExtResource("1")
 kind = "weapon"
 id = "weapon.naginata"
 sprite = "weapons/naginata"
-; Provisional numeric sequence; acquisition preserves the accepted starter.
+; Provisional numeric sequence and explicit zero base critical chance.
 maximum_level = 3
 steps = Array[Dictionary]([{
-"modifiers": [], "weapon": {"reach": 52.0, "arc": 120.0, "damage": 30, "interval": 42}
+"modifiers": [], "weapon": {"reach": 52.0, "arc": 120.0, "damage": 30, "interval": 42, "critical_chance": 0.0}
 }, {
-"modifiers": [], "weapon": {"reach": 64.0, "arc": 120.0, "damage": 36, "interval": 42}
+"modifiers": [], "weapon": {"reach": 64.0, "arc": 120.0, "damage": 36, "interval": 42, "critical_chance": 0.0}
 }, {
-"modifiers": [], "weapon": {"reach": 64.0, "arc": 140.0, "damage": 42, "interval": 36}
+"modifiers": [], "weapon": {"reach": 64.0, "arc": 140.0, "damage": 42, "interval": 36, "critical_chance": 0.0}
 }])
 frames = {
 "weapons/naginata": ["art/naginata.png", Vector2i(32, 8)]

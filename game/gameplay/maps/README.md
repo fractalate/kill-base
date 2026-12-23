@@ -28,8 +28,8 @@ anchors, orange arrows show entry directions, and the blue border shows bounds.
 Artwork keeps its own size/registration; enlarging a foundation does not stretch
 its picture or change actor reach. These guides appear only in the editor.
 Keep ground transforms axis aligned with unit scale. Ordinary Node2D containers
-may translate a group. There must be one Core and one DefenderSpawn. Scene-tree
-order breaks placement targeting ties, so keep it stable when only moving nodes.
+may translate a group. There must be one Core and one DefenderSpawn. Stable
+placement IDs break targeting ties, so keep their identities when moving nodes.
 
 Try moving `north_wall` from `(616, 258)` to `(600.5, 258.25)` and increasing
 `street_112_64.size` to `(176, 152)`. Save, run, and inspect the moved collider and
@@ -53,6 +53,22 @@ those values and definition records; gameplay never loads the scene again.
 Collision, targeting, repairs/rebuilds and views use that same detached geometry.
 Map nodes contain no combat, reward or store logic.
 
+## Destroyed Core artwork (KB-22)
+
+The Core building definition may set `data.destroyed` to a registered frame key.
+The command-vehicle pack supplies a replaceable `art/core_wreck.svg` placeholder
+and `buildings/core_wreck` frame (64×48). PNG and SVG source frames use the same
+explicit dimensions and bottom-center registration. Vehicle details live only
+with that definition. Another setting can select different artwork through its
+own resource; omitting the field draws neutral debris.
+
+World draws remains at the original footprint's bottom-center beneath actors.
+Standing places CORE DOWN above the selected frame bounds, including an omitted
+frame's debris bounds. HP/solidity, disabled maintenance and restart remain with
+their existing owners. The renderer cannot change them. `core_wreck` validates
+vehicle/alternate/omitted content at 1280×720 and 1920×1080, actual Nao/Runner
+passage, repair shutdown and fresh-run restoration.
+
 ## Editing encounters
 
 Select `giant_crosswalk/map.tres` in the FileSystem dock and expand **Encounters**,
@@ -72,7 +88,18 @@ or open its map-local `encounters.tres` directly. `MapEncounters.stage` and
   multiplier arrays. Index 0 describes difficulty count 1. Empty arrays mean no
   override; nonempty arrays must have equal lengths and positive finite values.
   Count multipliers apply to the encounter's base count, preserving map differences.
-  KB-69 owns executing scaling, rounding and counts beyond the authored profile.
+  Schedule executes these frozen profiles. Counts, HP and BP round up after
+  six-decimal normalization; positive XP rounds to hundredths with minimum .01.
+  Empty arrays multiply by 1; counts beyond the last authored bucket hold that
+  bucket explicitly, without inventing an extrapolation curve. Unsupported numeric
+  products fail preflight. No BP-price field is currently supported; upgrade
+  prices remain with KB-67.
+- `one_per_participant`: optional boolean, default false. When true, base count
+  must be 1; runtime count is the actual starting lineup, ignoring count
+  multipliers/escalation. Spawn assignments contain one distinct participant ID
+  each. HP/XP/BP still use difficulty. Definitions select `assigned_defender` in
+  their target priorities to pursue those assignments. Lost assignments skip
+  without rerolling. A continuation needs an ordinary group for count growth.
 
 `final_wave_tick` must match the latest Stage arrival. Multiple groups may share
 that time. It describes the start of the final wave, even while earlier groups
@@ -83,17 +110,32 @@ Stage run from resolving; empty no-Stage content is useful for controlled fixtur
 Continuation ticks are relative to the continuation start. Its positive
 `continuation_repeat_ticks` must exceed the last arrival tick, and
 `continuation_count_growth` must be finite and greater than 1. These and difficulty
-profiles are frozen, validated authoring data for KB-69/70; the current scheduler
-executes Stage entries only. KB-70 owns settled victory after all dispatched and
+profiles are frozen, validated authoring data. Schedule executes initial groups
+and repeated continuation with independent program instances and escalating
+ordinary counts. Earlier groups keep dispatching/remaining alive during later
+groups and cycles. KB-70 owns settled victory after all dispatched and
 carried enemies die and a Defender survives, then starting continuation. Neither
 an elapsed timestamp nor a boss label signals victory.
+
+`Schedule.start_continuation(authority_tick)` is the explicit lifecycle port after
+initial dispatch completes; KB-70/71 own when Stage calls it. Endless starts the
+continuation schedule after initial dispatch completes, without waiting for a
+clear. Cycle 0 uses the authored continuation count; later cycles multiply it by
+`continuation_count_growth^cycle`. The scheduler never emits victory. Its
+`read_model()` exposes base/effective counts, accepted/rejected attempts,
+final-wave-start and initial-dispatch-complete separately. Rejected attempts stay
+consumed and preserve provenance; there is no hidden retry queue. Disconnects
+cannot rescale the frozen configuration, and generators receive effective counts
+so rings still close. Pause/restart/program teardown use the existing authority
+clock and run lifecycle.
 
 Crosswalk Stage defaults are 50 west Runners at tick 54 and 50 east Runners at
 tick 84, with spacing 216. These were restored after the successful three-north
 Inspector validation, so KB-44 can compare B against the original A baseline. The two-player multipliers,
 final-wave marker at 84 and repeating Keep Fighting example (60 west Runners,
 relative tick 120, spacing 120, period 8000, count growth 1.25) are **provisional**,
-not accepted balance or implemented lifecycle behavior.
+not accepted balance. The scheduler executes them; settled win/vote/extraction
+behavior remains KB-70/71.
 
 For a short Inspector check, edit the **existing Stage element 0**. Keep the
 Stage array size at **2**; expanding element 0 uses its small arrow, not **Add

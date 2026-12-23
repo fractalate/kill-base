@@ -17,6 +17,15 @@ var presentation_enabled := true
 var rules: RefCounted
 const StatusRuntime := preload("res://gameplay/status/runtime.gd")
 const Loadouts := preload("res://gameplay/equipment/loadouts.gd")
+const Combat := preload("res://gameplay/combat/health_service.gd")
+const Casualties := preload("res://gameplay/combat/casualties.gd")
+const Weapons := preload("res://gameplay/equipment/weapon_runtime.gd")
+const Gear := preload("res://gameplay/equipment/gear_runtime.gd")
+var gear: Gear
+var weapons: Weapons
+var casualties: Casualties
+var combat: Combat
+var building_entities := {}
 var loadouts: Loadouts
 var statuses: StatusRuntime
 var building_status_targets := {}
@@ -197,7 +206,15 @@ func _ensure_context(is_multiplayer_run: bool) -> void:
 		$World/Combat.attach(context)
 	statuses = StatusRuntime.new(context)
 	assert(context.bind(&"statuses", statuses))
+	combat = Combat.new(context, Content.setting.data.combat)
+	assert(context.bind(&"combat", combat))
+	casualties = Casualties.new(context, combat, participants, Content.setting.data.settlement.effects_per_tick)
+	assert(context.bind(&"casualties", casualties))
+	casualties.casualty_settled.connect(_casualty_settled)
+	drops.diagnostics = events
+	casualties.reward_ready.connect(drops.record_death)
 	var ids := context.participant_ids()
+	schedule.participant_ids.assign(ids.map(func(identity): return identity.serial))
 	for index in participants.size():
 		var participant := participants[index]
 		participant.id = ids[index]
@@ -206,13 +223,24 @@ func _ensure_context(is_multiplayer_run: bool) -> void:
 		assert(participant.status_target != null)
 		if participant.actor:
 			participant.entity_id = context.register_entity(participant.id)
+			assert(combat.register_actor(participant.entity_id, participant.health, participant.stats))
+			casualties.register_actor(participant.entity_id, participant.actor, "defender")
 	loadouts = Loadouts.new(context, participants)
 	var loadouts_bound := context.bind(&"loadouts", loadouts)
 	assert(loadouts_bound)
+	weapons = Weapons.new(context, combat, loadouts, statuses, participants, $World, runners, enemy_status_target)
+	assert(context.bind(&"weapons", weapons))
+	gear = Gear.new(context, loadouts, weapons, statuses, participants)
+	assert(context.bind(&"gear", gear))
 	for site: Rect2 in $World.structures:
-		building_status_targets[site] = statuses.register_target(context.register_entity(), "building")
+		var entity := context.register_entity()
+		building_entities[site] = entity
+		building_status_targets[site] = statuses.register_target(entity, "building")
+		assert(combat.register_building(entity, $World, site, Content.building_at(site).stats))
+		casualties.register_building(entity, site)
 	participant_id = participants[0].id
 	defender_entity_id = participants[0].entity_id
+	$World.target_participants = _target_participants
 	var bound := context.bind(&"legacy", LegacyAdapter.new(self))
 	assert(bound)
 
@@ -256,8 +284,20 @@ func actors() -> Array[CharacterBody2D]:
 	return result
 
 
+func _target_participants() -> Array:
+	var result: Array = []
+	for participant in participants:
+		if participant.active:
+			result.append({"id": "participant:%020d" % participant.id.serial, "kind": "defender",
+				"participant_id": participant.id.serial, "entity_id": participant.entity_id.serial,
+				"position": participant.actor.position, "eligible": true})
+	return result
+
+
 func _actor_exiting(participant: Participant) -> void:
 	if context and participant.entity_id:
+		casualties.retire_target(participant.entity_id)
+		combat.retire_target(participant.entity_id)
 		context.remove_entity(participant.entity_id)
 	participant.detach()
 	if local_inputs.has(participant.slot):
@@ -395,7 +435,7 @@ func advance_phase(phase: StringName, _tick: int, delta: float) -> void:
 			for participant in participants:
 				if not participant.active:
 					continue
-				var recovered := participant.health.advance_recovery(delta)
+				var recovered := combat.recover(participant.entity_id, delta)
 				if not recovered.is_empty() and recovered.applied > 0:
 					recovered.participant_id = participant.id.serial
 					semantic(&"defender_recovered", recovered)
@@ -408,7 +448,8 @@ func advance_phase(phase: StringName, _tick: int, delta: float) -> void:
 				extension.advance(player)
 			var defenders := actors()
 			for runner in runners:
-				runner.health.advance_recovery(delta)
+				enemy_status_target(runner)
+				combat.recover(runner.status_entity, delta)
 				runner.pushed_contacts.clear()
 				var nearest: CharacterBody2D
 				for defender in defenders:
@@ -425,9 +466,11 @@ func advance_phase(phase: StringName, _tick: int, delta: float) -> void:
 				participant.movement = Vector2.ZERO
 		&"attacks_hits":
 			if not extension or extension.combat_enabled():
-				rules._attacks()
+				rules._attacks(false)
 			if not context.closed:
-				rules._resolve_hits()
+				rules._resolve_hits(false)
+			if not context.closed:
+				rules.settle_hits()
 		&"deaths_rewards":
 			if not extension or extension.combat_enabled():
 				rules._resolve_rewards()
@@ -458,7 +501,7 @@ func core_alive() -> bool:
 	return $World.hp[Content.core_site] > 0
 
 
-func damage_structure(rect: Rect2, amount: int, source: Variant) -> void:
+func damage_structure(rect: Rect2, amount: Variant, source: Variant) -> void:
 	rules.damage_structure(rect, amount, source)
 
 
@@ -484,21 +527,53 @@ func enemy_status_target(runner: Runner) -> StatusRuntime.Handle:
 	if runner.status_target == null and not context.closed:
 		runner.status_entity = context.register_entity()
 		runner.status_target = statuses.register_target(runner.status_entity, "enemy", runner.stats)
+		assert(combat.register_actor(runner.status_entity, runner.health, runner.stats))
+		casualties.register_actor(runner.status_entity, runner, "enemy", runner.definition)
 		runner.tree_exiting.connect(_enemy_exiting.bind(runner.status_target, runner.status_entity))
 	return runner.status_target
 
 
 func _enemy_exiting(target: StatusRuntime.Handle, entity: Ids.EntityId) -> void:
+	casualties.retire_target(entity)
+	combat.retire_target(entity)
 	statuses.retire_target(target)
 	context.remove_entity(entity)
+	for actor in runners.duplicate():
+		if not is_instance_valid(actor) or (actor.status_entity and actor.status_entity.same(entity)):
+			runners.erase(actor)
+
+
+func _casualty_settled(record: Dictionary) -> void:
+	if record.kind != "enemy":
+		return
+	for runner in runners.duplicate():
+		if is_instance_valid(runner) and runner.status_entity and runner.status_entity.serial == record.entity_id:
+			events.append([ticks, "death", runner.serial, record.position])
+			runners.erase(runner)
+			if runner.get_parent():
+				runner.get_parent().remove_child(runner)
+			runner.queue_free()
+			return
 
 
 func spawn_entry(id: String, variant: Dictionary, spawn: Vector2, stepped: bool, generated: Dictionary = {}) -> String:
+	if context and context.closed:
+		return "run_closed"
 	var error: String = $World.entry_error(id, variant, spawn, [variant.sprite], generated)
 	if not error.is_empty():
 		events.append([ticks, "rejected", error])
 		return error
+	_ensure_context(_multiplayer_run)
 	var runner := Runner.new(variant)
+	var assignment: Dictionary = generated.get("target_assignment", {}).duplicate(true)
+	var policy: String = variant.get("assignment_policy", "none")
+	if assignment.is_empty() and policy != "none":
+		var records: Array = $World.building_records().filter(func(record): return record.eligible) if policy == "random_building" else _target_participants()
+		if not records.is_empty():
+			var chosen: Dictionary = records[rng.randi_range(0, records.size() - 1)]
+			assignment["building_id" if policy == "random_building" else "participant_id"] = chosen.id if policy == "random_building" else chosen.participant_id
+	runner.state.assign(assignment)
+	runner.state.spawned_at = ticks
 	runner.Content = Content
 	runner.serial = next_serial
 	next_serial += 1
@@ -513,6 +588,8 @@ func spawn_entry(id: String, variant: Dictionary, spawn: Vector2, stepped: bool,
 
 func reset_combat() -> void:
 	_cancel_repair()
+	if weapons:
+		weapons.cancel_attacks()
 	for participant in participants:
 		participant.xp = 0
 		participant.swing_ready = ticks

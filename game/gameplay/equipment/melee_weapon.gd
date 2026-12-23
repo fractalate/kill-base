@@ -7,8 +7,14 @@ var reach: float:
 	get: return _property("reach")
 var arc: float:
 	get: return _property("arc")
-var damage: int:
-	get: return int(_property("damage"))
+var damage: Variant:
+	get:
+		if steps.is_empty() or not steps[0].get("weapon") is Dictionary:
+			return null # Catalog diagnoses incomplete authored steps before Start.
+		var value: Variant = steps[0].weapon.get("damage")
+		return value.duplicate(true) if value is Array else value
+var critical_chance: float:
+	get: return _property("critical_chance")
 var interval: int:
 	get: return int(_property("interval"))
 

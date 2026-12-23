@@ -415,3 +415,54 @@ KB-57 final verification (2026-12-23): **27/27 clean**, **24/24 without playtest
 **9/9 graphical**, **17/17 focused**, **7/7 tool tests**. Logs and corrected
 intermediate failures are recorded in [KB-57 Verification](../tickets/history/KB-57.md#verification).
 The final capture was inspected; all device events remain simulated.
+
+## Damage and health (KB-48 / KB-49)
+
+`tools/game-test combat_pipeline` uses KB-41 builders and the production catalog,
+loadouts, calculator, combat gateway and existing HP owners. It checks critical
+boundaries through high tiers, the 30 physical + 10 fire examples, independent
+Power/Mind/defenses, zero-base Luck versus Marked, fractional total rounding,
+invalid/nonfinite input and numeric overflow. Service fixtures check one RNG draw,
+shared target samples, detached/source-stat snapshots, source removal, actual
+versus attempted/overkill loss, concurrent lethal and duplicate delivery, building
+damage/reconstruction, per-Defender contact versus projectiles/protection,
+isolated runs, pause and repeated/reentrant cleanup.
+
+The optional DEBUG Combat probe uses a controlled authored mixed weapon and
+production transactions; its panel and health bars show actual results. Graphical
+coverage asserts panel pixels/bounds and saves `combat-mixed-critical.png` under
+`KB_UI_CAPTURE_DIR`. The DEBUG choice scene has local compact sizing so adding
+the probe preserves the tested viewport bounds without changing menu flow/focus.
+See the [combat contract](../game/gameplay/combat/README.md) for APIs/authoring and
+[KB-48 verification](../tickets/history/KB-48.md#verification) for actual logs,
+corrected failures and acceptance. KB-53 named Marked and physical-device/balance
+checks remain separate.
+
+## Combat, equipment, enemies and waves batch
+
+`tools/game-test casualties weapon_patterns gear_triggers enemy_targets wave_runtime core_wreck battle_debug`
+checks the six-ticket batch through KB-41 builders and production owners.
+Casualties covers passable corpses, once-only rewards, independent chain fuses,
+player/team Luck and 65 effects spilling across a 64-effect tick budget. Weapons
+cover moving/overlapping independent patterns, sweep and per-projectile hit
+registries, piercing/cover, reverse upgrades, pause and dependency-scope rejection.
+Gear covers finite echo ancestry, original-source removal, temporary StatusRuntime
+expiry/removal, all registered pickup-class Reach and personal ownership. Enemy
+queries cover current function tags, fixed/lost assignments, priority/stable ties
+and rank independence. Waves cover frozen scaling, actual-lineup hunters,
+carryover, repeated escalation and semantic replay. Core and battle probes add
+real rendering and physical-world passage checks.
+
+Run the full `tools/game-test --clean` and `--no-playtests` after focused checks.
+Graphical regressions include the earlier ten-script matrix plus `core_wreck`
+and `battle_debug`. `KB_UI_CAPTURE_DIR` receives Core captures at both resolutions
+and `battle-weapons.png`, `battle-chain.png`, `battle-core.png`. The optional root
+`debug/` and `playtests/` can both be removed; ordinary launch and core fixtures
+retain no dependencies on them. Only the root modules are removed, preserving
+the authored DEBUG menu scenes under presentation.
+
+All devices/remote samples remain simulated. Fixture tuning is separate from
+release balance and the KB-81 catalog. Pickup effect selection/XP sharing,
+revival and full outcome/vote/network flows retain their owning tickets. Detailed
+actual logs, corrected failures and delegated approval are recorded in
+[KB-50 Verification](../tickets/history/KB-50.md#verification).

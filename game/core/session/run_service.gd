@@ -3,6 +3,8 @@ extends RefCounted
 const Command := preload("res://core/session/command.gd")
 const Result := preload("res://core/session/command_result.gd")
 var _owner_run_id := 0
+var owner_run_id: int:
+	get: return _owner_run_id
 
 
 func claim(run_id: int) -> bool:

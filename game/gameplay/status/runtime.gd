@@ -227,6 +227,15 @@ func _remove_group(key: String) -> void:
 			entry.modifier_source.remove()
 
 
+func has_effect(handle: Handle) -> bool:
+	if not _lifetime_open() or handle == null or handle._runtime == null or handle._runtime.get_ref() != self or handle._domain != "status":
+		return false
+	for group: Dictionary in _groups.values():
+		if group.entries.any(func(entry): return entry.handle == handle):
+			return true
+	return false
+
+
 func revoke(handle: Handle) -> bool:
 	if not _available() or handle == null or handle._runtime == null or handle._runtime.get_ref() != self or handle._domain != "status":
 		return false

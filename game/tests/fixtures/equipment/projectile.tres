@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+[ext_resource type="Script" path="res://gameplay/equipment/melee_weapon.gd" id="1"]
+[resource]
+script = ExtResource("1")
+kind = "weapon"
+id = "weapon.fixture_projectile"
+sprite = "weapons/naginata"
+maximum_level = 3
+steps = Array[Dictionary]([
+{"modifiers": [], "weapon": {"reach": 300.0, "arc": 120.0, "damage": 10, "interval": 12, "critical_chance": 0.0, "pattern": {"kind": "projectile", "speed": 600.0, "lifetime_ticks": 60, "pierce": 3, "angles": [0.0]}}},
+{"modifiers": [], "weapon": {"reach": 300.0, "arc": 120.0, "damage": 10, "interval": 12, "critical_chance": 0.0, "pattern": {"kind": "projectile", "speed": 600.0, "lifetime_ticks": 60, "pierce": 3, "angles": [-5.0, 5.0]}}},
+{"modifiers": [], "weapon": {"reach": 300.0, "arc": 120.0, "damage": 10, "interval": 12, "critical_chance": 0.0, "pattern": {"kind": "projectile", "speed": 600.0, "lifetime_ticks": 60, "pierce": 3, "angles": [-5.0, 5.0, 180.0]}}}
+])

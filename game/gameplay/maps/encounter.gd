@@ -16,9 +16,11 @@ extends Resource
 ## Value-only configuration for the selected program; editable in Inspector or code.
 @export var entry_parameters: Dictionary = {}
 @export var difficulty: EncounterDifficulty
+## Hunter count follows the actual starting lineup, independently of difficulty.
+@export var one_per_participant := false
 
 
 func capture() -> Dictionary:
-	return {"tick": tick, "approach": approach, "enemy_id": enemy_id, "count": count,
+	return {"tick": tick, "approach": approach, "enemy_id": enemy_id, "count": count, "one_per_participant": one_per_participant,
 		"spacing": spacing, "entry_parameters": entry_parameters.duplicate(true), "entry_program": entry_program.resource_path if entry_program else "", "difficulty": difficulty.capture() if difficulty else {},
 		"source": resource_path}

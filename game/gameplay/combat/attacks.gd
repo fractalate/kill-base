@@ -55,3 +55,21 @@ static func nearest(world: World, source: Rect2, runners: Array[Runner], reach: 
 			best = runner
 			limit = distance
 	return best
+
+
+static func segment_fraction(start: Vector2, end: Vector2, box: Rect2) -> float:
+	var hit: Variant = World.Routes.expanded(box, Vector2.ZERO).intersects_segment(Vector3(start.x, start.y, 0), Vector3(end.x, end.y, 0))
+	if hit == null:
+		return INF
+	var delta := end - start
+	return clampf((Vector2(hit.x, hit.y) - start).dot(delta) / delta.length_squared(), 0.0, 1.0) if not delta.is_zero_approx() else 0.0
+
+
+static func cover_fraction(world: World, start: Vector2, end: Vector2) -> float:
+	var first := INF
+	for box: Rect2 in world.foundations:
+		first = minf(first, segment_fraction(start, end, box))
+	for box: Rect2 in world.structures:
+		if world.standing(box):
+			first = minf(first, segment_fraction(start, end, box))
+	return first

@@ -227,6 +227,17 @@ func starter_weapon(id: Ids.ParticipantId) -> Weapon:
 	return weapon # Detached consumer projection, never another writable level store.
 
 
+func weapons(id: Ids.ParticipantId) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var model := snapshot(id)
+	for item: Dictionary in model.get("equipment", {}).values():
+		if item.track == "weapons":
+			var view := item.duplicate(true)
+			view.sprite = _definitions[item.id].data.sprite
+			result.append(view)
+	return result
+
+
 func read_model() -> Dictionary:
 	var result := {}
 	for record in _participants.values():

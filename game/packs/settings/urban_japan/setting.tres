@@ -8,6 +8,8 @@ kind = "setting"
 id = "setting.urban_japan"
 data = {
 "name": "Urban Japan",
+"settlement": {"effects_per_tick": 64},
+"combat": {"version": "damage.v1", "scaling": "power_mind_multiplier", "defense": "hyperbolic", "defense_scale": 100.0, "luck_factor": 0.01, "rounding": "floor_total"},
 "maps": ["map.giant_crosswalk", "map.giant_crosswalk_b"],
 "scenario": {
 "rosters": ["roster.idols"],

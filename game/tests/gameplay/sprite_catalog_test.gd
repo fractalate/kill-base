@@ -13,7 +13,7 @@ func _initialize() -> void:
 
 func _test() -> void:
 	var catalog := Catalog.new()
-	assert(catalog.frames.size() == 17)
+	assert(catalog.frames.size() == 18 and catalog.frames.has("buildings/core_wreck"))
 	for key in catalog.frames:
 		assert(catalog.status[key] == "Painted", key)
 		assert(catalog.frames[key].size == catalog.images[key].get_size())

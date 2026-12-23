@@ -1,0 +1,7 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+[ext_resource type="Script" path="res://core/content_registry/definition.gd" id="1"]
+[resource]
+script = ExtResource("1")
+kind = "enemy"
+id = "enemy.fixture_hunter"
+data = {"id": "fixture_hunter", "sprite": "enemies/runner", "size": Vector2(16,16), "rank": "regular", "assignment_policy": "none", "priorities": ["assigned_defender", "core", "building", "defender"], "after_core": ["assigned_defender", "building", "defender"], "stats": {"max_hp": 1000, "recovery": 0.0, "move_speed": 82.0, "attack_speed": 1.0, "power": 1.0, "mind": 1.0, "luck": 0.0, "armor": 0.0, "resistance": 0.0}, "notice": 96.0, "xp": 5, "bp": 2, "contact": 10, "contact_interval": 72, "contact_critical_chance": 0.0, "melee": 12, "melee_interval": 60, "melee_critical_chance": 0.0}

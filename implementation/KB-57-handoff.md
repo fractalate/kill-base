@@ -1,7 +1,8 @@
 # KB-57 loadouts / adjacent stat-only KB-59 integration
 
-**User-accepted and Done on 2026-12-23.** KB-29/58/59 remain
-open; this delivers only the necessary stat-gear slice of KB-59. KB-51 remains
+**KB-57 user-accepted and Done on 2026-12-23.** This records its original
+stat-gear slice. KB-58/59 are subsequently delivered and approved under the
+user-delegated batch; see the current [equipment contract](../game/gameplay/equipment/README.md). KB-51 remains
 accepted and Done, as do KB-54 and its delivered adjacent KB-55 slice,
 KB-25/45/46/47, KB-72/42/43/44 and KB-24. Broader KB-55/28 criteria remain open.
 Accepted solo entry, DEBUG separation, menu organization and UI authoring are
@@ -137,15 +138,13 @@ explicit implementation policy); assign final slot bonuses/maxima/sequences in
 owning packs after playtesting. The gear list remains a pitch, so Wi-Fi/coffee
 numbers are provisional; no movement/event trigger is inferred from a name.
 
-KB-58 owns independent multiweapon deadlines, hit registries, projectiles,
-burst/reverse patterns and attack snapshots. Acquired additional weapons have
-instances/read models but are not independently scheduled yet. Only the current
-starter uses the existing attack path; removing it stops that path without
-promoting another weapon. Explicit removal is an internal/DEBUG integration
-operation, not a new player-facing drop/sale flow. KB-59/50 own event triggers,
-ancestry, cooldowns and attribution; new unsupported behavior fails validation.
-Broader KB-29/58/59 acceptance remains open. KB-48, KB-52/53, KB-49/50/56,
-KB-65, networking/lobbies/full progression retain their existing owners.
+KB-58 now owns independent multiweapon deadlines, hit registries, projectile,
+sweep and area patterns and attack snapshots; KB-59 owns bounded event triggers,
+ancestry and cooldowns using KB-50 attribution. Their current contracts and
+verification are recorded in those tickets and the equipment README. Loadouts
+still exclusively owns instances/levels/modifier handles. Explicit removal remains
+an internal/DEBUG integration operation, not a new player-facing sale/drop flow.
+KB-52/53/56, KB-65, networking/lobbies and full progression retain their owners.
 
 ## Verification
 

@@ -72,6 +72,7 @@ func _test() -> void:
 	for corner in Content.roof_positions():
 		first.position = Vector2(corner) + Vector2(200 if corner.x in [296.0, 1000.0] else -32, 64)
 		var goal := Vector2(corner) + Vector2(84, -32)
+		run.player.place(goal) # The target adapter now reads the actual living participant.
 		var goal_hitbox := Rect2(goal - Vector2(Content.spawn_rect.size) / 2, Content.spawn_rect.size)
 		await physics_frame
 		for i in 240:

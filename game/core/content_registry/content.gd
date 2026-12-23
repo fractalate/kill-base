@@ -95,6 +95,7 @@ func _build_layout(layout: Dictionary) -> void:
 		foundations.append({"id": authored.id, "rect": authored.rect, "sprite": building.sprite})
 	for authored in ground.placements:
 		var building := data(authored.building_id)
+		building.definition_id = authored.building_id
 		var rect: Rect2 = authored.rect
 		placement_definitions[rect] = building
 		var sprite: String = building.sprite

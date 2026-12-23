@@ -7,8 +7,10 @@ script = ExtResource("1")
 kind = "building"
 id = "urban_japan.turret"
 data = {
+"functions": ["attack"],
 "hp": 96, "size": Vector2i(24, 24), "sprite": "buildings/turret",
-"gun": {"reach": 244.0, "damage": 15, "interval": 94}
+"stats": {"power": 1.0, "mind": 1.0, "luck": 0.0, "armor": 0.0, "resistance": 0.0},
+"gun": {"reach": 244.0, "damage": 15, "interval": 94, "critical_chance": 0.0}
 }
 frames = {
 "buildings/turret": ["art/turret.png", Vector2i(24, 40)]

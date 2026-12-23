@@ -8,6 +8,7 @@ var Content: ContentSource = ContentSource.prototype()
 const GOLD := Color("ffbd51")
 const MINT := Color("66e2cf")
 const INK := Color("10192b")
+const DANGER := Color(1, .45, .3, .8)
 const SWING_TICKS := 14
 const FLASH_TICKS := 9
 const FLIGHT_TICKS := 15
@@ -17,6 +18,7 @@ const FLIGHT_TICKS := 15
 var swings := {}
 var flights: Array[Dictionary] = []
 var beams: Array[Dictionary] = []
+var blasts: Array[Dictionary] = []
 
 
 func attach(context: RefCounted) -> void:
@@ -27,7 +29,13 @@ func attach(context: RefCounted) -> void:
 func _event(event: RefCounted) -> void:
 	match event.kind:
 		&"weapon_swung":
-			swings[event.data.participant_id] = {"tick": event.tick, "aim": event.data.aim}
+			var swing: Dictionary = event.data
+			swing.tick = event.tick
+			swings[swing.attack_id] = swing
+		&"death_effect_detonated":
+			var blast: Dictionary = event.data
+			blast.tick = event.tick
+			blasts.append(blast)
 		&"turret_fired":
 			fire(event.tick, event.data.origin, event.data.target)
 		&"pickup_collected":
@@ -38,12 +46,14 @@ func reset() -> void:
 	beams.clear()
 	flights.clear()
 	swings.clear()
+	blasts.clear()
 	refresh()
 
 
 func collect(tick: int, token: Dictionary) -> void:
 	var participant = run.participants.filter(func(entrant): return entrant.id.serial == token.participant_id)[0]
 	flights.append({"tick": tick, "start": token.point, "kind": token.kind,
+		"sprite": token.get("sprite", "pickups/" + token.kind),
 		"participant_id": token.participant_id, "target": participant.actor.position + Vector2(0, -8)})
 
 
@@ -59,6 +69,11 @@ func flight_position(flight: Dictionary) -> Vector2:
 
 
 func refresh() -> void:
+	for identity in swings.keys():
+		var swing: Dictionary = swings[identity]
+		if run.ticks - swing.tick >= maxi(SWING_TICKS, swing.pattern.get("duration_ticks", 1)):
+			swings.erase(identity)
+	blasts = blasts.filter(func(blast): return run.ticks - blast.tick < FLASH_TICKS)
 	while not flights.is_empty() and run.ticks - flights.front().tick >= FLIGHT_TICKS:
 		flights.pop_front()
 	queue_redraw()
@@ -78,12 +93,15 @@ func _draw() -> void:
 	for token in run.drops.tokens:
 		var center: Vector2 = token.point.round()
 		draw_circle(center, 6, INK)
-		catalog.draw_frame(self, "pickups/" + token.kind, center + Vector2(0, 4))
+		var sprite: String = token.get("sprite", "pickups/" + token.kind)
+		if catalog.frames.has(sprite):
+			catalog.draw_frame(self, sprite, center + Vector2(0, 4))
 	for flight in flights:
 		var point := flight_position(flight).round()
 		var glow := MINT if flight.kind == "xp" else GOLD
 		draw_circle(point, 7, Color(glow, 0.35))
-		catalog.draw_frame(self, "pickups/" + flight.kind, point + Vector2(0, 4))
+		if catalog.frames.has(flight.sprite):
+			catalog.draw_frame(self, flight.sprite, point + Vector2(0, 4))
 	for beam in beams:
 		var life: float = 1.0 - (run.ticks - beam.tick) / float(FLASH_TICKS)
 		if life > 0:
@@ -91,26 +109,41 @@ func _draw() -> void:
 			draw_line(beam.start, beam.end, Color(Color.WHITE, life), 1.5)
 			draw_circle(beam.start, 5 * life, MINT)
 			draw_circle(beam.end, 6 * life, Color.WHITE)
-	for participant in run.participants:
-		if participant.id == null or not participant.actor or not swings.has(participant.id.serial):
+	for swing: Dictionary in swings.values():
+		if swing.pattern.kind != "sweep":
 			continue
-		var weapon: Resource = participant.weapon
-		if weapon == null:
-			continue
-		var swing: Dictionary = swings[participant.id.serial]
 		var age: int = run.ticks - swing.tick
-		if age >= SWING_TICKS:
-			continue
-		var phase := age / float(SWING_TICKS - 1)
-		var start: float = swing.aim.angle() - deg_to_rad(weapon.arc / 2.0)
-		var angle: float = start + deg_to_rad(weapon.arc) * phase
-		var center: Vector2 = participant.actor.position.round()
-		var fade := 1.0 - phase * phase
-		draw_arc(center, weapon.reach, start, angle, 28, Color(GOLD, fade), 2)
-		draw_arc(center, weapon.reach - 4, maxf(start, angle - 0.65), angle, 12, Color(Color.WHITE, fade), 3)
-		draw_set_transform(center, angle)
-		catalog.draw_frame(self, weapon.sprite, Vector2(22, 4))
-		draw_set_transform(Vector2.ZERO)
+		var duration: int = swing.pattern.duration_ticks
+		var phase := clampf(float(age + 1) / duration, 0.0, 1.0) if duration > 1 else clampf(age / float(SWING_TICKS - 1), 0.0, 1.0)
+		var center: Vector2 = swing.origin
+		for participant in run.participants:
+			if swing.follow_source and participant.id and participant.id.serial == swing.participant_id and participant.actor:
+				center = participant.actor.position.round()
+		for offset in swing.pattern.angles:
+			var start: float = swing.aim.angle() + deg_to_rad(offset - swing.arc / 2.0)
+			var angle: float = start + deg_to_rad(swing.arc) * phase
+			var fade := 1.0 - phase * phase
+			draw_arc(center, swing.reach, start, angle, 28, Color(GOLD, fade), 2)
+			draw_arc(center, swing.reach - 4, maxf(start, angle - 0.65), angle, 12, Color(Color.WHITE, fade), 3)
+			draw_set_transform(center, angle)
+			catalog.draw_frame(self, swing.sprite, Vector2(22, 4))
+			draw_set_transform(Vector2.ZERO)
+	var active_attacks: Array = run.weapons.read_model().attacks if run.weapons else []
+	for attack: Dictionary in active_attacks:
+		if attack.pattern.kind == "projectile":
+			for projectile in attack.projectiles:
+				if not projectile.done:
+					draw_line(projectile.position - projectile.direction * 8, projectile.position, MINT, 3)
+					draw_circle(projectile.position, 3, Color.WHITE)
+		elif attack.pattern.kind == "area" and attack.pattern.telegraph:
+			draw_arc(attack.origin, attack.pattern.radius, 0, TAU, 48, Color(GOLD, .7), 2)
+	var pending_effects: Array = run.casualties.pending_effects() if run.casualties else []
+	for effect: Dictionary in pending_effects:
+		if effect.telegraph:
+			draw_arc(effect.position, effect.radius, 0, TAU, 48, DANGER, 2)
+	for blast in blasts:
+		var fade := 1.0 - float(run.ticks - blast.tick) / FLASH_TICKS
+		draw_circle(blast.position, blast.radius, Color(1, .4, .2, .25 * fade))
 
 
 func fire(tick: int, origin: Vector2, target: Vector2) -> void:

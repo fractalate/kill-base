@@ -104,16 +104,18 @@ source. Products saturate at 10^300 to keep calculations/read models finite.
 | --- | --- |
 | `max_hp` | whole HP; 1–10^9 |
 | `recovery` | HP/s; 0–10^6 |
-| `armor`, `resistance`, `power`, `mind`, `luck` | rating; 0–10^6, provisional envelope |
+| `armor`, `resistance`, `luck` | rating; 0–10^6, provisional envelope |
+| `power`, `mind` | damage multiplier; 0–10^6, provisional envelope |
 | `attack_speed` | cadence multiplier; .01–60 |
 | `move_speed`, `reach` | px/s and pickup-radius px respectively; 0–10^6 |
 | `xp_gain`, `repair_effectiveness`, `building_strength` | multipliers; 0–10^6 |
 | `weapon_slots`, `gear_slots`, `offer_count` | whole counts; 1–2^53−1, numeric storage envelope, no final offer-size cap |
 | `starting_bp`, `starting_lives` | whole starting amounts; 0–10^9 |
 
-These envelopes are provisional implementation limits, not mitigation/critical/
-Luck formulas. Current fixed weapon damage stays unchanged; KB-48 retains those
-formula decisions and blockers. No level-based Luck dilution is introduced.
+These envelopes remain provisional implementation limits. KB-48's formula
+blocker was explicitly resolved on 2026-12-23; the approved damage/Luck policies
+now consume these values through the [combat contract](../game/gameplay/combat/README.md).
+No level-based Luck dilution is introduced.
 
 `attack_interval_ticks(base_ticks)` is `max(1, ceil(base_ticks / attack_speed))`.
 It drives Defender swings and Runner building melee. Rate changes preserve the
@@ -136,11 +138,11 @@ Solo pause stops ticks and expiry; multiplayer menus keep them running. There is
 no timer/catch-up/HUD-driven healing. External `heal(amount)` is independent of
 Recovery. Actual Defender Recovery emits `defender_recovered`.
 
-KB-49 should adopt `damage/heal` results (`kind`, `attempted`, `applied`, `hp`,
-`max_hp`) and the maximum observer, rather than create another current-HP store.
+KB-49's run-owned gateway adopts `damage/heal` results (`kind`, `attempted`,
+`applied`, `hp`, `max_hp`) and retains the existing maximum observer and HP store.
 Health disconnects before Stats shutdown; closed health snapshots retain their
 final maximum and reject changes. Explicit `reset_for_setup` is diagnostic setup,
-not revival gameplay. Building migration/dynamic maxima remain KB-49/66 and must
+not revival gameplay. Dynamic building maxima remain KB-66 and must
 preserve safe reconstruction/solidity; stat callbacks must not bypass safe clearing.
 
 ## Read models and controlled content
@@ -182,11 +184,11 @@ Store/profile and progression producers remain with their owning tickets.
 
 | Owner | Remaining work |
 | --- | --- |
-| KB-48 | Power/Mind/defense/Luck/critical/Marked policy; blocker unchanged. |
-| KB-49/50 | Health orchestration, pair cooldowns, revival, casualties/attribution/metrics. |
+| KB-48/49 | User-accepted damage/critical calculation and health gateway; see the combat contract. |
+| KB-50 | Casualty/attribution and delayed effect owner; revival/metrics remain KB-56/73. |
 | KB-51/52/53 | KB-51 runtime/expiry/stacking/gates/read models are accepted and Done; named policies remain KB-52/53. No stats timer. |
 | KB-54/55 | KB-54 is accepted and Done, including delivered adjacent commands/crowd integration; KB-55 broader device/remote criteria stay open. |
-| KB-57/59 | KB-57 loadouts and stat-only adjacent gear are user-accepted and Done; KB-59 event triggers remain open. |
+| KB-57/58/59 | Existing loadouts/stat gear plus independent weapon patterns and scoped event triggers; see the equipment contract. |
 | KB-63/64/65 | Team Luck/loot, shared precise XP, thresholds, banked offers/progression. |
 | KB-66/67 | Building stats/strength/abilities and repair effectiveness, safe reconstruction. |
 | KB-76/78 | Persistent profile/Store tuning, validation and transactions. |

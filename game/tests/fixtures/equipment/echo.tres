@@ -1,0 +1,12 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+[ext_resource type="Script" path="res://gameplay/equipment/definition.gd" id="1"]
+[resource]
+script = ExtResource("1")
+kind = "gear"
+id = "gear.fixture_echo"
+data = {"name": "Controlled delayed echo"}
+maximum_level = 2
+steps = Array[Dictionary]([
+{"modifiers": [], "trigger": {"event": "attack_completed", "every": 2, "cooldown_ticks": 1, "max_depth": 8, "effect": {"kind": "repeat_attack", "delay_ticks": 3, "factor": 0.5, "critical_policy": "inherit"}}},
+{"modifiers": [], "trigger": {"event": "attack_completed", "every": 1, "cooldown_ticks": 1, "max_depth": 8, "effect": {"kind": "repeat_attack", "delay_ticks": 2, "factor": 0.75, "critical_policy": "inherit"}}}
+])

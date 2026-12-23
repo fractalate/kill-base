@@ -7,8 +7,12 @@ script = ExtResource("1")
 kind = "building"
 id = "urban_japan.command_vehicle"
 data = {
+"functions": [],
+"destroyed": "buildings/core_wreck",
+"stats": {"power": 1.0, "mind": 1.0, "luck": 0.0, "armor": 0.0, "resistance": 0.0},
 "hp": 240, "size": Vector2i(64, 40), "sprite": "buildings/core"
 }
 frames = {
-"buildings/core": ["art/core.png", Vector2i(64, 64)]
+"buildings/core": ["art/core.png", Vector2i(64, 64)],
+"buildings/core_wreck": ["art/core_wreck.svg", Vector2i(64, 48)]
 }

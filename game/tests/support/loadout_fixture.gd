@@ -6,12 +6,12 @@ const Catalog := preload("res://core/content_registry/catalog.gd")
 const Equipment := preload("res://gameplay/equipment/definition.gd")
 
 
-static func configuration(picks: Array = ["nao"], extra: Dictionary = {}, overrides: Dictionary = {}) -> Fixture.Config:
+static func configuration(picks: Array = ["nao"], extra: Dictionary = {}, overrides: Dictionary = {}, encounters: Resource = null) -> Fixture.Config:
 	var setting := load("res://packs/settings/urban_japan/setting.tres").duplicate(true)
 	setting.id = "setting.loadout_fixture"
 	var map := load("res://packs/settings/urban_japan/maps/giant_crosswalk/map.tres").duplicate(true)
 	map.id = "map.loadout_fixture"
-	map.encounters = Fixture.encounters_for([])
+	map.encounters = encounters if encounters else Fixture.encounters_for([])
 	setting.data.maps = [map.id]
 	var authored := {"fixture/setting.tres": setting, "fixture/map.tres": map}
 	authored.merge(extra)
@@ -21,6 +21,8 @@ static func configuration(picks: Array = ["nao"], extra: Dictionary = {}, overri
 	for resource in extra.values():
 		if resource.kind in ["weapon", "gear"]:
 			setting.data.scenario["weapons" if resource.kind == "weapon" else "gear"].append(resource.id)
+		elif resource.kind == "enemy":
+			setting.data.scenario.enemies.append(resource.id)
 	var rosters: Array = extra.values().filter(func(resource): return resource.kind == "roster")
 	if not rosters.is_empty():
 		setting.data.scenario.rosters = []

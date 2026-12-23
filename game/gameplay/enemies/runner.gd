@@ -5,6 +5,9 @@ const Stats := preload("res://gameplay/stats/stat_set.gd")
 const Health := preload("res://gameplay/stats/health_state.gd")
 const ContentSource := preload("res://core/content_registry/content.gd")
 const Ground := preload("res://gameplay/navigation/ground.gd")
+const TargetQuery := preload("res://gameplay/enemies/target_query.gd")
+const EnemyState := preload("res://gameplay/enemies/enemy_state.gd")
+var state := EnemyState.new()
 const CONTACT_MARGIN := 0.2
 
 var Content: ContentSource = ContentSource.prototype()
@@ -88,50 +91,13 @@ func first_visible(catalog: RefCounted) -> bool:
 	return catalog.first_visible(self, Content.bounds)
 
 
-func _matches(rule: String, rect: Rect2, standing: bool) -> bool:
-	match rule:
-		"core": return rect == Content.core_site
-		"building": return true
-		"wall": return rect in Content.walls
-		"turret": return rect in Content.turrets
-		"attacking_building": return standing and rect in Content.turrets
-		"rebuild", "nearby_rebuild": return not standing
-	return false
-
-
 func select_target(world: Node2D, defender: Vector2, core_alive: bool) -> Vector2:
-	pursuing = false
-	building_target = Rect2()
-	var priorities: Array = definition.priorities
-	if not core_alive:
-		priorities = definition.get("after_core", priorities)
-	for rule in priorities:
-		if rule == "destination":
-			if destination.is_finite():
-				return destination
-			continue
-		if rule in ["defender", "nearby_defender"]:
-			if defender.is_finite() and (rule == "defender" or position.distance_to(defender) <= definition.notice):
-				pursuing = true
-				return defender
-			continue
-		var nearest := INF
-		for entry in Content.placements:
-			var rect: Rect2 = entry.rect
-			if world.hp[rect] <= 0 or (rect == Content.core_site and not core_alive):
-				continue
-			if not _matches(rule, rect, world.standing(rect)):
-				continue
-			var distance := position.distance_to(Rect2(rect).get_center())
-			if rule == "nearby_rebuild" and distance > definition.notice:
-				continue
-			# Authored placement order breaks ties within a priority.
-			if distance < nearest:
-				nearest = distance
-				building_target = rect
-		if building_target.has_area():
-			return Rect2(building_target).get_center()
-	return position
+	var priorities: Array = definition.priorities if core_alive else definition.after_core
+	state.target = TargetQuery.select(position, priorities, definition.notice, state.assignment(),
+		world.defender_records(defender), world.building_records(), destination)
+	pursuing = state.target.kind == "defender"
+	building_target = state.target.get("site", Rect2())
+	return state.target.position
 
 
 func in_melee_range(site: Rect2) -> bool:

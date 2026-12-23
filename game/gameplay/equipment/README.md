@@ -22,17 +22,19 @@ replacement contribution at the next level. The number of entries must equal
 # Gear steps, authored in the gear's own .tres:
 [{"modifiers": [{"stat":"reach", "op":"flat", "value":10.0}]},
  {"modifiers": [{"stat":"reach", "op":"flat", "value":20.0}]}]
-# Weapon step (all four properties and modifiers are required):
-{"modifiers": [], "weapon": {"reach":52.0, "arc":120.0, "damage":30, "interval":42}}
+# Weapon step (all five properties and modifiers are required):
+{"modifiers": [], "weapon": {"reach":52.0, "arc":120.0, "damage":30, "interval":42, "critical_chance":0.0}}
 ```
 
 `modifiers` is always explicit; an empty array intentionally contributes no
 stats and creates no empty source handle. Modifier names/operations/bounds use
 StatSet. Weapon reach is attack geometry; `reach` in a modifier is pickup radius.
-Weapon damage and interval are positive integers, interval is authority ticks;
-weapon reach/arc are positive finite numbers, arc ≤360. Weapon numeric values
-have an explicit provisional validation envelope ≤1,000,000. These are supported
-scalar sweep properties, not new combat formulas.
+Interval is a positive integer in authority ticks; reach/arc are positive finite
+numbers, arc ≤360. Those geometry/cadence values have a provisional validation
+envelope ≤1,000,000. Damage now supports a nonnegative physical scalar or explicit
+mixed components; `critical_chance` is a required ratio. See the
+[combat authoring contract](../combat/README.md) for schema, bounds, approved
+provisional Power/Mind/defense/Luck/Marked calculation and the final rounding rule.
 
 All authored weapon numbers live in `steps`. Old top-level `MeleeWeapon`
 reach/arc/damage/interval are now read-only projections of its first step;
@@ -40,8 +42,8 @@ Catalog's corresponding data fields are derived compatibility values. Edit
 `naginata/weapon.tres::steps[1].weapon.reach` to change level 2; editing this pack
 needs no gameplay/calculator/UI changes. Catalog deliberately serializes and
 validates every level before Start. Missing fields, extra step/property keys,
-unknown modifiers, nonfinite values, mismatched maximum/count, triggers and
-pattern changes fail with source/field errors. `data.steps`/`data.maximum_level`
+unknown modifiers, nonfinite values, mismatched maximum/count, unsupported triggers and
+unsupported pattern changes fail with source/field errors. `data.steps`/`data.maximum_level`
 are rejected duplicates of the exported fields. No incomplete-content fallback
 is applied. Runtime snapshots ignore later Resource edits.
 
@@ -107,14 +109,95 @@ progress; disconnect freezes all permanent equipment changes while accepted
 StatusRuntime continues temporary expiry. No death/disconnect drops are added.
 Removal is a trusted integration/DEBUG operation, not an ordinary sell/drop UI.
 
-Only the existing starter is scheduled by the legacy gameplay path. Its current
-step controls actual sweep reach/arc/damage/interval; pending deadlines survive
-upgrades. Other acquired weapons have production instances but scheduling and
-patterns remain KB-58. Removing the starter stops that path; no other weapon is
-automatically promoted. KB-59/50 own event-triggered gear and attribution.
+Every equipped weapon is scheduled independently by `run.weapons`. The starter
+retains the `Participant.weapon/swing_ready` facade; WeaponRuntime owns its live
+deadline alongside every other `(participant, equipment instance)` deadline.
+Upgrading preserves pending deadlines and in-flight snapshots; removal stops new
+activations without deleting already fired attacks. No item is promoted into the
+starter's identity. Loadouts remains the sole equipment/level/source owner.
 Stat gear uses the same StatSet source handles and current Reach/Attack Speed
 consumers, with one evaluator, HealthState writer and accepted StatusRuntime.
 
 `tools/game-test loadouts stats_pipeline participants status_runtime` checks the
 contract through KB-41's fixtures. See [handoff](../../../implementation/KB-57-handoff.md)
 for actual results, numerical traces and DEBUG steps.
+
+## Attack patterns (KB-58)
+
+The five existing weapon fields stay required. Optional `weapon.pattern` selects
+one of these complete records; unknown fields/behaviors fail Catalog validation:
+
+```gdscript
+{"kind":"sweep", "duration_ticks":4, "angles":[0.0]}
+{"kind":"projectile", "speed":600.0, "lifetime_ticks":60, "pierce":3, "angles":[-5.0,5.0,180.0]}
+{"kind":"area", "delay_ticks":2, "radius":80.0, "telegraph":true}
+```
+
+Omitting the pattern intentionally preserves the accepted full-sector single-tick
+sweep. Omitted angles mean one forward shot; degree offsets allow a fan/backward
+upgrade without turning the Defender. Sweep/projectile durations and pierce are
+positive whole values; area delay may be zero; numeric fields are finite and at
+most 10^6. Angles contain 1–64 finite offsets within ±360 degrees. Area telegraph
+defaults false; it is not granted by rank or attack category.
+
+Progressive sweeps follow the source during their authored window and hit an enemy
+once per swing. Projectiles sweep ground segments in travel order, stop at solid
+foundations/buildings and maintain one hit/pierce registry per projectile. Multiple
+shots may each hit one enemy; the activation's critical sample is shared and its
+completion reports unique targets. Areas use a captured origin and hit all eligible
+enemy ground hitboxes once at their delay, independently of line cover. Frozen or
+removed sources cancel live sweeps; already formed projectile/area effects retain
+their own lifetimes. No renderer, animation frame or collision on a roof grants a
+hit. Repeated calls at one tick cannot advance projectiles twice.
+
+`Loadouts.weapons(participant_id)` returns detached current item descriptors.
+`WeaponRuntime.form_hits` prepares hit requests; PrototypeRules settles those with
+turret/contact/building requests, then `finish_tick` retires completed attacks.
+Cadence changes affect the next deadline. `read_model()` and `weapon_swung` /
+`attack_completed` provide independent direction, lifetime and visual snapshots.
+CombatDisplay renders each activation separately and reads actual projectile
+positions; it cannot mutate flight. The original instantaneous starter retains
+its accepted cosmetic sweep animation.
+
+## Triggered gear and Reach (KB-59)
+
+Gear steps still require `modifiers`; they may add one `trigger`:
+
+```gdscript
+{"event":"attack_completed", "every":2, "cooldown_ticks":1, "max_depth":8,
+ "effect":{"kind":"repeat_attack", "delay_ticks":3, "factor":0.5, "critical_policy":"inherit"}}
+```
+
+`run.gear` owns event counters/cooldowns by participant and equipment instance,
+not levels or stat modifiers. Echoes use Combat with captured stats/aim/origin,
+their own AttackId and explicit inherited critical sample. An ancestry key may
+appear only once in a chain; max depth and a positive delay bound further work.
+Queued repeats survive physical source removal, preserve player attribution and
+do not follow a moved source. Removing/upgrading the triggering gear cancels its
+queued repeats and revokes its owned temporary effects. Other participants remain
+independent. Upgrade preserves the instance/counter/cooldown rather than stacking
+another subscription.
+
+The other supported effect is `{"kind":"status","definition": ...}` with a
+complete StatusDefinition snapshot. `StatusDefinition.from_snapshot` validates
+types/fields and policies; StatusRuntime owns application, expiry and stat handles.
+No gear timer or alternate evaluator is added. Unsupported events/effects reject;
+building-upgrade triggers require their later domain owner instead of a guessed
+implementation.
+
+`Drops.collect(position, reach, participant_id)` uses one distance test for XP/BP
+and every explicitly registered pickup class. `register_kind` binds an owning
+handler for healing, temporary, Freeze, Annihilation, Time Dilation, magnet,
+treasure or artifact; unregistered behavior cannot be spawned/collected. New
+tokens use `spawn_token`, and personal artifacts require their owner's ID. Large
+Reach never changes weapon distance or admits another participant's artifact.
+Bindings route collection only; KB-63/64 own each later pickup's complete effect,
+drop/treasure policy, magnet sweep and XP sharing. All current XP/BP behavior stays
+with its existing owners. Shutdown releases handler subscriptions and tokens.
+
+`tests/fixtures/equipment/` contains controlled sweep/projectile/area, echo and
+temporary-Power resources. These are **provisional fixtures**, not the selected
+release weapon/gear catalog. `weapon_patterns` and `gear_triggers` trace those
+authored steps through Catalog, loadouts, actual hits/HP and production status
+expiry. Optional DEBUG → Battle systems → Pause → Next probe demonstrates the
+same owners with live counters, moving shots, a chained fuse and Core loss.

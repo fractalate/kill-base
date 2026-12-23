@@ -76,3 +76,22 @@ func snapshot() -> Dictionary:
 		"differing_strength_policy": differing_strength_policy, "source_retirement": source_retirement,
 		"revocation_policy": revocation_policy, "duration_ticks": duration_ticks, "modifiers": modifiers.duplicate(true),
 		"blocked_capabilities": blocked_capabilities.duplicate(), "defender_stat_bonus": defender_stat_bonus}
+
+
+static func from_snapshot(values: Dictionary):
+	var result: Resource = load("res://gameplay/status/definition.gd").new()
+	var template: Dictionary = result.snapshot()
+	if values.size() != template.size():
+		return null
+	for field in template:
+		if not values.has(field) or typeof(values[field]) != typeof(template[field]):
+			return null
+		if template[field] is Array:
+			for item in values[field]:
+				if not (item is Dictionary if field == "modifiers" else item is String):
+					return null
+			var target: Array = result.get(field)
+			target.assign(values[field].duplicate(true))
+		else:
+			result.set(field, values[field])
+	return result if result.errors().is_empty() else null
