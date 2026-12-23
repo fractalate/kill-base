@@ -7,4 +7,6 @@ To play, import [game/project.godot](game/project.godot) in Godot 4.8 stable, op
 See [testing and fixtures](implementation/testing.md) for environment setup,
 focused checks and reproducible horde measurements.
 
+The [working agreement](AGENTS.md) defines the “do the next thing” workflow.
+
 [MIT License](LICENSE)

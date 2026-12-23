@@ -1,13 +1,14 @@
 extends RefCounted
 
 # Reviewable gameplay adapter. Content, equipment and expiry values here are controlled fixtures.
-# Store, inventory and leveling values are fixtures; statuses use the production owner.
+# Store and leveling values are fixtures; equipment and statuses use production owners.
 const TITLE := "Stats fixture / gear, growth and Recovery"
 const ACTION := "Toggle stats fixture"
 
 
 static func configuration() -> RefCounted:
-	return load("res://tests/support/run_fixture.gd").wave_configuration([], {"seed": 41})
+	return load("res://tests/support/loadout_fixture.gd").configuration(["nao"], {
+		"fixture/stats_gear.tres": load("res://tests/fixtures/equipment/health_wifi.tres")}, {"seed": 41})
 
 
 static func configure(run: Node) -> void:
@@ -22,18 +23,14 @@ static func perform(run: Node) -> void:
 	var sources: RefCounted = run.player.stat_sources
 	var enabled: bool = run.get_meta("stats_fixture_enabled", false)
 	if enabled:
-		sources.remove_equipment("fixture gear")
+		_equipment(run, &"remove")
 		sources.set_level(1)
 		sources.set_solo_modifiers([])
 		var effect: RefCounted = run.get_meta("stats_fixture_status")
 		effect.remove()
 	else:
-		var gear: Dictionary = run.Content.data("gear.portable_wifi")
-		gear.id = "gear.portable_wifi"
-		gear.level = 2
-		gear.modifiers = [{"stat":"reach", "op":"flat", "value":20},
-			{"stat":"max_hp", "op":"flat", "value":50}]
-		sources.set_equipment("fixture gear", gear.id, gear.level, gear.modifiers)
+		_equipment(run, &"acquire")
+		_equipment(run, &"upgrade")
 		sources.set_level(3)
 		sources.set_solo_modifiers([{"stat":"move_speed", "op":"percent", "value":.25}])
 		run.player.health.damage(40)
@@ -49,3 +46,14 @@ static func perform(run: Node) -> void:
 	run.set_meta("stats_fixture_enabled", not enabled)
 	run._update_hud()
 	print("Stats fixture effective values: ", run.player.stats.snapshot().values)
+
+
+static func _equipment(run: Node, operation: StringName) -> void:
+	var participant: RefCounted = run.participants[0]
+	var model: Dictionary = run.loadouts.snapshot(participant.id)
+	var item: Dictionary = model.equipment.get("gear.stats_fixture", {})
+	var command := preload("res://core/session/command.gd").new(run.context.id, participant.id,
+		&"loadouts", operation, {"id": "gear.stats_fixture", "revision": model.revision, "stat_revision": model.stat_revision,
+		"from_level": item.get("level", 0), "instance": item.get("instance", 0)})
+	var result: RefCounted = run.context.submit(command)
+	assert(result.accepted)

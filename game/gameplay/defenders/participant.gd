@@ -11,7 +11,13 @@ var round_number: int
 var slot: String
 var definition_id: String
 var definition: Dictionary
-var weapon: Resource
+var loadouts: WeakRef
+var weapon: Resource:
+	get:
+		if stats.closed:
+			return null
+		var owner: RefCounted = loadouts.get_ref() if loadouts else null
+		return owner.starter_weapon(id) if owner else null
 var stat_sources: Sources
 var stats: Sources.StatSet
 var health: Health
@@ -37,11 +43,18 @@ var active: bool:
 	get: return connected and actor != null and health.current > 0
 
 
-func _init(entry: Dictionary, profile: Dictionary, starter: Resource, play_mode: String) -> void:
+func loadout_snapshot() -> Dictionary:
+	var result := stat_sources.snapshot()
+	var owner: RefCounted = loadouts.get_ref() if loadouts else null
+	if owner:
+		result.merge(owner.snapshot(id))
+	return result
+
+
+func _init(entry: Dictionary, profile: Dictionary, play_mode: String) -> void:
 	slot = entry.slot
 	definition_id = entry.defender_id
 	definition = profile.duplicate(true)
-	weapon = starter
 	stat_sources = Sources.new(definition_id, definition, play_mode)
 	stats = stat_sources.stats
 	health = Health.new(stats)
@@ -81,14 +94,15 @@ func mark_disconnected() -> void:
 
 
 func snapshot() -> Dictionary:
+	var current_weapon: Resource = weapon
 	return {
 		"participant_id": id.serial if id else 0, "entity_id": entity_id.serial if entity_id else 0,
 		"round_number": round_number, "slot": slot, "defender_id": definition_id,
 		"name": definition.name, "connected": connected, "has_actor": actor != null, "active": active,
 		"position": actor.position if actor else last_position, "aim": aim, "xp": xp,
-		"stats": stats.snapshot(), "health": health.snapshot(), "loadout": stat_sources.snapshot(),
-		"weapon": {"id": weapon.id, "range": weapon.reach, "base_interval_ticks": weapon.interval,
-			"effective_interval_ticks": stats.attack_interval_ticks(weapon.interval), "next_attack_tick": swing_ready},
+		"stats": stats.snapshot(), "health": health.snapshot(), "loadout": loadout_snapshot(),
+		"weapon": {"id": current_weapon.id, "range": current_weapon.reach, "base_interval_ticks": current_weapon.interval,
+			"effective_interval_ticks": stats.attack_interval_ticks(current_weapon.interval), "next_attack_tick": swing_ready} if current_weapon else {},
 		"work": {"target": repair_target, "ticks": repair_ticks, "site_blocked": site_blocked},
 	}
 

@@ -198,8 +198,8 @@ for the later domain tickets, not a second gameplay implementation.
 
 The normal menu resolves an explicit curated scenario from `setting.tres`.
 Every pack has a definition kind; art-only shuriken/enemy drawings keep their
-IDs and paths but cannot masquerade as implemented equipment/enemies. Typed
-`MeleeWeapon` properties remain editor-editable. Bad definitions/reference or
+IDs and paths but cannot masquerade as implemented equipment/enemies. Weapon level sequences remain editor-editable in their pack Resources;
+`MeleeWeapon` numeric properties now read the authoritative level step. Bad definitions/reference or
 pool errors produce a scrollable pre-Start file/field error screen. Neither
 catalog nor simulation reads `design/` at runtime.
 
@@ -283,8 +283,9 @@ Actor pack `data.stats` is now the sole starting-value authority. The shared
 StatSet schema has named unit/minimum/maximum/rounding rules and no base defaults;
 only authored actor keys are calculated. Catalog requires complete Defender and
 current enemy-consumer profiles, rejecting legacy actor hp/speed fields.
-`DefenderStatSources` binds owned contributions with explicit source/equipment
-operations; cleared contributions disappear. Growth remains optional/partial.
+`DefenderStatSources` binds profile/growth/solo contributions; the run-owned
+loadout now owns equipment instances and StatSet handles (KB-57). Cleared
+contributions disappear. Growth remains optional/partial.
 
 
 ## Retained participants and controls (KB-54 / adjacent KB-55)
@@ -360,3 +361,32 @@ The old stat status probe is removed; KB-41 fixtures and Stats/participant DEBUG
 paths now call the same production owner. Named behavior, application rolls/
 cooldowns/spread, combat math and health/death/revival orchestration retain their
 KB-52/53, KB-48/49/50 owners.
+
+
+## Equipment ownership (KB-57 / stat-only adjacent KB-59)
+
+See [KB-57 handoff](KB-57-handoff.md) and the
+[in-project schema/API](../game/gameplay/equipment/README.md). `loadouts` is bound
+once after retained participant IDs/status targets, before the legacy bridge.
+It is the sole equipment instance/level/handle owner. Participant/actor weapon
+properties and legacy loadout projections are detached reads. The former
+DefenderStatSources equipment metadata/ports are removed, not duplicated.
+
+Frozen eligible weapon/gear pools include unpicked roster content. One copy per
+ID per participant, independent weapon/gear tracks, explicit complete levels and
+maxima, exact effect/stat previews and revision/instance guarded operations are
+implemented. Effective StatSet slot counts supply capacity. Capacity loss retains
+all items/contributions and reports over-capacity, blocking new acquisitions in
+that track until space exists; upgrades/removals remain legal. No implicit
+replacement/discard rule exists. KB-65 retains rolling, outstanding-offer and
+entitlement ownership; equipment commands currently serve trusted integrations.
+
+Stat gear uses existing StatSet sources, its one evaluator and actual Reach/
+Attack Speed consumers. Only the existing starter is scheduled; its equipped
+step supplies actual sweep/range/damage/interval. Other weapon instances await
+KB-58 scheduling/patterns. Event-triggered gear/attribution remains KB-59/50.
+Physical removal retains the loadout; disconnect freezes permanent changes while
+StatusRuntime retains original temporary expiry. Shutdown revokes equipment and
+statuses before health/stats close, including repeated/reentrant callbacks.
+There are no new phases, stat evaluator, HP writer or status owner. Normal entry,
+solo pause, multiplayer menus and UI authoring retain their accepted contracts.

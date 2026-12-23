@@ -231,11 +231,11 @@ func _execute(effect: StringName, payload: Dictionary) -> bool:
 			var mode: Script = run.scenario_script
 			if mode == null or not mode.available(run):
 				return _reject("Action is unavailable.")
+			_resume()
 			mode.perform(run)
 			if run.defeated:
 				_show_defeat()
 				return true
-			_resume()
 		&"quit": get_tree().quit()
 		_:
 			var message := "No command handler for '%s'." % effect

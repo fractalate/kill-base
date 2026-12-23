@@ -380,3 +380,38 @@ KB-51 final verification (2026-12-23): **26/26 clean**, **23/23 without playtest
 **8/8 graphical**, **5/5 focused** and **2/2 final ownership guards**. Logs and
 intermediate corrections are in [KB-51 Verification](../tickets/history/KB-51.md#verification).
 The status capture was inspected; automated device events remain simulated.
+
+
+## Loadouts and stat gear (KB-57 / adjacent KB-59)
+
+`tools/game-test loadouts` uses KB-41's real contexts, final catalog-resolved
+configs, commands, actors and isolated World2D spaces. It checks Nao/Nao and
+Nao/Rin independence; separate tracks; configured 1/1 versus 2/2 Defender slots;
+unpicked full-roster gear/starter eligibility and exclusion of installed but
+ineligible gear; explicit capacity loss with retained over-capacity items; exact
+authored/effective previews; same-instance/source upgrades and maxima; detached
+read models and saved/reloaded authoring; invalid/stale/duplicate/full/frozen
+atomicity; actual XP/BP Reach, Attack Speed swing deadlines and starter range/
+damage upgrades; retained/disconnected gear/permanent Luck and status expiry;
+concurrent runs, clean restart, solo pause/multiplayer menus and repeated/reentrant
+teardown. It repeats the optional production loadout DEBUG demonstration.
+
+```sh
+tools/game-test loadouts status_runtime stats_pipeline participants content_catalog controls combat repairs rebuild run_contracts run_services solo_entry ui_contract system_fixtures geometry runners session
+KB_UI_CAPTURE_DIR="$PWD/build/kb57-graphics" xvfb-run -a build/godot --display-driver x11 --path game --fixed-fps 60 --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/integration/loadouts.gd
+tools/game-test --clean
+tools/game-test --no-playtests
+```
+
+Graphical regressions include status_runtime, stats_pipeline, participants,
+solo_entry, ui_contract and P03 render/entry/menu. The loadout capture is
+`loadout-upgraded-starter.png`. All input is simulated. See
+[KB-57 handoff](KB-57-handoff.md) and its ticket for actual results/limits, authored
+values, DEBUG reproduction and remaining KB-58/59/65 ownership. This is not a
+multiweapon, unsupported pickup-class, event-trigger, network or balance claim.
+
+
+KB-57 final verification (2026-12-23): **27/27 clean**, **24/24 without playtests**,
+**9/9 graphical**, **17/17 focused**, **7/7 tool tests**. Logs and corrected
+intermediate failures are recorded in [KB-57 Verification](../tickets/history/KB-57.md#verification).
+The final capture was inspected; all device events remain simulated.

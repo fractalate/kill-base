@@ -9,6 +9,7 @@ const Encounter := preload("res://gameplay/maps/encounter.gd")
 const Difficulty := preload("res://gameplay/maps/encounter_difficulty.gd")
 const EntryProgram := preload("res://gameplay/spawning/entry_program.gd")
 const MapDefinition := preload("res://gameplay/maps/map_definition.gd")
+const Equipment := preload("res://gameplay/equipment/definition.gd")
 const MeleeWeapon := preload("res://gameplay/equipment/melee_weapon.gd")
 const Config := preload("res://core/session/run_config.gd")
 const Values := preload("res://core/session/values.gd")
@@ -114,11 +115,22 @@ func _add(item: Definition, path: String) -> void:
 			for problem in data.layout.get("errors", []):
 				_error(path, "scene", problem)
 			data.layout.erase("errors")
+	if item.kind in ["weapon", "gear"]:
+		if not item is Equipment:
+			_error(path, "script", "expected Equipment definition with fixed steps")
+		else:
+			for field in ["maximum_level", "steps"]:
+				if data.has(field):
+					_error(path, "data." + field, "use the exported equipment field; duplicate data is unsupported")
+			data.maximum_level = item.maximum_level
+			data.steps = item.steps.duplicate(true)
 	if item.kind == "weapon":
 		if not item is MeleeWeapon:
 			_error(path, "script", "unsupported weapon implementation; expected MeleeWeapon")
 		else:
 			for field in ["sprite", "reach", "arc", "damage", "interval"]:
+				if data.has(field):
+					_error(path, "data." + field, "weapon values belong in the exported sprite/steps fields")
 				data[field] = item.get(field)
 	_records[item.id] = {"id": item.id, "kind": item.kind, "data": data, "source": path,
 		"script": item.get_script().resource_path}
@@ -179,6 +191,9 @@ func _validate() -> void:
 		if item.kind not in KINDS:
 			_error(p, "kind", "unsupported definition kind '%s'" % item.kind)
 			continue
+		if item.kind in ["weapon", "gear"]:
+			for problem in Equipment.errors(item.kind, d):
+				_error(p, "data." + problem, "invalid equipment definition")
 		if not Values.valid(d):
 			if item.kind == "map":
 				_validate_map(item)
@@ -233,6 +248,9 @@ func _validate() -> void:
 				_positive(p, d, ["reach", "arc", "damage", "interval"])
 				if (d.get("arc") is int or d.get("arc") is float) and d.arc > 360:
 					_error(p, "data.arc", "must be at most 360 degrees")
+			"gear":
+				if d.has("associated_defender"):
+					_ref(p, "data.associated_defender", d.associated_defender, "defender")
 			"enemy_pack":
 				_list(p, "data.enemies", d.get("enemies"), "enemy")
 				_list(p, "data.art_only", d.get("art_only", []), "art")

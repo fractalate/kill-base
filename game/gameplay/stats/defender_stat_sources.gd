@@ -1,6 +1,6 @@
 extends RefCounted
 
-# Binds Defender-owned growth, equipment and solo contributions to one calculation set.
+# Binds Defender-owned growth and solo contributions to one calculation set.
 const StatSet := preload("res://gameplay/stats/stat_set.gd")
 var stats: StatSet
 var _profile_id: String
@@ -8,7 +8,6 @@ var _growth: Dictionary
 var _level := 1
 var _growth_source: StatSet.ModifierSource
 var _solo_source: StatSet.ModifierSource
-var _equipment := {}
 
 
 func _init(profile_id: String, profile: Dictionary, play_mode: String) -> void:
@@ -43,27 +42,6 @@ func set_level(level: int) -> bool:
 	return true
 
 
-func set_equipment(slot: String, definition_id: String, level: int, modifiers: Array) -> bool:
-	if stats.closed or slot.is_empty() or definition_id.is_empty() or level < 1 or not StatSet.modifier_errors(modifiers).is_empty():
-		return false
-	var source: StatSet.ModifierSource
-	if _equipment.has(slot):
-		source = _equipment[slot].source
-	else:
-		source = stats.create_source("equipment:" + slot)
-	if source == null or not source.replace_modifiers(modifiers):
-		return false
-	_equipment[slot] = {"source": source, "id": definition_id, "level": level}
-	return true
-
-
-func remove_equipment(slot: String) -> bool:
-	if not _equipment.has(slot) or not _equipment[slot].source.remove():
-		return false
-	_equipment.erase(slot)
-	return true
-
-
 func set_solo_modifiers(modifiers: Array) -> bool:
 	if stats.closed or not StatSet.modifier_errors(modifiers).is_empty():
 		return false
@@ -80,15 +58,10 @@ func set_solo_modifiers(modifiers: Array) -> bool:
 func snapshot() -> Dictionary:
 	if stats.closed:
 		return {}
-	var equipment := {}
-	for slot in _equipment:
-		var item: Dictionary = _equipment[slot]
-		equipment[slot] = {"id": item.id, "level": item.level}
-	return {"profile_id": _profile_id, "level": _level, "equipment": equipment}
+	return {"profile_id": _profile_id, "level": _level}
 
 
 func shutdown() -> void:
-	_equipment.clear()
 	_growth_source = null
 	_solo_source = null
 	stats.shutdown()

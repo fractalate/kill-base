@@ -94,19 +94,22 @@ func _draw() -> void:
 	for participant in run.participants:
 		if participant.id == null or not participant.actor or not swings.has(participant.id.serial):
 			continue
+		var weapon: Resource = participant.weapon
+		if weapon == null:
+			continue
 		var swing: Dictionary = swings[participant.id.serial]
 		var age: int = run.ticks - swing.tick
 		if age >= SWING_TICKS:
 			continue
 		var phase := age / float(SWING_TICKS - 1)
-		var start: float = swing.aim.angle() - deg_to_rad(participant.weapon.arc / 2.0)
-		var angle: float = start + deg_to_rad(participant.weapon.arc) * phase
+		var start: float = swing.aim.angle() - deg_to_rad(weapon.arc / 2.0)
+		var angle: float = start + deg_to_rad(weapon.arc) * phase
 		var center: Vector2 = participant.actor.position.round()
 		var fade := 1.0 - phase * phase
-		draw_arc(center, participant.weapon.reach, start, angle, 28, Color(GOLD, fade), 2)
-		draw_arc(center, participant.weapon.reach - 4, maxf(start, angle - 0.65), angle, 12, Color(Color.WHITE, fade), 3)
+		draw_arc(center, weapon.reach, start, angle, 28, Color(GOLD, fade), 2)
+		draw_arc(center, weapon.reach - 4, maxf(start, angle - 0.65), angle, 12, Color(Color.WHITE, fade), 3)
 		draw_set_transform(center, angle)
-		catalog.draw_frame(self, participant.weapon.sprite, Vector2(22, 4))
+		catalog.draw_frame(self, weapon.sprite, Vector2(22, 4))
 		draw_set_transform(Vector2.ZERO)
 
 

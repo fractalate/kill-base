@@ -462,11 +462,12 @@ func _retained_and_parallel() -> void:
 		var other := second.mount(root)
 		var a: Participant = run.participants[0]
 		var b: Participant = run.participants[1]
-		assert(b.stat_sources.set_equipment("charm", "fixture.luck", 1, [mod("luck", 50, "flat")]))
+		var charm := b.stats.create_source("controlled Luck contribution", {}, [mod("luck", 50, "flat")])
+		assert(charm != null)
 		var effect := Setup.apply(run.statuses, b.status_target, "retained Luck", [mod("luck", 20, "flat")], 3)
 		assert(run.remove_participant_actor(b.id, true))
 		assert(b.stats.value("luck") == 70 and b.stats.snapshot().permanent_luck == 50)
-		assert(not b.stat_sources.remove_equipment("charm"))
+		assert(not charm.remove())
 		run.set_participant_menu_open(a.id, true)
 		first.step(2)
 		assert(b.stats.value("luck") == 70 and other.ticks == 0 and other.participants[1].stats.value("luck") == 0)

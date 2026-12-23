@@ -152,3 +152,14 @@ adds detached `statuses` for future presentation. Start-only ordinary launch,
 retained drafts, scene/Theme/focus/action organization and the accepted participant
 slice are preserved. See [KB-51 handoff](KB-51-handoff.md) for reproduction,
 actual checks and unchanged downstream ownership.
+
+
+## Equipment DEBUG integration (KB-57, user-accepted and Done)
+
+Side DEBUG discovers **Loadouts / acquire, upgrade and remove**. It demonstrates
+production Wi-Fi/coffee and the starter upgrade path with independent Nao/Rin;
+Stats DEBUG also uses the sole equipment owner for its preserved controlled gear.
+Diagnostic actions resume before synchronous production commands, preserving
+normal pause admission rules. Ordinary Start-only launch, retained draft values,
+menu folders and independent scene/Theme/focus/flow authoring are unchanged.
+See [KB-57 handoff](KB-57-handoff.md) for precise steps and actual checks.

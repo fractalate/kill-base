@@ -35,7 +35,7 @@ func fixture_sources() -> Dictionary:
 	rin.frames = {} # Borrow existing metadata without redeclaring its sprite.
 	var weapon: Definition = load("res://packs/weapons/japanese_weapons/naginata/weapon.tres").duplicate(true)
 	weapon.id = "weapon.fixture"
-	weapon.damage = 17
+	weapon.steps[0].weapon.damage = 17
 	weapon.frames = {}
 	return {"fixture/setting.tres": setting, "fixture/second.tres": second,
 		"fixture/roster.tres": roster, "fixture/rin.tres": rin, "fixture/weapon.tres": weapon}
@@ -75,7 +75,7 @@ func _test() -> void:
 	assert(Content.new(first).defender.stats.max_hp == 100 and b.arena.data.layout.spawn != Vector2.ZERO)
 	assert(first.snapshot().eligible_content.defenders == ["defender.nao", "defender.catalog_fixture"])
 	assert(first.snapshot().eligible_content.weapons == ["weapon.naginata", "weapon.fixture"])
-	var extra := Definition.new()
+	var extra := load("res://packs/gear/urban_japan/portable_wifi/gear.tres").duplicate(true)
 	extra.id = "gear.unrelated"
 	extra.kind = "gear"
 	extra.data = {"name": "Unrelated"}

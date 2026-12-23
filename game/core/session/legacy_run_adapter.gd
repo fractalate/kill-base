@@ -81,6 +81,7 @@ func shutdown() -> void:
 		if Input.joy_connection_changed.is_connected(run._connection_changed):
 			Input.joy_connection_changed.disconnect(run._connection_changed)
 		run.schedule.shutdown()
+		run.loadouts.shutdown()
 		run.statuses.shutdown() # Revoke temporary sources before their stat/health owners close.
 		for participant in run.participants:
 			participant.shutdown()

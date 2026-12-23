@@ -162,3 +162,15 @@ solo pause/multiplayer menus, weak stale handles and repeated/reentrant teardown
 Graphics additionally asserts both actors' painted pixels while statuses are active.
 All automated keyboard/pad/command inputs are **simulated**. Physical devices,
 human editor usability, networking, final balance and horde capacity remain unrun.
+
+
+## Loadout integration after status acceptance (KB-57)
+
+KB-57 composes the equipment owner alongside this accepted runtime, using
+permanent StatSet handles. No status lifecycle, stacking, gate or named policy
+changed. Its real gear fixtures retain permanent Luck through disconnect while
+temporary Luck expires here; temporary effective slot bonuses also expire here,
+with equipment retained by the explicit loadout capacity policy. The old Stats
+DEBUG equipment injection now uses production acquisition/upgrades/removal,
+while its accepted status Resource/expiry remain intact. See
+[KB-57 handoff](KB-57-handoff.md) for checks and traces; KB-51 remains Done.

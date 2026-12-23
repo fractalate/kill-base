@@ -37,7 +37,7 @@ There are three stats components:
 | File | Responsibility |
 | --- | --- |
 | [`stat_set.gd`](../game/gameplay/stats/stat_set.gd) | Named stat rules; one evaluator; actor-local base values and owned modifier sources; detached snapshots. No timers or character tuning. |
-| [`defender_stat_sources.gd`](../game/gameplay/stats/defender_stat_sources.gd) | Bind one Defender's pack/profile ID, absolute level growth, equipment slots and solo contributions to its StatSet. No inventory, save or progression implementation. |
+| [`defender_stat_sources.gd`](../game/gameplay/stats/defender_stat_sources.gd) | Bind one Defender's pack/profile ID, absolute level growth and solo contributions to its StatSet. KB-57 owns equipment handles and metadata. |
 | [`health_state.gd`](../game/gameplay/stats/health_state.gd) | One current-HP writer per Defender/Runner: damage, healing, Recovery and maximum clamps. KB-49 adoption seam. |
 
 The live trace is `pack data.stats → Catalog.resolve → Content.data(lineup Defender ID) →
@@ -66,13 +66,13 @@ both flags are optional and default false. Temporary marks permanence accounting
 not expiry. Solo eligibility uses frozen `RunConfig.play_mode`, never difficulty
 or connected count. A modifier for a stat absent from this actor's base is rejected.
 
-Defender source ports are `set_level(absolute_level)`,
-`set_equipment(slot, definition_id, level, modifiers)`, `remove_equipment(slot)`
-and `set_solo_modifiers(modifiers)`. Level growth replaces `(level - 1) × growth`.
-Repeated level/equipment updates cannot duplicate bonuses. Cleared growth/solo
-contributions are removed; a fresh/cleared set has no empty placeholder sources.
-Equipment identity/level is explicit and its snapshot contains no handles.
-Closed owners reject updates and return empty stat/loadout models; current-health
+Defender source ports are `set_level(absolute_level)` and
+`set_solo_modifiers(modifiers)`. Level growth replaces `(level - 1) × growth`.
+Cleared growth/solo contributions are removed; a fresh/cleared set has no empty
+placeholder sources. **KB-57 supersedes the old equipment slot port:** the sole
+run-owned loadout owns ID/level/instance/source metadata and uses existing
+StatSet handles directly. See [the loadout handoff](KB-57-handoff.md).
+Closed owners reject updates and return empty stat models; current-health
 snapshots preserve their final values.
 
 `freeze_permanent()` prevents changes to permanent sources. The KB-54 participant
@@ -158,7 +158,7 @@ their separate pack profile is described in [KB-54 handoff](KB-54-handoff.md).
 `gameplay/status/runtime.gd` now owns production expiry/stacking and capability
 gates in the ordinary expiry phase. The former `tests/support/stat_status_probe.gd`
 is removed; stats/participant checks and Stats DEBUG use the production owner.
-See [KB-51](KB-51-handoff.md) for the current status API. Real equipment, solo
+See [KB-51](KB-51-handoff.md) for the current status API. Real equipment/stat gear now use the production KB-57 owner; solo
 Store/profile and progression producers remain with their owning tickets.
 
 ## User reproduction
@@ -186,7 +186,7 @@ Store/profile and progression producers remain with their owning tickets.
 | KB-49/50 | Health orchestration, pair cooldowns, revival, casualties/attribution/metrics. |
 | KB-51/52/53 | KB-51 runtime/expiry/stacking/gates/read models are accepted and Done; named policies remain KB-52/53. No stats timer. |
 | KB-54/55 | KB-54 is accepted and Done, including delivered adjacent commands/crowd integration; KB-55 broader device/remote criteria stay open. |
-| KB-57/59 | Real loadout/gear progression and triggered effects; drive explicit equipment port. |
+| KB-57/59 | KB-57 loadouts and stat-only adjacent gear are user-accepted and Done; KB-59 event triggers remain open. |
 | KB-63/64/65 | Team Luck/loot, shared precise XP, thresholds, banked offers/progression. |
 | KB-66/67 | Building stats/strength/abilities and repair effectiveness, safe reconstruction. |
 | KB-76/78 | Persistent profile/Store tuning, validation and transactions. |
@@ -223,3 +223,16 @@ one current-HP writer. See [KB-54 handoff](KB-54-handoff.md) for provisional ver
 controlled Rin values, actual results and remaining KB-55/56/63/64/84 ownership.
 KB-54 and the delivered adjacent KB-55 slice are user-accepted on 2026-12-22;
 KB-54 is Done, with KB-55/28 broader criteria open. KB-25/45/46/47 remain Done.
+
+
+## Loadout integration (KB-57, user-accepted and Done)
+
+The accepted Stats DEBUG now acquires/upgrades/removes controlled HP/Reach gear
+through the production loadout, with its existing authored values preserved in
+`tests/fixtures/equipment/health_wifi.tres`. Gear IDs/levels now come from that
+owner, keyed by definition ID; no equipment metadata remains in this adapter.
+`StatSet.create_source(owner, options, initial_modifiers)` publishes a validated
+initial contribution atomically, and `preview_modifiers` uses the same evaluator
+without mutation. Existing two-argument callers remain valid. See
+[actual KB-57 results and traces](KB-57-handoff.md). Accepted stats, health policies
+and KB-51 production expiry/stacking/gates remain unchanged.

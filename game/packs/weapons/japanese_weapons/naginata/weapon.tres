@@ -7,10 +7,15 @@ script = ExtResource("1")
 kind = "weapon"
 id = "weapon.naginata"
 sprite = "weapons/naginata"
-reach = 52.0
-arc = 120.0
-damage = 30
-interval = 42
+; Provisional numeric sequence; acquisition preserves the accepted starter.
+maximum_level = 3
+steps = Array[Dictionary]([{
+"modifiers": [], "weapon": {"reach": 52.0, "arc": 120.0, "damage": 30, "interval": 42}
+}, {
+"modifiers": [], "weapon": {"reach": 64.0, "arc": 120.0, "damage": 36, "interval": 42}
+}, {
+"modifiers": [], "weapon": {"reach": 64.0, "arc": 140.0, "damage": 42, "interval": 36}
+}])
 frames = {
 "weapons/naginata": ["art/naginata.png", Vector2i(32, 8)]
 }

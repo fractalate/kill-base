@@ -16,6 +16,8 @@ var configuration: RunContext.Config
 var presentation_enabled := true
 var rules: RefCounted
 const StatusRuntime := preload("res://gameplay/status/runtime.gd")
+const Loadouts := preload("res://gameplay/equipment/loadouts.gd")
+var loadouts: Loadouts
 var statuses: StatusRuntime
 var building_status_targets := {}
 var context: RunContext
@@ -77,7 +79,7 @@ func _enter_tree() -> void:
 	world.presentation_enabled = presentation_enabled
 	for entry in Content.config.starting_lineup:
 		var profile := Content.data(entry.defender_id)
-		var participant := Participant.new(entry, profile, Content.definition(profile.weapon), Content.config.play_mode)
+		var participant := Participant.new(entry, profile, Content.config.play_mode)
 		participants.append(participant)
 		var defender: CharacterBody2D
 		if participants.size() == 1:
@@ -204,6 +206,9 @@ func _ensure_context(is_multiplayer_run: bool) -> void:
 		assert(participant.status_target != null)
 		if participant.actor:
 			participant.entity_id = context.register_entity(participant.id)
+	loadouts = Loadouts.new(context, participants)
+	var loadouts_bound := context.bind(&"loadouts", loadouts)
+	assert(loadouts_bound)
 	for site: Rect2 in $World.structures:
 		building_status_targets[site] = statuses.register_target(context.register_entity(), "building")
 	participant_id = participants[0].id

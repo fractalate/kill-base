@@ -41,8 +41,9 @@ aim/facing, weapon and movement implementation. Custom Rin art remains later wor
 ## Runtime owners
 
 `game/gameplay/defenders/participant.gd` owns one entrant's health, StatSet and
-source binding, XP, independent starter/loadout Resource, aim/facing, swing and
-flash deadlines, input/work intent and retained last position. The controller
+source binding, XP, aim/facing, swing and flash deadlines, input/work intent and
+retained last position. KB-57 now owns its equipment instances and detached
+starter/loadout projection. The controller
 retains these records in **starting-lineup order for the entire run**. Devices
 are separate controller-owned LocalInput adapters keyed by slot. Characters,
 participant IDs, entity IDs and local devices are different identities.
@@ -188,3 +189,17 @@ playtests** (`build/test-logs/tmph0n_spwd`), **7/7 graphical**
 `git diff --check` passed. Participant/solo/UI graphical checks were repeated after
 final DEBUG map/wave wiring. These are scripted/simulated checks; all remaining
 hardware/network/human and domain ownership limits above still apply.
+
+
+## Loadout integration (KB-57, user-accepted and Done)
+
+Each retained participant now projects the run-owned production loadout instead
+of retaining a mutable starter Resource. Its effective slots, fixed equipment
+levels and source handles remain independent after physical removal. Disconnect
+freezes permanent equipment changes, while the accepted status owner continues
+original temporary expiry. The old source-adapter equipment metadata/ports are
+removed. Existing source-isolation tests use explicitly controlled raw StatSet
+contributions; `loadouts` adds real acquisition/upgrades/removal/retained gear.
+See [KB-57 handoff](KB-57-handoff.md) for actual results and remaining KB-58/59/65
+ownership. KB-54 and its delivered adjacent KB-55 slice remain accepted and Done;
+no broader KB-55/28 acceptance is claimed.

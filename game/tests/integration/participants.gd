@@ -52,13 +52,12 @@ func _independence(picks: Array) -> void:
 	assert(not a.actor.ground.footprint().intersects(b.actor.ground.footprint()))
 	assert(a.stats != b.stats and a.health != b.health and a.stat_sources != b.stat_sources and a.weapon != b.weapon)
 	assert(a.weapon.id == "weapon.naginata" and b.weapon.id == a.weapon.id)
-	a.weapon.damage = 17
-	assert(b.weapon.damage == 30 and run.Content.definition(a.weapon.id).damage == 30)
-	a.weapon.damage = 30
+	a.weapon.steps[0].weapon.damage = 17
+	assert(a.weapon.damage == 30 and b.weapon.damage == 30 and run.Content.definition(a.weapon.id).damage == 30)
 	a.health.damage(11)
 	assert(a.health.current == 89 and b.health.current == b.health.maximum)
-	assert(a.stat_sources.set_equipment("boots", "fixture.boots", 1, [mod("reach", 10), mod("luck", 10)]))
-	assert(b.stats.value("reach") == 33 and b.stat_sources.snapshot().equipment.is_empty())
+	assert(a.stats.create_source("controlled contribution", {}, [mod("reach", 10), mod("luck", 10)]) != null)
+	assert(b.stats.value("reach") == 33 and run.loadouts.snapshot(b.id).tracks.gear.used == 0)
 	assert(a.stat_sources.set_level(2) and b.stat_sources.snapshot().level == 1)
 	assert(a.stat_sources.set_level(1))
 	a.actor.place(Vector2(200, 360))
@@ -274,7 +273,8 @@ func _retention() -> void:
 	var a: Participant = run.participants[0]
 	var b: Participant = run.participants[1]
 	var c: Participant = run.participants[2]
-	assert(b.stat_sources.set_equipment("luck", "fixture.charm", 2, [mod("luck", 50)]))
+	var charm := b.stats.create_source("controlled Luck contribution", {}, [mod("luck", 50)])
+	assert(charm != null)
 	var status: Status = run.statuses
 	var temporary = StatusFixture.apply(status, b.status_target, "temporary Luck", [mod("luck", 20)], 5)
 	b.xp = 19.25
@@ -286,8 +286,8 @@ func _retention() -> void:
 	assert(run.remove_participant_actor(b.id, true))
 	assert(b.actor == null and b.stats == retained_stats and b.health == retained_health and not b.stats.closed)
 	assert(b.stats.snapshot().permanent_luck == 50 and b.stats.value("luck") == 70)
-	assert(not b.stat_sources.remove_equipment("luck"))
-	assert(not b.stat_sources.set_equipment("late", "fixture.late", 1, [mod("luck", 100)]))
+	assert(not charm.remove())
+	assert(b.stats.create_source("late", {}, [mod("luck", 100)]) == null)
 	assert(fixture.context.config.starting_lineup.size() == 3 and c.round_number == 3 and a.round_number == 1)
 	var old := Fixture.Command.new(fixture.context.id, b.id, &"legacy", &"move", {"direction": Vector2.RIGHT}, entity)
 	assert(fixture.context.submit(old).code == &"unknown_entity")

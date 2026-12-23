@@ -13,7 +13,7 @@ data = {
 "rosters": ["roster.idols"],
 "defenders": ["defender.nao", "defender.rin"],
 "weapons": ["weapon.naginata"],
-"gear": [],
+"gear": ["gear.portable_wifi", "gear.canned_coffee"],
 "enemies": ["enemy.runner"],
 "buildings": ["urban_japan.command_vehicle", "urban_japan.barricade", "urban_japan.turret", "urban_japan.street_building"]
 },

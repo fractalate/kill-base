@@ -1,5 +1,6 @@
 extends SceneTree
 
+const LoadoutFixture := preload("res://tests/support/loadout_fixture.gd")
 const Fixture := preload("res://tests/support/run_fixture.gd")
 const Stats := preload("res://gameplay/stats/stat_set.gd")
 const DefenderStatSources := preload("res://gameplay/stats/defender_stat_sources.gd")
@@ -110,15 +111,18 @@ func _sources_and_departure() -> void:
 	var b := DefenderStatSources.new("fixture.profile", profile, "multiplayer")
 	profile.stats.luck = 999
 	var gear := {"id": "fixture.wifi", "modifiers": [mod("reach", "flat", 20), mod("luck", "flat", 5)]}
+	var equipment_sources := []
 	for sources in [a, b]:
-		assert(sources.set_equipment("gear.1", gear.id, 1, gear.modifiers) and sources.set_equipment("gear.1", gear.id, 1, gear.modifiers))
+		var handle: RefCounted = sources.stats.create_source("controlled equipment adapter", {}, gear.modifiers)
+		equipment_sources.append(handle)
+		assert(handle.replace_modifiers(gear.modifiers))
 		assert(sources.set_level(2) and sources.set_level(3) and sources.set_level(3))
 		assert(sources.set_solo_modifiers([mod("luck", "flat", 20)]))
 		assert(sources.stats.value("max_hp") == 110 and sources.stats.value("reach") == 53)
 	assert(a.stats.value("luck") == 35 and b.stats.value("luck") == 15)
-	assert(a.set_equipment("gear.1", "fixture.wifi", 2, [mod("reach", "flat", 40)]))
+	assert(equipment_sources[0].replace_modifiers([mod("reach", "flat", 40)]))
 	assert(a.stats.value("reach") == 73 and a.stats.value("luck") == 30)
-	assert(a.remove_equipment("gear.1") and not a.remove_equipment("gear.1"))
+	assert(equipment_sources[0].remove() and not equipment_sources[0].remove())
 	assert(a.stats.value("reach") == 33)
 	# The participant owner retains stats, independent of any physical actor.
 	var fixture := Fixture.new(Fixture.resolve({"play_mode": "multiplayer", "difficulty_count": 1, "starting_lineup": [{"slot":"a", "defender_id":"defender.nao"}, {"slot":"b", "defender_id":"defender.rin"}]}))
@@ -132,7 +136,7 @@ func _sources_and_departure() -> void:
 	assert(is_equal_approx(a.stats.value("power"), 1.44))
 	var temporary := StatusFixture.apply(status, b_target, "temporary Luck", [mod("luck", "flat", 20)], 3)
 	b.stats.freeze_permanent()
-	assert(not b.remove_equipment("gear.1") and not b.set_level(4))
+	assert(not equipment_sources[1].remove() and not b.set_level(4))
 	assert(b.stats.value("luck") == 35 and b.stats.snapshot().permanent_luck == 15)
 	fixture.step(2)
 	assert(not building.remove() and is_equal_approx(a.stats.value("power"), 1.2))
@@ -145,7 +149,7 @@ func _sources_and_departure() -> void:
 	b.shutdown()
 	assert(a.stats.closed and a.stats.snapshot().is_empty() and a.snapshot().is_empty())
 	assert(not a.set_level(1) and not a.set_solo_modifiers([]))
-	assert(not a.set_equipment("gear.1", "fixture.wifi", 1, gear.modifiers))
+	assert(a.stats.create_source("late", {}, gear.modifiers) == null)
 
 
 func _health() -> void:
@@ -175,7 +179,7 @@ func _health() -> void:
 
 
 func _live() -> void:
-	var first := Fixture.new(Fixture.wave_configuration([], {"seed":41, "difficulty_count":8}))
+	var first := Fixture.new(LoadoutFixture.configuration(["nao"], {"fixture/gear.tres": load("res://tests/fixtures/equipment/health_wifi.tres")}, {"seed":41, "difficulty_count":8}))
 	var second := Fixture.new(Fixture.wave_configuration([], {"seed":42, "play_mode":"multiplayer", "difficulty_count":1}))
 	var run := first.mount(root, true)
 	var other := second.mount(root)
@@ -196,11 +200,8 @@ func _live() -> void:
 	assert(other.player.position == initial and other.ticks == 0)
 	run.player.health.damage(30)
 	var base_radius: float = run.player.stats.value("reach")
-	var wifi: Dictionary = run.Content.data("gear.portable_wifi")
-	wifi.id = "gear.portable_wifi"
-	wifi.modifiers = [mod("reach", "flat", 20), mod("max_hp", "flat", 50)] # Controlled missing equipment tuning.
-	wifi.level = 2
-	assert(run.player.stat_sources.set_equipment("gear.1", wifi.id, wifi.level, wifi.modifiers))
+	assert(LoadoutFixture.apply(first, &"acquire", "gear.stats_fixture").accepted)
+	assert(LoadoutFixture.apply(first, &"upgrade", "gear.stats_fixture").accepted)
 	assert(run.player.hp == 70 and run.player.health.maximum == 150)
 	run._update_hud()
 	assert(run.get_node("HUD/MapBackground/MapName").text.ends_with("70 / 150 HP"))
@@ -209,10 +210,10 @@ func _live() -> void:
 	for distance_from_player in [40.0, 80.0]:
 		var hitbox := Rect2(run.player.position + Vector2(distance_from_player, -4), Vector2(8, 8))
 		var with_gear: bool = attacks.swept(run.get_node("World"), run.player.position, Vector2.RIGHT, hitbox, run.player.weapon)
-		assert(run.player.stat_sources.remove_equipment("gear.1"))
+		assert(LoadoutFixture.apply(first, &"remove", "gear.stats_fixture").accepted)
 		assert(with_gear == attacks.swept(run.get_node("World"), run.player.position, Vector2.RIGHT, hitbox, run.player.weapon))
 		assert(with_gear == (distance_from_player == 40.0))
-		assert(run.player.stat_sources.set_equipment("gear.1", wifi.id, wifi.level, wifi.modifiers))
+		assert(LoadoutFixture.apply(first, &"acquire", "gear.stats_fixture").accepted and LoadoutFixture.apply(first, &"upgrade", "gear.stats_fixture").accepted)
 	run.drops.tokens.append({"kind":"xp", "amount":7, "point":run.player.position + Vector2(base_radius + 10, 0), "serial":-1})
 	run.drops.tokens.append({"kind":"bp", "amount":3, "point":run.player.position + Vector2(base_radius + 10, 0), "serial":-2})
 	var equipped_stats: Dictionary = run.player.stats.snapshot()
@@ -234,7 +235,7 @@ func _live() -> void:
 	assert(swings.size() >= 3)
 	for i in range(1, swings.size()):
 		assert(swings[i].tick - swings[i-1].tick == expected_interval)
-	assert(model.loadout.equipment["gear.1"].level == 2)
+	assert(model.loadout.equipment["gear.stats_fixture"].level == 2)
 	assert(run.player.weapon.reach == original_weapon.reach and run.player.weapon.interval == original_weapon.interval)
 	# Stat inspection and HUD rendering cannot heal or mutate the revision.
 	for i in 5:
@@ -246,7 +247,7 @@ func _live() -> void:
 	assert(run.player.stats.value("move_speed") == 240)
 	run.player.health.heal(999)
 	assert(run.player.hp == 150)
-	assert(run.player.stat_sources.remove_equipment("gear.1") and run.player.hp == 100)
+	assert(LoadoutFixture.apply(first, &"remove", "gear.stats_fixture").accepted and run.player.hp == 100)
 	run.drops.tokens.append({"kind":"xp", "amount":7, "point":run.player.position + Vector2(base_radius + 10, 0), "serial":-3})
 	first.step()
 	assert(run.drops.tokens.size() == 1)
@@ -273,7 +274,7 @@ func _live() -> void:
 		var fresh := Fixture.new(first.configuration)
 		fresh.mount(root)
 		assert(fresh.run.player.stats.value("move_speed") == 192 and fresh.run.player.stats.value("reach") == 33)
-		assert(fresh.run.player.hp == 100 and fresh.run.player.stat_sources.snapshot().equipment.is_empty())
+		assert(fresh.run.player.hp == 100 and fresh.run.loadouts.snapshot(fresh.run.participants[0].id).tracks.gear.used == 0)
 		fresh.dispose()
 
 
@@ -300,7 +301,7 @@ func _profiles() -> void:
 	assert(catalog.errors().is_empty(), str(catalog.errors()))
 	var config := Fixture.resolve({"setting_id": setting.id, "eligible_content": setting.data.scenario,
 		"starting_lineup": [{"slot":"fixture.1", "defender_id":rin.id}]}, catalog)
-	var first := Fixture.new(Fixture.wave_configuration([]))
+	var first := Fixture.new(LoadoutFixture.configuration(["nao"], {"fixture/gear.tres": load("res://tests/fixtures/equipment/health_wifi.tres")}))
 	var second := Fixture.new(config)
 	var nao_run := first.mount(root)
 	var rin_run := second.mount(root)

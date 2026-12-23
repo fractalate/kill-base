@@ -68,6 +68,8 @@ var _closed := false
 var closed: bool:
 	get: return _closed
 var _permanent_frozen := false
+var permanent_frozen: bool:
+	get: return _permanent_frozen
 var _revision := 0
 
 
@@ -131,7 +133,12 @@ static func modifier_errors(modifiers: Array) -> PackedStringArray:
 	return errors
 
 
-func create_source(owner: String, options: Dictionary = {}) -> ModifierSource:
+func create_source(owner: String, options: Dictionary = {}, initial_modifiers: Array = []) -> ModifierSource:
+	if not modifier_errors(initial_modifiers).is_empty():
+		return null
+	for modifier in initial_modifiers:
+		if not _base.has(modifier.stat):
+			return null
 	for key in options:
 		if key not in ["temporary", "solo_only"] or not options[key] is bool:
 			return null
@@ -145,6 +152,7 @@ func create_source(owner: String, options: Dictionary = {}) -> ModifierSource:
 	var source := ModifierSource.new()
 	source._stat_set = weakref(self)
 	source._id = _next_source_id
+	source._modifiers = initial_modifiers.duplicate(true)
 	source._owner = owner
 	source._temporary = temporary
 	source._solo_only = options.get("solo_only", false)
@@ -195,6 +203,28 @@ func value(stat: String) -> float:
 	if _cache.is_empty():
 		_calculate()
 	return _cache.values[stat]
+
+
+func preview_modifiers(source: ModifierSource, modifiers: Array) -> Dictionary:
+	if _closed or (source != null and not _owns(source)) or not modifier_errors(modifiers).is_empty():
+		return {}
+	for modifier in modifiers:
+		if not _base.has(modifier.stat):
+			return {}
+	var sources: Array[Dictionary] = []
+	for existing in _sources.values():
+		if existing != source:
+			sources.append(existing._snapshot(_play_mode))
+	var replacement: Dictionary = source._snapshot(_play_mode) if source else {"eligible": true, "temporary": false}
+	replacement.modifiers = modifiers.duplicate(true)
+	sources.append(replacement)
+	var before: Dictionary = snapshot().values
+	var after := {}
+	var deltas := {}
+	for stat in _base:
+		after[stat] = _evaluate_stat(stat, sources).effective
+		deltas[stat] = after[stat] - before[stat]
+	return {"before": before, "after": after, "deltas": deltas}
 
 
 func attack_interval_ticks(base_ticks: int) -> int:

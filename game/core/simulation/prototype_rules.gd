@@ -109,16 +109,19 @@ func _attacks() -> void:
 	for participant in run.participants:
 		if not participant.active or not run.statuses.allows(participant.status_target, "attack") or run.ticks < participant.swing_ready:
 			continue
+		var weapon: Resource = participant.weapon
+		if weapon == null:
+			continue
 		var body: CharacterBody2D = participant.actor
-		participant.swing_ready = run.ticks + participant.stats.attack_interval_ticks(participant.weapon.interval)
+		participant.swing_ready = run.ticks + participant.stats.attack_interval_ticks(weapon.interval)
 		run.semantic(&"weapon_swung", {"aim": participant.aim, "participant_id": participant.id.serial})
 		if run.context.closed:
 			return
 		if not participant.active:
 			continue
 		for runner in run.runners:
-			if Attacks.swept(run.get_node("World"), body.position, participant.aim, runner.ground.hitbox(), participant.weapon):
-				hits.append({"target": runner, "damage": participant.weapon.damage, "source": participant.definition.name.to_lower(), "participant_id": participant.id.serial})
+			if Attacks.swept(run.get_node("World"), body.position, participant.aim, runner.ground.hitbox(), weapon):
+				hits.append({"target": runner, "damage": weapon.damage, "source": participant.definition.name.to_lower(), "participant_id": participant.id.serial})
 	for turret in run.Content.turrets:
 		if not run.get_node("World").standing(turret) or not run.statuses.allows(run.building_status_targets[turret], "building_ability") or not run.statuses.allows(run.building_status_targets[turret], "attack") or run.ticks < run.turret_ready.get(turret, 0):
 			continue

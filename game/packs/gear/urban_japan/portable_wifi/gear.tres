@@ -1,6 +1,6 @@
 [gd_resource type="Resource" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://core/content_registry/definition.gd" id="1"]
+[ext_resource type="Script" path="res://gameplay/equipment/definition.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
@@ -9,3 +9,13 @@ id = "gear.portable_wifi"
 data = {
 "name": "Portable Wi-Fi"
 }
+
+; Provisional shipped stat tuning; eligibility is explicit in the setting.
+maximum_level = 3
+steps = Array[Dictionary]([{
+"modifiers": [{"stat": "reach", "op": "flat", "value": 10.0}]
+}, {
+"modifiers": [{"stat": "reach", "op": "flat", "value": 20.0}]
+}, {
+"modifiers": [{"stat": "reach", "op": "flat", "value": 30.0}]
+}])

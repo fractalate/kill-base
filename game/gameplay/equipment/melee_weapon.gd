@@ -1,7 +1,20 @@
-extends "res://core/content_registry/definition.gd"
+extends "res://gameplay/equipment/definition.gd"
 
 @export var sprite: String
-@export_range(1.0, 1024.0, 1.0) var reach: float
-@export_range(1.0, 360.0, 1.0) var arc: float
-@export_range(1, 10000) var damage: int
-@export_range(1, 3600) var interval: int
+# Legacy sweep consumers read a detached single-level projection through these properties.
+# Authored numbers live only in steps; malformed/missing data fails Catalog preflight.
+var reach: float:
+	get: return _property("reach")
+var arc: float:
+	get: return _property("arc")
+var damage: int:
+	get: return int(_property("damage"))
+var interval: int:
+	get: return int(_property("interval"))
+
+
+func _property(field: String) -> float:
+	if steps.is_empty() or not steps[0].get("weapon") is Dictionary:
+		return 0.0
+	var value: Variant = steps[0].weapon.get(field)
+	return float(value) if (value is float or value is int) and is_finite(float(value)) else 0.0

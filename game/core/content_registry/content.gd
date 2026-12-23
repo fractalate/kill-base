@@ -73,9 +73,11 @@ func definition(id: String) -> Definition:
 	result.id = id
 	result.kind = record.kind
 	result.data = data(id)
+	if result is Catalog.Equipment:
+		result.maximum_level = result.data.maximum_level
+		result.steps.assign(result.data.steps.duplicate(true))
 	if result is MeleeWeapon:
-		for field in ["sprite", "reach", "arc", "damage", "interval"]:
-			result.set(field, result.data[field])
+		result.sprite = result.data.sprite
 	return result
 
 
