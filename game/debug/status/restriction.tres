@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://gameplay/status/definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "fixture.status.restriction"
+target_kinds = Array[String](["defender"])
+source_kinds = Array[String](["fixture"])
+stack_group = "fixture.status.restriction"
+stack_policy = "independent"
+max_stacks = 1
+max_duration_ticks = 180
+overflow_policy = "reject"
+differing_strength_policy = "add"
+source_retirement = "retain"
+revocation_policy = "contribution"
+duration_ticks = 180
+blocked_capabilities = Array[String](["move", "attack"])

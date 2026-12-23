@@ -15,6 +15,8 @@ var entry_boundaries: Array[StaticBody2D] = []
 var entry_boundary: StaticBody2D
 var manual_entry := false
 var revealed := false
+var status_target: RefCounted
+var status_entity: RefCounted
 var serial: int
 var definition: Dictionary
 var ground: Ground

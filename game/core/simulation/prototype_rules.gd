@@ -107,7 +107,7 @@ func _attacks() -> void:
 	run._ensure_context(run._multiplayer_run)
 	var hits: Array[Dictionary] = []
 	for participant in run.participants:
-		if not participant.active or run.ticks < participant.swing_ready:
+		if not participant.active or not run.statuses.allows(participant.status_target, "attack") or run.ticks < participant.swing_ready:
 			continue
 		var body: CharacterBody2D = participant.actor
 		participant.swing_ready = run.ticks + participant.stats.attack_interval_ticks(participant.weapon.interval)
@@ -120,7 +120,7 @@ func _attacks() -> void:
 			if Attacks.swept(run.get_node("World"), body.position, participant.aim, runner.ground.hitbox(), participant.weapon):
 				hits.append({"target": runner, "damage": participant.weapon.damage, "source": participant.definition.name.to_lower(), "participant_id": participant.id.serial})
 	for turret in run.Content.turrets:
-		if not run.get_node("World").standing(turret) or run.ticks < run.turret_ready.get(turret, 0):
+		if not run.get_node("World").standing(turret) or not run.statuses.allows(run.building_status_targets[turret], "building_ability") or not run.statuses.allows(run.building_status_targets[turret], "attack") or run.ticks < run.turret_ready.get(turret, 0):
 			continue
 		var target = Attacks.nearest(run.get_node("World"), turret, run.runners, run.Content.building_at(turret).gun.reach)
 		if not target:
@@ -182,7 +182,7 @@ func _resolve_hits() -> void:
 		_contact(runner)
 		if run.context.closed:
 			return
-		if run.ticks < runner.melee_ready:
+		if not run.statuses.allows(run.enemy_status_target(runner), "attack") or run.ticks < runner.melee_ready:
 			continue
 		var rect = runner.obstacle
 		var focus = runner.building_target
@@ -202,7 +202,7 @@ func _resolve_hits() -> void:
 
 func _contact(runner: Runner) -> void:
 	run._ensure_context(run._multiplayer_run)
-	if runner.manual_entry or (run.extension and not run.extension.contact_enabled()):
+	if runner.manual_entry or not run.statuses.allows(run.enemy_status_target(runner), "contact") or (run.extension and not run.extension.contact_enabled()):
 		return
 	for participant in run.participants:
 		if not participant.active:

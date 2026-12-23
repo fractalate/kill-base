@@ -155,8 +155,10 @@ The controlled `defender.stats_rin` is a complete catalog profile with 80 HP, 24
 cadence ×1.25, Reach 43.5 and Recovery 3. Mounted runs verify its actual travel,
 cadence, healing and collection. Shipped Rin/independent participants are now implemented by KB-54, user-accepted and Done;
 their separate pack profile is described in [KB-54 handoff](KB-54-handoff.md).
-`tests/support/stat_status_probe.gd` owns controlled expiry in the ordinary expiry
-phase. It is not the KB-51 status/stacking implementation. Real equipment, solo
+`gameplay/status/runtime.gd` now owns production expiry/stacking and capability
+gates in the ordinary expiry phase. The former `tests/support/stat_status_probe.gd`
+is removed; stats/participant checks and Stats DEBUG use the production owner.
+See [KB-51](KB-51-handoff.md) for the current status API. Real equipment, solo
 Store/profile and progression producers remain with their owning tickets.
 
 ## User reproduction
@@ -182,7 +184,7 @@ Store/profile and progression producers remain with their owning tickets.
 | --- | --- |
 | KB-48 | Power/Mind/defense/Luck/critical/Marked policy; blocker unchanged. |
 | KB-49/50 | Health orchestration, pair cooldowns, revival, casualties/attribution/metrics. |
-| KB-51/52 | Status expiry, stacking, gates and status read models; no stats timer. |
+| KB-51/52/53 | KB-51 runtime/expiry/stacking/gates/read models are accepted and Done; named policies remain KB-52/53. No stats timer. |
 | KB-54/55 | KB-54 is accepted and Done, including delivered adjacent commands/crowd integration; KB-55 broader device/remote criteria stay open. |
 | KB-57/59 | Real loadout/gear progression and triggered effects; drive explicit equipment port. |
 | KB-63/64/65 | Team Luck/loot, shared precise XP, thresholds, banked offers/progression. |

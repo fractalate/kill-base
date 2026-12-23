@@ -141,3 +141,14 @@ reads retained participant HP/XP; removing the primary actor leaves its model
 available and other Defenders running. See [current participant ownership and
 verification](KB-54-handoff.md). KB-54 and its delivered adjacent KB-55 slice were user-accepted on 2026-12-22;
 KB-54 is Done. This does not complete KB-55/28 or KB-79/80/36's remaining criteria.
+
+
+## Status integration (KB-51, user-accepted and Done)
+
+Optional DEBUG now discovers **Statuses / pickup + building stacking and gates**.
+Its controlled Resources and the existing Stats DEBUG demonstrate the production
+run-owned status service, with no parallel fixture timer. The legacy read model
+adds detached `statuses` for future presentation. Start-only ordinary launch,
+retained drafts, scene/Theme/focus/action organization and the accepted participant
+slice are preserved. See [KB-51 handoff](KB-51-handoff.md) for reproduction,
+actual checks and unchanged downstream ownership.

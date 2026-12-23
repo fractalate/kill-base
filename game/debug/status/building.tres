@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://gameplay/status/definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "fixture.status.building"
+target_kinds = Array[String](["defender"])
+source_kinds = Array[String](["pickup", "building"])
+stack_policy = "strength_duration"
+max_stacks = 16
+max_duration_ticks = 36000
+overflow_policy = "reject"
+differing_strength_policy = "add"
+source_retirement = "retain"
+revocation_policy = "group"
+duration_ticks = 900
+modifiers = Array[Dictionary]([{"stat": "attack_speed", "op": "percent", "value": 0.2}])
+defender_stat_bonus = true

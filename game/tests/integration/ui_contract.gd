@@ -97,6 +97,8 @@ func _domain_trace(run: Node) -> Array:
 		results.append([result.accepted, result.code, result.tick, result.data])
 	assert(results.map(func(result): return result[1]) == [&"invalid_direction", &"accepted", &"accepted"])
 	var model: Dictionary = run.context.read_model(&"legacy")
+	assert(model.statuses.run_id == run.context.id)
+	model.statuses.erase("run_id") # Compare behavior across independent scopes, like EventId below.
 	var events: Array = run.context.events_after()
 	for event in events:
 		event.erase("run_id")

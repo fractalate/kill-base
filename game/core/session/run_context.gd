@@ -173,6 +173,14 @@ func bind(name: StringName, service: Service) -> bool:
 	return true
 
 
+func has_participant(participant: Ids.ParticipantId) -> bool:
+	return not _closed and _has_participant(participant)
+
+
+func has_entity(entity: Ids.EntityId) -> bool:
+	return not _closed and _has_entity(entity)
+
+
 func _has_participant(participant: Ids.ParticipantId) -> bool:
 	return participant != null and participant.run_id == id and _participants.has(participant.serial)
 

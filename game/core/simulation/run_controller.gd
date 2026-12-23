@@ -15,6 +15,9 @@ const LegacyAdapter := preload("res://core/session/legacy_run_adapter.gd")
 var configuration: RunContext.Config
 var presentation_enabled := true
 var rules: RefCounted
+const StatusRuntime := preload("res://gameplay/status/runtime.gd")
+var statuses: StatusRuntime
+var building_status_targets := {}
 var context: RunContext
 var participant_id: Ids.ParticipantId
 var defender_entity_id: Ids.EntityId
@@ -190,13 +193,19 @@ func _ensure_context(is_multiplayer_run: bool) -> void:
 	rng = context.random.stream("waves")
 	if presentation_enabled:
 		$World/Combat.attach(context)
+	statuses = StatusRuntime.new(context)
+	assert(context.bind(&"statuses", statuses))
 	var ids := context.participant_ids()
 	for index in participants.size():
 		var participant := participants[index]
 		participant.id = ids[index]
 		participant.round_number = index + 1
+		participant.status_target = statuses.register_target(participant.id, "defender", participant.stats)
+		assert(participant.status_target != null)
 		if participant.actor:
 			participant.entity_id = context.register_entity(participant.id)
+	for site: Rect2 in $World.structures:
+		building_status_targets[site] = statuses.register_target(context.register_entity(), "building")
 	participant_id = participants[0].id
 	defender_entity_id = participants[0].entity_id
 	var bound := context.bind(&"legacy", LegacyAdapter.new(self))
@@ -403,6 +412,8 @@ func advance_phase(phase: StringName, _tick: int, delta: float) -> void:
 						runner.yield_to_player(defender.participant.movement, defender.position)
 					if nearest == null or runner.position.distance_squared_to(defender.position) < runner.position.distance_squared_to(nearest.position):
 						nearest = defender
+				if not statuses.allows(enemy_status_target(runner), "move"):
+					continue
 				runner.advance($World, nearest.position if nearest else Vector2.INF, core_alive(), delta,
 					nearest.ground.size if nearest else Vector2.ZERO)
 			for participant in participants:
@@ -462,6 +473,19 @@ func _maintain() -> void:
 func _entry_rejected(details: Dictionary) -> void:
 	events.append([ticks, "rejected", details.reason])
 	semantic(&"enemy_entry_rejected", details)
+
+
+func enemy_status_target(runner: Runner) -> StatusRuntime.Handle:
+	if runner.status_target == null and not context.closed:
+		runner.status_entity = context.register_entity()
+		runner.status_target = statuses.register_target(runner.status_entity, "enemy", runner.stats)
+		runner.tree_exiting.connect(_enemy_exiting.bind(runner.status_target, runner.status_entity))
+	return runner.status_target
+
+
+func _enemy_exiting(target: StatusRuntime.Handle, entity: Ids.EntityId) -> void:
+	statuses.retire_target(target)
+	context.remove_entity(entity)
 
 
 func spawn_entry(id: String, variant: Dictionary, spawn: Vector2, stepped: bool, generated: Dictionary = {}) -> String:

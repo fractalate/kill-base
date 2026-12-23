@@ -4,6 +4,7 @@ extends RefCounted
 const Ids := preload("res://core/session/ids.gd")
 const Sources := preload("res://gameplay/stats/defender_stat_sources.gd")
 const Health := preload("res://gameplay/stats/health_state.gd")
+var status_target: RefCounted
 var id: Ids.ParticipantId
 var entity_id: Ids.EntityId
 var round_number: int

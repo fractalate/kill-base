@@ -276,13 +276,16 @@ and alias isolation; growth/equipment/solo/temporary/building contributions;
 retained permanent Luck with status-owned expiry; concurrent runs; measured
 Nao/controlled-Rin movement and swings; HP clamps/Recovery versus healing;
 Reach collection and unchanged weapon geometry; pause and repeated teardown.
-The alternate `defender.stats_rin` profile, gear tuning, solo profile and status owner are fixtures. Shipped Rin has separate pack tuning.
+The alternate `defender.stats_rin` profile, gear tuning, solo profile and status
+definitions are fixtures. Status ownership now uses the production KB-51 runtime;
+the parallel timer probe is removed. Shipped Rin has separate pack tuning.
 See [the handoff](KB-25-handoff.md) for exact values, ownership and reproduction.
 
 Optional side DEBUG → Stats fixture offers **Toggle stats fixture** in diagnostic
 Pause. It reuses those services, has no enemies, and shows real HP/Recovery,
 movement/cadence and pickup effects. Ordinary menus/maps/Start behavior is intact.
-It is not a shipped inventory, Store, status system or second simulation.
+Inventory/Store/progression values remain controlled; its statuses now use the
+production runtime and a colocated authored Resource, without a second simulation.
 
 ```sh
 tools/game-test stats_pipeline controls combat repairs rebuild run_contracts run_services
@@ -340,3 +343,40 @@ simulated. Manual hardware, real clients, full revival, shared precise XP and
 team Luck/drop behavior retain the owners in [KB-54 handoff](KB-54-handoff.md).
 The historical horde CLI still drives one Defender per run; no new multi-actor
 capacity or balance baseline is claimed.
+
+
+## Status runtime (KB-51)
+
+`tools/game-test status_runtime stats_pipeline participants` checks production
+stacking/expiry and migration from the removed status timer probe. The focused
+fixture covers independent +20% strengths, duration-only strength preservation,
+combined strength/duration, +30% Attack Speed for 24 remaining seconds after two
+magnet copies, both pickup/building orders, teammate isolation and mixed stat
+operations. It verifies authored save/reload and frozen snapshots, exact expiry
+boundaries, command movement before expiry, real move/automatic attack/enemy
+contact/building ability gates, existing pair cooldowns, atomic invalid data/cap
+rejection, explicit status/source/target removal, retained temporary Luck,
+permanent Luck freeze, two Naos/Nao-Rin, concurrent worlds, solo pause versus
+multiplayer menus and repeated/reentrant teardown (including actor removal from a
+stat callback). `status_fixture.gd` builds data only; no fixture owns timers.
+
+```sh
+tools/game-test status_runtime stats_pipeline participants run_services run_contracts controls combat repairs rebuild solo_entry ui_contract system_fixtures
+xvfb-run -a build/godot --display-driver x11 --path game --fixed-fps 60 --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/integration/status_runtime.gd
+tools/game-test --clean
+tools/game-test --no-playtests
+```
+
+Graphics checks also run stats/participants/solo_entry/ui_contract and P03
+render/entry/menu. `KB_UI_CAPTURE_DIR` saves `status-buffs-restriction.png` and
+existing captures; the status check asserts both painted actors with active
+statuses. Inputs are scripted/simulated, not physical-device validation. Read
+[KB-51 handoff](KB-51-handoff.md) for policy fields, controlled authored values,
+DEBUG steps, actual results and remaining ownership. No named-effect balance,
+networking or new horde capacity result is implied.
+
+
+KB-51 final verification (2026-12-23): **26/26 clean**, **23/23 without playtests**,
+**8/8 graphical**, **5/5 focused** and **2/2 final ownership guards**. Logs and
+intermediate corrections are in [KB-51 Verification](../tickets/history/KB-51.md#verification).
+The status capture was inspected; automated device events remain simulated.

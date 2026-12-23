@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://gameplay/status/definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "fixture.stats.cadence_recovery"
+target_kinds = Array[String](["defender"])
+source_kinds = Array[String](["fixture"])
+stack_group = "fixture.stats.cadence_recovery"
+stack_policy = "independent"
+max_stacks = 1
+max_duration_ticks = 600
+overflow_policy = "reject"
+differing_strength_policy = "add"
+source_retirement = "retain"
+revocation_policy = "contribution"
+duration_ticks = 600
+modifiers = Array[Dictionary]([{"stat": "attack_speed", "op": "flat", "value": 1.0}, {"stat": "recovery", "op": "flat", "value": 6.0}])

@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Reviewable gameplay adapter. Content, equipment and expiry values here are controlled fixtures.
-# No shipped Store, inventory, leveling or status implementation is implied.
+# Store, inventory and leveling values are fixtures; statuses use the production owner.
 const TITLE := "Stats fixture / gear, growth and Recovery"
 const ACTION := "Toggle stats fixture"
 
@@ -25,8 +25,8 @@ static func perform(run: Node) -> void:
 		sources.remove_equipment("fixture gear")
 		sources.set_level(1)
 		sources.set_solo_modifiers([])
-		var timed: RefCounted = run.get_meta("stats_fixture_status")
-		timed.clear()
+		var effect: RefCounted = run.get_meta("stats_fixture_status")
+		effect.remove()
 	else:
 		var gear: Dictionary = run.Content.data("gear.portable_wifi")
 		gear.id = "gear.portable_wifi"
@@ -37,14 +37,12 @@ static func perform(run: Node) -> void:
 		sources.set_level(3)
 		sources.set_solo_modifiers([{"stat":"move_speed", "op":"percent", "value":.25}])
 		run.player.health.damage(40)
-		var timed: RefCounted = run.get_meta("stats_fixture_status") if run.has_meta("stats_fixture_status") else null
-		if timed == null:
-			timed = load("res://tests/support/stat_status_probe.gd").new()
-			assert(run.context.bind(&"fixture_status", timed))
-			run.set_meta("stats_fixture_status", timed)
-		timed.apply(run.player.stats, "fixture status", [
-			{"stat":"attack_speed", "op":"flat", "value":1},
-			{"stat":"recovery", "op":"flat", "value":6}], run.ticks + 600)
+		var source: RefCounted = run.statuses.create_source("fixture", "Stats DEBUG")
+		var result: Dictionary = run.statuses.apply(source, run.participants[0].status_target,
+			load("res://debug/stats/status.tres"))
+		assert(result.accepted)
+		run.set_meta("stats_fixture_status", result.handle)
+		run.statuses.retire_source(source)
 		for kind in ["xp", "bp"]:
 			run.drops.tokens.append({"kind":kind, "amount":3, "serial":-1,
 				"point":run.player.position + Vector2(43, -8 if kind == "xp" else 8)})

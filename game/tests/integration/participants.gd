@@ -1,7 +1,8 @@
 extends SceneTree
 
 const Fixture := preload("res://tests/support/run_fixture.gd")
-const Status := preload("res://tests/support/stat_status_probe.gd")
+const Status := preload("res://gameplay/status/runtime.gd")
+const StatusFixture := preload("res://tests/support/status_fixture.gd")
 const Participant := preload("res://gameplay/defenders/participant.gd")
 const Rules := preload("res://gameplay/combat/rules.gd")
 const Main := preload("res://main.tscn")
@@ -274,9 +275,8 @@ func _retention() -> void:
 	var b: Participant = run.participants[1]
 	var c: Participant = run.participants[2]
 	assert(b.stat_sources.set_equipment("luck", "fixture.charm", 2, [mod("luck", 50)]))
-	var status := Status.new()
-	assert(fixture.context.bind(&"fixture_status", status))
-	var temporary = status.apply(b.stats, "temporary Luck", [mod("luck", 20)], 5)
+	var status: Status = run.statuses
+	var temporary = StatusFixture.apply(status, b.status_target, "temporary Luck", [mod("luck", 20)], 5)
 	b.xp = 19.25
 	b.health.damage(8)
 	var retained_stats := b.stats
@@ -319,9 +319,8 @@ func _retention() -> void:
 	var solo := Fixture.new(Fixture.wave_configuration([]))
 	var solo_run := solo.mount(root)
 	var entrant: Participant = solo_run.participants[0]
-	var timed := Status.new()
-	assert(solo.context.bind(&"fixture_status", timed))
-	timed.apply(entrant.stats, "paused Luck", [mod("luck", 20)], 2)
+	var timed: Status = solo_run.statuses
+	StatusFixture.apply(timed, entrant.status_target, "paused Luck", [mod("luck", 20)], 2)
 	solo_run.remove_participant_actor(entrant.id)
 	solo_run.set_menu_open(true)
 	solo.step(4)

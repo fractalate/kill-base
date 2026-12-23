@@ -149,7 +149,8 @@ does not require a new class for each row or field.
 | BP | Team balance | TeamWallet: serial credit/payment requests → accepted/rejected balance changes | KB-66 |
 | Repair target/time/origin/block flag, turret timers | PrototypeRules writes per-participant work and controller turret timers | BuildingAction/Attack service: actor intent, clock, wallet, geometry → work state/payment/attacks | KB-58, KB-66 |
 | Drops and pickup serials | Drops | Pickup/XP/Offer: deaths, eligibility, claim order, frozen lineup → exclusive claims, hundredth XP, banked offers | KB-64, KB-65 |
-| Status timers, critical sample, damage/death attribution | Status/attack ownership still pending; stats has no timers | Stats/Status/Attack/Health: IDs, modifiers, components → effective values, one sample/attack, exactly-once casualty | KB-45–KB-52 |
+| Status timers/stack groups/action gates | Run-owned StatusRuntime, temporary StatSet handles, retained Participant or entity targets | Eligible explicit definitions/source and target handles → detached status views/capability queries; no stats/HUD timer | KB-51 |
+| Critical sample, damage/death attribution | Attack ownership still pending | Attack/Health: IDs, components → one sample/attack, exactly-once casualty | KB-48–KB-50 |
 | Beams/flights/flash/draw caches, sprite images, HUD labels | CombatDisplay, Standing, SpriteCatalog, HUD | Presentation: read models/events → visuals; never a gameplay mutation owner | KB-40, KB-72 |
 | P01 setup and P03 pending actions/scenario flags/images | Optional scenario modules under the run | Debug adapter: explicit fixture setup/actions → same production services | KB-80 |
 | Local Gems/store/Generation/receipts; connections/host/votes/metrics | Future owning services; not yet implemented | LocalProfile/Session/Ballot/Metrics: results/commands → durable receipts, membership, ballots, counters | KB-71, KB-73, KB-76, KB-78, KB-83 |
@@ -331,3 +332,31 @@ solo pause freezes all phases/status expiry. Ordinary selection gains Rin;
 multiple actors are launched only by resolved controlled DEBUG lineups. Networking,
 full party/lobby/menu entry, revival, shared precise XP and team Luck/drop policy
 remain with their existing owners rather than being inferred from these seams.
+
+
+## Status ownership (KB-51)
+
+See [KB-51 handoff](KB-51-handoff.md) and the
+[in-project contract](../game/gameplay/status/README.md). Each run composes one
+`StatusRuntime`, bound as `statuses`, with weak context/stat dependencies and
+scoped opaque source, target and status handles. Internal producers submit
+explicit definitions, not client-authored handles or mutable renderer timers.
+`legacy` includes its detached status read model; the service can also be queried
+directly. Status mutation is not exposed as a network command.
+
+Defender targets use retained ParticipantIds/StatSets. Physical actor removal
+retains statuses; disconnect freezes permanent sources without changing temporary
+expiry. Status revocation, source retirement, target retirement and run shutdown
+are distinct. Entity target retirement clears enemy modifiers/gates; building
+site targets survive destruction/rebuild and continue to respect standing checks.
+Shutdown revokes statuses before stat/health owners close. Callback-triggered
+retirement is queued during mutations; shutdown closes immediately and repeatedly.
+
+All expiry is in the existing `expiry` phase. Commands still commit movement
+first, followed by expiry and the unchanged targeting/attack/reward/work phases.
+Capability gates affect actual Defender/enemy movement, automatic attacks, enemy
+contact and turret ability operation. Blocked actions do not spend cooldowns.
+The old stat status probe is removed; KB-41 fixtures and Stats/participant DEBUG
+paths now call the same production owner. Named behavior, application rolls/
+cooldowns/spread, combat math and health/death/revival orchestration retain their
+KB-52/53, KB-48/49/50 owners.

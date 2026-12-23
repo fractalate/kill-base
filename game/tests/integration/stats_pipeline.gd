@@ -4,7 +4,8 @@ const Fixture := preload("res://tests/support/run_fixture.gd")
 const Stats := preload("res://gameplay/stats/stat_set.gd")
 const DefenderStatSources := preload("res://gameplay/stats/defender_stat_sources.gd")
 const Health := preload("res://gameplay/stats/health_state.gd")
-const Status := preload("res://tests/support/stat_status_probe.gd")
+const Status := preload("res://gameplay/status/runtime.gd")
+const StatusFixture := preload("res://tests/support/status_fixture.gd")
 const Values := preload("res://core/session/values.gd")
 
 
@@ -120,13 +121,16 @@ func _sources_and_departure() -> void:
 	assert(a.remove_equipment("gear.1") and not a.remove_equipment("gear.1"))
 	assert(a.stats.value("reach") == 33)
 	# The participant owner retains stats, independent of any physical actor.
-	var fixture := Fixture.new(Fixture.resolve({"play_mode": "multiplayer", "difficulty_count": 1}))
+	var fixture := Fixture.new(Fixture.resolve({"play_mode": "multiplayer", "difficulty_count": 1, "starting_lineup": [{"slot":"a", "defender_id":"defender.nao"}, {"slot":"b", "defender_id":"defender.rin"}]}))
 	fixture.create_context()
-	var status := Status.new()
-	assert(fixture.context.bind(&"fixture_status", status))
-	var building := status.apply(a.stats, "controlled building ability", [mod("power", "percent", .2)], 2)
+	var status := Status.new(fixture.context)
+	assert(fixture.context.bind(&"statuses", status))
+	var targets := fixture.context.participant_ids()
+	var a_target := status.register_target(targets[0], "defender", a.stats)
+	var b_target := status.register_target(targets[1], "defender", b.stats)
+	var building := StatusFixture.apply(status, a_target, "controlled building ability", [mod("power", "percent", .2)], 2)
 	assert(is_equal_approx(a.stats.value("power"), 1.44))
-	var temporary := status.apply(b.stats, "temporary Luck", [mod("luck", "flat", 20)], 3)
+	var temporary := StatusFixture.apply(status, b_target, "temporary Luck", [mod("luck", "flat", 20)], 3)
 	b.stats.freeze_permanent()
 	assert(not b.remove_equipment("gear.1") and not b.set_level(4))
 	assert(b.stats.value("luck") == 35 and b.stats.snapshot().permanent_luck == 15)
@@ -179,9 +183,8 @@ func _live() -> void:
 	assert(run.player.stat_sources.set_solo_modifiers([mod("move_speed", "percent", .25)]))
 	assert(other.player.stat_sources.set_solo_modifiers([mod("move_speed", "percent", .25)]))
 	assert(run.player.stats.value("move_speed") == 240 and other.player.stats.value("move_speed") == 192)
-	var status := Status.new()
-	assert(first.context.bind(&"fixture_status", status))
-	var speed := status.apply(run.player.stats, "cadence and Recovery", [mod("attack_speed", "flat", 1), mod("recovery", "flat", 6)], 121)
+	var status: Status = run.statuses
+	var speed := StatusFixture.apply(status, run.participants[0].status_target, "cadence and Recovery", [mod("attack_speed", "flat", 1), mod("recovery", "flat", 6)], 121)
 	var original_weapon: Dictionary = run.Content.data(run.player.weapon.id)
 	var initial: Vector2 = run.player.position
 	# Open lane at the existing spawn: short travel avoids any map collision.
@@ -255,12 +258,11 @@ func _live() -> void:
 	var saved_stats: Stats = run.player.stats
 	var saved_health: Health = run.player.health
 	first.dispose()
-	assert(not speed.replace_modifiers([mod("luck", "flat", 999)]) and saved_stats.changed.get_connections().is_empty())
+	assert(not speed.remove() and saved_stats.changed.get_connections().is_empty())
 	assert(saved_health.heal(5).applied == 0 and other.ticks == 0)
 	# A multiplayer menu does not stop simulation, even with one remaining/live actor.
-	var other_status := Status.new()
-	assert(second.context.bind(&"fixture_status", other_status))
-	other_status.apply(other.player.stats, "multiplayer Recovery", [mod("recovery", "flat", 6)], 61)
+	var other_status: Status = other.statuses
+	StatusFixture.apply(other_status, other.participants[0].status_target, "multiplayer Recovery", [mod("recovery", "flat", 6)], 61)
 	other.player.health.damage(10)
 	other.set_menu_open(true)
 	second.step(10)

@@ -67,9 +67,10 @@ There is no mid-run participant join/reclaim API.
 One evaluator (`StatSet`) and one Defender/Runner current-HP writer
 (`HealthState`) remain. Actor accessors reference retained state. Only run/service
 shutdown releases participant stats/health; repeated shutdown is inert. Health
-is disconnected before stats close. KB-51 status owners still own expiry.
-The controlled status service expires retained temporary Luck in the normal
-expiry phase; Stats and Participant introduce no status timers.
+is disconnected before stats close. The production KB-51 status service now owns
+expiry, including retained temporary Luck in the normal expiry phase. The old
+controlled status timer probe is removed; Stats and Participant introduce no
+status timers. See [KB-51 handoff](KB-51-handoff.md).
 
 ## Commands and actual callers
 
@@ -123,7 +124,7 @@ conveniences for accepted solo/diagnostic callers; they store no duplicate state
 | KB-55 | Broader device/menu/remote integration and human keyboard + multiple-controller validation. The delivered command/binding/crowd slice does not close the whole ticket. |
 | KB-56, KB-49/50 | Death/rescue/lives/elimination/revival orchestration, generalized health/attribution/metrics. Zero-HP actors are inactive; this slice exposes physical removal, without inventing revival transitions or fallen poses. The prototype ends a wipe in outcome. |
 | KB-48 | Combat scaling/mitigation/critical/Marked/Luck formulas and existing blocker. |
-| KB-51/52 | Real status stacking, expiry/gates/read models; the test status owner stays controlled. |
+| KB-51/52/53 | KB-51 production status stacking/expiry/gates/read models are accepted and Done; named effects/cooldown/spread policies stay open. Tests use the real run owner. |
 | KB-63 | Team Luck averaging/drop/loot policy using all retained starting contributions. No second Luck calculator is added. |
 | KB-64/65 | Shared hundredth XP, magnets, thresholds/banked offers. Current pickup awards are collector-local; independent XP storage and retention are implemented. |
 | KB-57/59, KB-66/67 | Full loadouts/gear effects and building stats/activities/repair effectiveness. Existing source ports and safe reconstruction remain. |

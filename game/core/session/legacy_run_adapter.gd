@@ -34,7 +34,8 @@ func execute(command: Command) -> Result:
 		return Result.new(false, &"invalid_direction")
 	participant.direction = payload.direction.limit_length()
 	var before: Vector2 = participant.actor.position
-	participant.actor.walk(participant.direction * participant.stats.value("move_speed"))
+	var can_move: bool = run.statuses.allows(participant.status_target, "move")
+	participant.actor.walk(participant.direction * participant.stats.value("move_speed") if can_move else Vector2.ZERO)
 	participant.movement += participant.actor.position - before
 	return Result.new(true, &"accepted")
 
@@ -67,7 +68,7 @@ func read_model() -> Dictionary:
 		"map_id": run.Content.arena.id, "paused": run.context.clock.paused,
 		"stats": primary.stats, "health": primary.health, "loadout": primary.loadout, "weapon": primary.weapon,
 		"play_mode": run.context.config.play_mode, "starting_count": participants.size(),
-		"participants": participants,
+		"participants": participants, "statuses": run.statuses.read_model(),
 	}
 
 
@@ -80,6 +81,7 @@ func shutdown() -> void:
 		if Input.joy_connection_changed.is_connected(run._connection_changed):
 			Input.joy_connection_changed.disconnect(run._connection_changed)
 		run.schedule.shutdown()
+		run.statuses.shutdown() # Revoke temporary sources before their stat/health owners close.
 		for participant in run.participants:
 			participant.shutdown()
 		for runner in run.runners:
