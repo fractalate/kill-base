@@ -109,6 +109,9 @@ progress; disconnect freezes all permanent equipment changes while accepted
 StatusRuntime continues temporary expiry. No death/disconnect drops are added.
 Removal is a trusted integration/DEBUG operation, not an ordinary sell/drop UI.
 
+All equipped weapons remain active together during the run; players do not
+select or cycle between them. Each weapon attacks automatically on its own
+timing, so their attacks can overlap without needing to fire in lockstep.
 Every equipped weapon is scheduled independently by `run.weapons`. The starter
 retains the `Participant.weapon/swing_ready` facade; WeaponRuntime owns its live
 deadline alongside every other `(participant, equipment instance)` deadline.
