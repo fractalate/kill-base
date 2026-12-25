@@ -5,7 +5,7 @@ description: Turn a brief Kill Base game design request into an implementation p
 
 # Plan game work
 
-Use the brief to bound the change. Read the relevant material through the repository's read-only design/ symlink, inspect existing code and tests, and check open tickets for overlap. Cite design paths and headings so the user can trace each requirement. Capture each source digest at review time using the ticket skill. Populate `design_sha256` separately for the epic and each ticket with the files informing its scope. When reusing work, reconcile changed sources with existing acceptance criteria. If design/ is unavailable, leave the link untouched and request the relevant excerpts for decisions that depend on them.
+Use the brief to bound the change. Read the relevant material under the repository’s read-only design/ directory, inspect existing code and tests, and check open tickets for overlap. Cite design paths and headings so the user can trace each requirement. Capture each source digest at review time using the ticket skill. Populate `design_sha256` separately for the epic and each ticket with the files informing its scope. When reusing work, reconcile changed sources with existing acceptance criteria. If design/ is unavailable, leave the directory untouched and request the relevant excerpts for decisions that depend on them.
 
 Use engineering judgment for routine technical choices. Ask focused questions when unresolved product policy or a consequential architecture choice changes the outcome or breakdown; explain the tradeoff and recommend an option when supported. Continue independent planning and record actual unresolved prerequisites as blockers on the affected work. Label assumptions and provisional tuning explicitly.
 
