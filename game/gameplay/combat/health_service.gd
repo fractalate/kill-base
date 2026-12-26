@@ -89,7 +89,7 @@ func _state(target: Dictionary) -> Dictionary:
 		var world: Node = target.world.get_ref()
 		if world == null or not world.hp.has(target.site):
 			return {}
-		return {"hp": world.hp[target.site], "max_hp": world.buildings.maximum[target.site]}
+		return {"hp": world.hp[target.site], "max_hp": world.buildings.maximum_at(target.site)}
 	var health: RefCounted = target.health.get_ref()
 	return health.snapshot() if health else {}
 

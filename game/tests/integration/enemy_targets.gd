@@ -33,14 +33,14 @@ func _test() -> void:
 	assert(enemy.select_target(world, a.actor.position, true) == run.Content.core_site.get_center())
 	var west: Rect2 = run.Content.turrets[0]
 	var east: Rect2 = run.Content.turrets[1]
-	assert(world.buildings.set_functions(west, ["attack", "bonus"]))
-	assert(world.buildings.set_functions(east, ["bonus"]))
+	assert(world.buildings.set_functions(world.buildings.id_at(west), ["attack", "bonus"]))
+	assert(world.buildings.set_functions(world.buildings.id_at(east), ["bonus"]))
 	enemy.position = Vector2(800, 360)
 	enemy.definition.priorities = [{"kind": "function", "tag": "attack"}, {"kind": "function", "tag": "bonus"}]
 	assert(enemy.select_target(world, a.actor.position, true) == west.get_center())
 	enemy.definition.priorities.reverse()
 	assert(enemy.select_target(world, a.actor.position, true) == east.get_center())
-	assert(world.buildings.set_functions(east, []))
+	assert(world.buildings.set_functions(world.buildings.id_at(east), []))
 	assert(enemy.select_target(world, a.actor.position, true) == west.get_center())
 	world.set_health(west, 0)
 	world.set_health(west, 10)

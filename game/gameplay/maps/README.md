@@ -92,8 +92,8 @@ or open its map-local `encounters.tres` directly. `MapEncounters.stage` and
   six-decimal normalization; positive XP rounds to hundredths with minimum .01.
   Empty arrays multiply by 1; counts beyond the last authored bucket hold that
   bucket explicitly, without inventing an extrapolation curve. Unsupported numeric
-  products fail preflight. No BP-price field is currently supported; upgrade
-  prices remain with KB-67.
+  products fail preflight. Encounter difficulty does not alter BP prices; edit
+  [the owning building Resource](../buildings/README.md#authoring-upgrades) for upgrade prices.
 - `one_per_participant`: optional boolean, default false. When true, base count
   must be 1; runtime count is the actual starting lineup, ignoring count
   multipliers/escalation. Spawn assignments contain one distinct participant ID

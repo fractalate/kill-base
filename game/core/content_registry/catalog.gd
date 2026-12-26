@@ -297,6 +297,8 @@ func _validate() -> void:
 				if d.get("assignment_policy", "none") not in ["none", "random_building", "random_defender"]:
 					_error(p, "data.assignment_policy", "expected none, random_building or random_defender")
 			"building":
+				for problem in preload("res://gameplay/buildings/upgrade_definition.gd").errors(d.get("upgrades", [])):
+					_error(p, "data.upgrades", problem)
 				_size(p, "data.size", d.get("size"))
 				if d.has("hp"):
 					_integers(p, d, ["hp"])

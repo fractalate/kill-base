@@ -12,6 +12,7 @@ var using_pad := false:
 	set(value):
 		if value != using_pad:
 			repair_held = false
+			upgrade_held = false
 			if value:
 				_keys.clear()
 				_mouse = Vector2.INF
@@ -21,6 +22,7 @@ var using_pad := false:
 		using_pad = value
 var disconnected := false
 var repair_held := false
+var upgrade_held := false
 var aim := Vector2.RIGHT
 var _keys := {}
 var _left := Vector2.ZERO
@@ -34,6 +36,7 @@ func _init(slot: int) -> void:
 
 func clear_held() -> void:
 	repair_held = false
+	upgrade_held = false
 	_keys.clear()
 	_left = Vector2.ZERO
 	_right = Vector2.ZERO
@@ -65,6 +68,8 @@ func handle(event: InputEvent) -> void:
 			if not event.pressed:
 				if using_pad and event.button_index == JOY_BUTTON_RIGHT_SHOULDER:
 					repair_held = false
+				if using_pad and event.button_index == JOY_BUTTON_LEFT_SHOULDER:
+					upgrade_held = false
 				return
 		else:
 			match event.axis:
@@ -80,16 +85,21 @@ func handle(event: InputEvent) -> void:
 		using_pad = true
 		if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_RIGHT_SHOULDER:
 			repair_held = true
+		if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_LEFT_SHOULDER:
+			upgrade_held = true
 		disconnected = false
 		_mouse = Vector2.INF
 	elif keyboard_mouse_enabled and event is InputEventKey and not event.echo:
-		if event.physical_keycode in [KEY_A, KEY_D, KEY_W, KEY_S, KEY_E]:
+		if event.physical_keycode in [KEY_A, KEY_D, KEY_W, KEY_S, KEY_E, KEY_F]:
 			if event.pressed:
 				using_pad = false
 				disconnected = false
-			if event.physical_keycode == KEY_E:
+			if event.physical_keycode in [KEY_E, KEY_F]:
 				if not using_pad:
-					repair_held = event.pressed
+					if event.physical_keycode == KEY_E:
+						repair_held = event.pressed
+					else:
+						upgrade_held = event.pressed
 			else:
 				_keys[event.physical_keycode] = int(event.pressed)
 	elif keyboard_mouse_enabled and event is InputEventMouseMotion and not event.relative.is_zero_approx():

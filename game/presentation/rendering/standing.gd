@@ -58,9 +58,15 @@ func _draw() -> void:
 				if actor is Runner and actor.ground.footprint().intersects(Rect2(start, Vector2(48, 6))):
 					start.y = rect.end.y + 6
 					break
-			var progress := float(world.hp[rect]) / Content.durability(rect)
+			var progress := float(world.hp[rect]) / world.buildings.maximum_at(rect)
 			draw_rect(Rect2(start - Vector2.ONE, Vector2(50, 8)), INK)
 			draw_rect(Rect2(start, Vector2(roundf(48 * progress), 6)), Color("ffde55"))
+		var record: Dictionary = world.buildings.snapshot(entry.id)
+		if not world.standing(rect):
+			_label(str(record.level), Vector2(rect.get_center().x, rect.position.y - 28), 12)
+		var marker: String = "CHOICE" if not record.pending.is_empty() else (record.effect.get("label", record.path).to_upper() if record.path != "base" else "")
+		if not marker.is_empty():
+			_label(marker, Vector2(rect.get_center().x, rect.position.y - 57), 10)
 		if world.markers.has(rect):
 			_label(world.markers[rect], Vector2(rect.get_center().x, rect.position.y - 49), 11)
 
@@ -125,15 +131,15 @@ func _label(text: String, at: Vector2, size := 14) -> void:
 
 
 func _status(rect: Rect2, top: Vector2, health: int) -> void:
-	var maximum := Content.durability(rect)
-	if rect in Content.walls:
-		_label("L1", top - Vector2(0, 5), 10)
-		top.y -= 18
-	elif rect in Content.turrets:
-		_label("TURRET  L1", top - Vector2(0, 5), 10)
-		top.y -= 18
+	var maximum := world.buildings.maximum_at(rect)
+	var level: int = world.buildings.snapshot(world.buildings.id_at(rect)).level
+	if rect == Content.core_site:
+		_label(str(level), top + Vector2(0, 4), 12)
+		_label("CORE   %d/%d" % [health, maximum], top - Vector2(0, 24), 12)
+		top.y -= 5
 	else:
-		_label("CORE  L1   %d/%d" % [health, maximum], top - Vector2(0, 16), 12)
+		_label(str(level), top - Vector2(0, 5), 12)
+		top.y -= 18
 	if health < maximum or rect == Content.core_site:
 		var width := 80 if rect == Content.core_site else 40
 		var start := top - Vector2(width / 2.0, 11)

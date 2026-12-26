@@ -142,8 +142,9 @@ KB-49's run-owned gateway adopts `damage/heal` results (`kind`, `attempted`,
 `applied`, `hp`, `max_hp`) and retains the existing maximum observer and HP store.
 Health disconnects before Stats shutdown; closed health snapshots retain their
 final maximum and reject changes. Explicit `reset_for_setup` is diagnostic setup,
-not revival gameplay. Dynamic building maxima remain KB-66 and must
-preserve safe reconstruction/solidity; stat callbacks must not bypass safe clearing.
+not revival gameplay. Dynamic building maxima and solo repair/strength consumers
+now use [the building contract](../game/gameplay/buildings/README.md). Stat callbacks
+preserve reconstruction and never bypass safe clearing.
 
 ## Read models and controlled content
 
@@ -190,7 +191,7 @@ Store/profile and progression producers remain with their owning tickets.
 | KB-54/55 | KB-54 is accepted and Done, including delivered adjacent commands/crowd integration; KB-55 broader device/remote criteria stay open. |
 | KB-57/58/59 | Existing loadouts/stat gear plus independent weapon patterns and scoped event triggers; see the equipment contract. |
 | KB-63/64/65 | Team Luck/loot, shared precise XP, thresholds, banked offers/progression. |
-| KB-66/67 | Building stats/strength/abilities and repair effectiveness, safe reconstruction. |
+| KB-66/67 | Building strength/repair consumers user-accepted and Done (2026-12-26); [contract](../game/gameplay/buildings/README.md). Building activities remain KB-68. |
 | KB-76/78 | Persistent profile/Store tuning, validation and transactions. |
 | KB-73/74 | Metrics and richer live/pause views, preserving UI authoring. |
 

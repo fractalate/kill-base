@@ -23,7 +23,7 @@ func _repair_hint(run: Node) -> String:
 		status += "   •   Stand still"
 	elif run.controls.repair_held:
 		status = "%s   •   %d BP per step" % [binding, Rules.REPAIR.cost]
-	return "%s   %d/%d HP    %s" % [action, hp, Content.durability(run.repair_target), status]
+	return "%s   %d/%d HP    %s" % [action, hp, run.get_node("World").buildings.maximum_at(run.repair_target), status]
 
 
 func refresh(run: Node) -> void:
@@ -38,14 +38,23 @@ func refresh(run: Node) -> void:
 		primary.name.to_upper(), primary.health.hp, primary.health.max_hp]
 	var pad: bool = run.controls.using_pad
 	var prompt := _repair_hint(run) if run.repair_target.has_area() else ""
+	var building_id: String = run.building_work.nearest(run.participants[0])
+	if not building_id.is_empty():
+		var record: Dictionary = run.get_node("World").buildings.snapshot(building_id)
+		var step: Dictionary = run.get_node("World").buildings.next_upgrade(building_id)
+		var binding := "LB" if pad else "F"
+		if not record.pending.is_empty():
+			prompt += "   Hold %s • Choose path (paid)" % binding
+		elif not step.is_empty() and record.lifecycle == "operational":
+			prompt += "   Hold %s • Upgrade %d BP • %.1fs • %d%%" % [binding, step.cost, step.hold_ticks / 60.0, 100 * run.participants[0].upgrade_ticks / step.hold_ticks]
 	if run.controls.disconnected:
 		prompt = "Reconnect pad + press A to rejoin   /   WASD to play"
 	elif not run.core_alive():
-		prompt = "Core down    •    Repairs offline"
+		prompt = "Core down    •    Maintenance offline"
 	elif mode:
 		prompt = mode.prompt_for(pad, prompt)
 	elif prompt.is_empty() and run.participants.size() > 1:
-		prompt = "P1 WASD / Mouse / E    P2 Pad 0    Esc / Start Menu"
+		prompt = "P1 WASD / Mouse / E repair / F upgrade    P2 Pad 0    Esc / Start Menu"
 	elif prompt.is_empty():
 		prompt = "Left stick   Move     Right stick   Aim     Start   Menu" if pad else "WASD   Move     Mouse   Aim     Esc   Menu"
 	$PromptBackground/Prompt.text = prompt

@@ -7,6 +7,30 @@ script = ExtResource("1")
 kind = "building"
 id = "urban_japan.turret"
 data = {
+"upgrades": [
+	{"cost": 75, "hold_ticks": 180, "paths": {
+		"standard": {"label": "Standard",
+			"max_hp": 120, "functions": ["attack"],
+			"gun": {"reach": 244.0, "damage": 20, "interval": 94, "critical_chance": 0.0}},
+		"rapid": {"label": "Rapid fire",
+			"max_hp": 120, "functions": ["attack"],
+			"gun": {"reach": 244.0, "damage": 13, "interval": 45, "critical_chance": 0.0}},
+		"heavy": {"label": "Heavy shot",
+			"max_hp": 120, "functions": ["attack"],
+			"gun": {"reach": 244.0, "damage": 45, "interval": 140, "critical_chance": 0.0}}
+	}},
+	{"cost": 120, "hold_ticks": 240, "paths": {
+		"standard": {"label": "Standard",
+			"max_hp": 144, "functions": ["attack"],
+			"gun": {"reach": 244.0, "damage": 25, "interval": 94, "critical_chance": 0.0}},
+		"rapid": {"label": "Rapid fire",
+			"max_hp": 144, "functions": ["attack"],
+			"gun": {"reach": 244.0, "damage": 16, "interval": 45, "critical_chance": 0.0}},
+		"heavy": {"label": "Heavy shot",
+			"max_hp": 144, "functions": ["attack"],
+			"gun": {"reach": 244.0, "damage": 60, "interval": 140, "critical_chance": 0.0}}
+	}}
+],
 "functions": ["attack"],
 "hp": 96, "size": Vector2i(24, 24), "sprite": "buildings/turret",
 "stats": {"power": 1.0, "mind": 1.0, "luck": 0.0, "armor": 0.0, "resistance": 0.0},

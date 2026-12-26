@@ -14,6 +14,8 @@ const Participant := preload("res://gameplay/defenders/participant.gd")
 @export var configure_screen: Screen
 @export var debug_screen: Screen
 @export var debug_pause_screen: Screen
+@export var building_screen: Screen
+@export var building_policy: Resource
 @export var pause_screen: Screen
 @export var menu_layer: CanvasLayer
 @export var pause_policy: PauseFlow
@@ -33,12 +35,16 @@ var feedback := ""
 var configure_seed := 1
 var debug_run := false
 var _configured := false
+var _building_id := ""
+var _building_anchor := Vector2.INF
+var _last_choice_sequence := 0
+var _building_command_sequence := 0
 var _menu_participant: Participant
 
 
 func screens() -> Array:
 	return [launcher, setting_screen, map_screen, defender_screen, configure_screen,
-		debug_screen, debug_pause_screen, pause_screen]
+		debug_screen, debug_pause_screen, pause_screen, building_screen]
 
 
 func setup() -> void:
@@ -63,7 +69,7 @@ func _active_screen() -> Screen:
 	return {&"main": launcher, &"setting": setting_screen, &"map": map_screen,
 		&"defender": defender_screen, &"configure": configure_screen, &"debug": debug_screen,
 		&"pause": pause_screen, &"defeat": pause_screen,
-		&"debug_pause": debug_pause_screen, &"debug_defeat": debug_pause_screen}.get(router.screen)
+		&"building": building_screen, &"debug_pause": debug_pause_screen, &"debug_defeat": debug_pause_screen}.get(router.screen)
 
 
 func _name(id: String) -> String:
@@ -84,6 +90,19 @@ func _present() -> void:
 	var model := {"hint": _hint(), "focus_context": router.screen}
 	var choices: Array = []
 	match router.screen:
+		&"building":
+			var record: Dictionary = run.get_node("World").buildings.snapshot(_building_id)
+			model.heading = "P%d • %s • Level %d" % [_menu_participant.round_number, _building_id, record.level]
+			model.details = "Upgrade paid. Choose a path; combat continues."
+			for path in record.pending:
+				var effect: Dictionary = record.pending[path]
+				var detail := "%d base max HP" % effect.max_hp
+				if not effect.gun.is_empty():
+					detail += " • %s base damage / %.2fs" % [str(effect.gun.damage), effect.gun.interval / 60.0]
+				choices.append(_row(&"choose_building_path", "%s • %s" % [effect.label, detail],
+					{"building_id": _building_id, "path": path, "level": record.level}))
+			model.choices = choices
+			model.hint = "Move to leave • Hold F / LB nearby to return • Esc / B choose later"
 		&"main":
 			model.heading = "Kill Base"
 			model.details = "Single Player is available offline.\nMultiplayer, Store and Options are not available in this build."
@@ -136,6 +155,51 @@ func _present() -> void:
 	active.present(model)
 
 
+func _process(_delta: float) -> void:
+	if not started or not is_instance_valid(run) or run.context == null or run.context.closed:
+		return
+	if router.screen == &"building":
+		if not run.building_work.can_choose(_menu_participant, _building_id) or not _menu_participant.actor.position.is_equal_approx(_building_anchor):
+			_close_building_menu()
+		return
+	if router.screen != &"playing":
+		return
+	var requests: Array = run.building_work.choice_requests.duplicate(true)
+	requests.sort_custom(func(a, b): return a.sequence < b.sequence)
+	for request in requests:
+		if request.sequence <= _last_choice_sequence:
+			continue
+		_last_choice_sequence = request.sequence
+		for participant in run.participants:
+			if participant.id.serial == request.participant_id and run.local_inputs.has(participant.slot) and run.building_work.can_choose(participant, request.building_id):
+				_menu_participant = participant
+				_building_id = request.building_id
+				_building_anchor = participant.actor.position
+				router.screen = &"building"
+				_present()
+				return
+
+
+func _building_command_completed(sequence: int, result: RefCounted) -> void:
+	if sequence != _building_command_sequence or _building_command_sequence == 0:
+		return
+	_building_command_sequence = 0
+	if router.screen != &"building":
+		return
+	if result.accepted:
+		_close_building_menu()
+	else:
+		feedback = String(result.code)
+		_present()
+
+
+func _close_building_menu() -> void:
+	_menu_participant = null
+	_building_id = ""
+	router.screen = &"playing"
+	_present()
+
+
 func _show_defeat() -> void:
 	_menu_participant = null
 	router.screen = &"debug_defeat" if debug_run else &"defeat"
@@ -156,6 +220,7 @@ func _resume() -> void:
 	if not started:
 		run.start(false)
 		started = true
+		run.context.command_completed.connect(_building_command_completed)
 	run.set_menu_open(false, _menu_participant.id if _menu_participant else null)
 	var input = run.local_inputs.get(_menu_participant.slot) if _menu_participant else run.controls
 	if input and input.pad_enabled and pad and menu_device >= 0 and (input.assigned_device < 0 or input.assigned_device == menu_device):
@@ -167,6 +232,9 @@ func _resume() -> void:
 
 func _release_run() -> void:
 	_menu_participant = null
+	_building_id = ""
+	_last_choice_sequence = 0
+	_building_command_sequence = 0
 	if is_instance_valid(run):
 		if run.defeat.is_connected(_show_defeat):
 			run.defeat.disconnect(_show_defeat)
@@ -187,6 +255,13 @@ func _selection_destination() -> StringName:
 func _execute(effect: StringName, payload: Dictionary) -> bool:
 	# Only invoked semantic actions reach this domain adapter.
 	match effect:
+		&"dismiss_building": _close_building_menu()
+		&"choose_building_path":
+			var command := preload("res://core/session/command.gd").new(run.context.id, _menu_participant.id,
+				&"buildings", &"choose", payload)
+			if _building_command_sequence != 0:
+				return false
+			_building_command_sequence = run.context.enqueue(command)
 		&"single_player":
 			router.visit(&"setting" if catalog.setting_choices().size() != 1 else _selection_destination())
 		&"pick_setting":
@@ -264,7 +339,7 @@ func _reject(message: String) -> bool:
 
 func _on_action(action: StringName, payload: Dictionary = {}) -> void:
 	feedback = ""
-	var effect := pause_flow.handle(action) if router.screen == &"pause" else router.effect(action)
+	var effect: StringName = building_policy.handle(action) if router.screen == &"building" else (pause_flow.handle(action) if router.screen == &"pause" else router.effect(action))
 	if effect == &"unhandled":
 		var screen := _active_screen()
 		if screen:
@@ -288,7 +363,7 @@ func _hint() -> String:
 func _input(event: InputEvent) -> void:
 	if not _configured:
 		return
-	if _menu_participant and router.screen in [&"pause", &"debug_pause"]:
+	if _menu_participant and router.screen in [&"pause", &"debug_pause", &"building"]:
 		if run.local_participant_for_event(event) != _menu_participant:
 			# Run input has already reached the other seats. Stop it before GUI
 			# focus/activation can let their devices operate this participant's menu.

@@ -9,6 +9,8 @@
 
 [ext_resource type="Script" path="res://presentation/ui/hud/hud.gd" id="6"]
 
+[ext_resource type="PackedScene" path="res://presentation/ui/buildings/upgrade_display.tscn" id="7"]
+
 [node name="RunController" type="Node"]
 script = ExtResource("1")
 
@@ -27,6 +29,8 @@ script = ExtResource("5")
 z_index = 3
 motion_mode = 1
 script = ExtResource("3")
+
+[node name="UpgradeDisplay" parent="World" instance=ExtResource("7")]
 
 [node name="HUD" type="CanvasLayer" parent="."]
 script = ExtResource("6")

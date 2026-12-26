@@ -49,7 +49,7 @@ static func enemy(fixture: Fixture, point: Vector2, hp := 100) -> CharacterBody2
 static func quiet(fixture: Fixture) -> void:
 	var run := fixture.run
 	for site in run.Content.turrets:
-		run.turret_ready[site] = 100000
+		run.weapons.set_building_deadline(run.get_node("World").buildings.id_at(site), 100000)
 	for participant in run.participants:
 		participant.swing_ready = 100000
 	run.participants[0].actor.place(Vector2(200, 360))

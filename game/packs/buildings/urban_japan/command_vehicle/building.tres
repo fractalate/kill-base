@@ -7,6 +7,18 @@ script = ExtResource("1")
 kind = "building"
 id = "urban_japan.command_vehicle"
 data = {
+"upgrades": [
+	{"cost": 75, "hold_ticks": 180, "paths": {
+		"standard": {"label": "Reinforced",
+			"max_hp": 300, "functions": [],
+			"gun": {}}
+	}},
+	{"cost": 120, "hold_ticks": 240, "paths": {
+		"standard": {"label": "Reinforced",
+			"max_hp": 360, "functions": [],
+			"gun": {}}
+	}}
+],
 "functions": [],
 "destroyed": "buildings/core_wreck",
 "stats": {"power": 1.0, "mind": 1.0, "luck": 0.0, "armor": 0.0, "resistance": 0.0},

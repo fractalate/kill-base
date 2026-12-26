@@ -21,6 +21,7 @@ const Combat := preload("res://gameplay/combat/health_service.gd")
 const Casualties := preload("res://gameplay/combat/casualties.gd")
 const Weapons := preload("res://gameplay/equipment/weapon_runtime.gd")
 const Gear := preload("res://gameplay/equipment/gear_runtime.gd")
+var building_work: RefCounted
 var gear: Gear
 var weapons: Weapons
 var casualties: Casualties
@@ -74,7 +75,6 @@ var site_blocked: bool:
 var repair_origin: Vector2:
 	get: return participants[0].repair_origin
 	set(value): participants[0].repair_origin = value
-var turret_ready := {}
 var defeated := false
 var _multiplayer_run := false
 var rng := RandomNumberGenerator.new()
@@ -238,11 +238,29 @@ func _ensure_context(is_multiplayer_run: bool) -> void:
 		building_status_targets[site] = statuses.register_target(entity, "building")
 		assert(combat.register_building(entity, $World, site, Content.building_at(site).stats))
 		casualties.register_building(entity, site)
+	building_work = preload("res://gameplay/buildings/action_service.gd").new(context, $World, participants,
+		team, combat, building_entities, _rebuild_actors, maintenance_allowed, _rebuild_contacts, events)
+	assert(context.bind(&"buildings", building_work))
 	participant_id = participants[0].id
 	defender_entity_id = participants[0].entity_id
 	$World.target_participants = _target_participants
 	var bound := context.bind(&"legacy", LegacyAdapter.new(self))
 	assert(bound)
+
+
+func maintenance_allowed() -> bool:
+	return not defeated and core_alive() and (not extension or extension.maintenance())
+
+
+func _rebuild_actors() -> Array:
+	return actors() + runners.filter(func(runner): return runner.hp > 0)
+
+
+func _rebuild_contacts() -> void:
+	for runner in runners:
+		rules._contact(runner)
+		if context.closed:
+			return
 
 
 func _exit_tree() -> void:
@@ -375,6 +393,7 @@ func _clear_input(cancel_work := true) -> void:
 		participant.direction = Vector2.ZERO
 		participant.movement = Vector2.ZERO
 		participant.repair_held = false
+		participant.upgrade_held = false
 		if participant.actor:
 			participant.actor.velocity = Vector2.ZERO
 		if cancel_work:
@@ -432,7 +451,7 @@ func enqueue_local_inputs(excluded: Array = []) -> void:
 		context.enqueue(RunCommand.new(context.id, participant.id, &"legacy", &"control", {
 			"direction": Vector2.ZERO if blocked else input.movement(),
 			"aim": participant.aim if blocked else input.aim,
-			"repair": false if blocked else input.repair_held, "sample_tick": ticks,
+			"repair": false if blocked else input.repair_held, "upgrade": false if blocked else input.upgrade_held, "sample_tick": ticks,
 		}, participant.entity_id))
 
 
@@ -511,6 +530,7 @@ func _update_hud() -> void:
 		if $World.catalog.first_visible(runner, Content.bounds):
 			events.append([ticks, "first_visible", runner.serial, runner.entry_id, runner.position])
 	$HUD.refresh(self)
+	$World/UpgradeDisplay.refresh(building_work.upgrade_holds(), Rect2(Content.bounds))
 
 
 func semantic(kind: StringName, data: Dictionary) -> void:
@@ -616,7 +636,6 @@ func reset_combat() -> void:
 		participant.swing_ready = ticks
 	team.bp = 0
 	drops.tokens.clear()
-	turret_ready.clear()
 	if presentation_enabled:
 		$World/Combat.reset()
 

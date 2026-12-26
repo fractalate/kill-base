@@ -8,6 +8,7 @@ Scenes and their focus Resources live together by player flow:
 | [main/](main/) | Main menu and its side DEBUG entry |
 | [solo/](solo/) | Setting, map, Defender and Configure Run screens; retained solo draft |
 | [pause/](pause/) | Ordinary Pause/defeat screen, focus and Back policy |
+| [buildings/](buildings/) | Live paid specialization choices, focus and semantic Back policy |
 | [debug/](debug/) | DEBUG list and diagnostic Pause/defeat screen |
 | [shared/](shared/) | Menu screen, action button, focus policy and shared Theme |
 
@@ -20,6 +21,7 @@ Common edits:
 - Layout, button text or deletion: edit the owning `.tscn` only.
 - Focus order: edit the focus `.tres` beside that screen.
 - Shared appearance: edit [shared/menu_theme.tres](shared/menu_theme.tres).
+- Building choice Back behavior: edit [buildings/building_flow.tres](buildings/building_flow.tres).
 - Pause Back behavior: edit [pause/pause_flow.tres](pause/pause_flow.tres).
 - Solo selection values: [solo/solo_draft.gd](solo/solo_draft.gd).
 

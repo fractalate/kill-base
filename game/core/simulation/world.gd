@@ -18,7 +18,7 @@ var markers := {}
 var structures := {}
 var buildings := preload("res://gameplay/buildings/building_state.gd").new()
 var hp: Dictionary:
-	get: return buildings.hp
+	get: return buildings.health_by_site()
 var placements: Dictionary[String, Ground] = {}
 var foundations: Array[Rect2] = []
 var target_participants: Callable
@@ -35,7 +35,7 @@ func _ready() -> void:
 		body.set_meta("footprint", rect)
 		body.set_meta("id", entry.id)
 		structures[rect] = body
-		buildings.register(rect, Content.durability(rect), Content.building_at(rect).functions)
+		buildings.register(entry.id, rect, Content.building_at(rect))
 	for x in [-1, Content.bounds.end.x]:
 		boundaries["west" if x < 0 else "east"] = _add_solid(Rect2(x, 0, 1, Content.bounds.size.y), "limit_x_%d" % x, "")
 	for y in [-1, Content.bounds.end.y]:
@@ -108,7 +108,7 @@ func street_path(origin: Vector2, target: Vector2, size: Vector2) -> PackedVecto
 
 
 func standing(rect: Rect2) -> bool:
-	return buildings.solid[rect]
+	return buildings.operational(buildings.id_at(rect))
 
 
 func defender_records(hint: Vector2) -> Array:
@@ -122,14 +122,17 @@ func building_records() -> Array:
 	var records: Array = []
 	for entry in Content.placements:
 		var rect: Rect2 = entry.rect
+		var state: Dictionary = buildings.snapshot(entry.id)
 		records.append({"id": entry.id, "kind": "building", "position": rect.get_center(), "site": rect,
-			"eligible": hp[rect] > 0, "operational": standing(rect), "functions": buildings.functions[rect].duplicate(),
+			"eligible": state.hp > 0, "operational": state.lifecycle == "operational", "functions": state.effect.functions,
+			"level": state.level, "path": state.path,
+			"pending": state.pending, "lifecycle": state.lifecycle,
 			"type_id": Content.building_at(rect).definition_id, "role": "core" if rect == Content.core_site else ("turret" if rect in Content.turrets else "wall")})
 	return records
 
 
 func set_health(rect: Rect2, value: int) -> void:
-	buildings.set_health(rect, value)
+	buildings.set_health(buildings.id_at(rect), value)
 	structures[rect].collision_layer = 1 if standing(rect) else 0
 	queue_redraw()
 

@@ -42,7 +42,20 @@ var last_position := Vector2.ZERO
 var movement := Vector2.ZERO
 var direction := Vector2.ZERO
 var repair_held := false
-var repair_target := Rect2()
+var building_state: WeakRef
+var repair_building_id := ""
+var repair_target: Rect2:
+	get:
+		var state: RefCounted = building_state.get_ref() if building_state else null
+		return state.snapshot(repair_building_id).get("site", Rect2()) if state else Rect2()
+	set(value):
+		var state: RefCounted = building_state.get_ref() if building_state else null
+		repair_building_id = state.id_at(value) if state else ""
+var upgrade_held := false
+var upgrade_building_id := ""
+var upgrade_ticks := 0
+var upgrade_started := 0
+var choice_latched := false
 var repair_ticks := 0
 var repair_origin := Vector2.INF
 var site_blocked := false
@@ -89,16 +102,25 @@ func clear_intent() -> void:
 	direction = Vector2.ZERO
 	movement = Vector2.ZERO
 	repair_held = false
+	upgrade_held = false
 	if actor:
 		actor.velocity = Vector2.ZERO
 	cancel_work()
 
 
 func cancel_work() -> void:
-	repair_target = Rect2()
+	repair_building_id = ""
+	cancel_upgrade()
+	choice_latched = false
 	repair_ticks = 0
 	repair_origin = Vector2.INF
 	site_blocked = false
+
+
+func cancel_upgrade() -> void:
+	upgrade_building_id = ""
+	upgrade_ticks = 0
+	upgrade_started = 0
 
 
 func mark_disconnected() -> void:
@@ -117,7 +139,8 @@ func snapshot() -> Dictionary:
 		"stats": stats.snapshot(), "health": health.snapshot(), "loadout": loadout_snapshot(),
 		"weapon": {"id": current_weapon.id, "range": current_weapon.reach, "base_interval_ticks": current_weapon.interval,
 			"effective_interval_ticks": stats.attack_interval_ticks(current_weapon.interval), "next_attack_tick": swing_ready} if current_weapon else {},
-		"work": {"target": repair_target, "ticks": repair_ticks, "site_blocked": site_blocked},
+		"work": {"building_id": repair_building_id, "target": repair_target, "ticks": repair_ticks, "site_blocked": site_blocked,
+			"upgrade_building_id": upgrade_building_id, "upgrade_ticks": upgrade_ticks},
 	}
 
 

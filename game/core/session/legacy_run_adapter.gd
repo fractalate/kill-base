@@ -23,7 +23,7 @@ func execute(command: Command) -> Result:
 	if not payload.get("direction") is Vector2 or payload.direction.length_squared() > 1.00001:
 		return Result.new(false, &"invalid_direction")
 	if command.operation == &"control":
-		if payload.size() != 4 or not payload.get("aim") is Vector2 or not is_equal_approx(payload.aim.length(), 1.0) or not payload.get("repair") is bool or not payload.get("sample_tick") is int:
+		if payload.size() not in [4, 5] or not payload.get("aim") is Vector2 or not is_equal_approx(payload.aim.length(), 1.0) or not payload.get("repair") is bool or not payload.get("sample_tick") is int or (payload.has("upgrade") and not payload.upgrade is bool):
 			return Result.new(false, &"invalid_control")
 		if payload.sample_tick > run.ticks or payload.sample_tick < run.ticks - INPUT_MAX_AGE_TICKS or payload.sample_tick <= participant.last_sample_tick:
 			return Result.new(false, &"stale_input")
@@ -37,6 +37,7 @@ func execute(command: Command) -> Result:
 		participant.last_sample_tick = payload.sample_tick
 		participant.actor.point_toward(payload.aim)
 		participant.repair_held = payload.repair
+		participant.upgrade_held = payload.get("upgrade", false)
 	participant.direction = payload.direction.limit_length()
 	var before: Vector2 = participant.actor.position
 	var can_move: bool = run.statuses.allows(participant.status_target, "move")
@@ -53,6 +54,7 @@ func advance_phase(phase: StringName, tick: int, delta: float) -> void:
 				if tick - participant.last_sample_tick > INPUT_MAX_AGE_TICKS:
 					participant.direction = Vector2.ZERO
 					participant.repair_held = false
+					participant.upgrade_held = false
 					if participant.actor:
 						participant.actor.velocity = Vector2.ZERO
 		run.advance_phase(phase, tick, delta)
@@ -98,5 +100,4 @@ func shutdown() -> void:
 			run.get_node("HUD").hide()
 		run.runners.clear()
 		run.drops.shutdown()
-		run.turret_ready.clear()
 	_run = null

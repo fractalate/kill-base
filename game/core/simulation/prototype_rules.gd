@@ -2,8 +2,6 @@ extends RefCounted
 
 # Existing prototype rules behind a run-owned service; later systems replace these ports.
 const Rules := preload("res://gameplay/combat/rules.gd")
-const Rebuild := preload("res://gameplay/buildings/rebuild.gd")
-const Attacks := preload("res://gameplay/combat/attacks.gd")
 const Runner := preload("res://gameplay/enemies/runner.gd")
 const Attack := preload("res://gameplay/combat/attack_context.gd")
 var _pending_hits: Array[Dictionary] = []
@@ -40,110 +38,40 @@ func damage_structure(rect: Rect2, amount: Variant, source: Variant, settle := t
 
 
 func _cancel_repair() -> void:
-	for participant in run.participants:
-		participant.cancel_work()
+	if run.building_work:
+		run.building_work.cancel()
+	else:
+		for participant in run.participants:
+			participant.cancel_work()
 
 
 func _nearest_damage(defender: CharacterBody2D = null) -> Rect2:
 	var body: CharacterBody2D = defender if defender else run.player
-	if body == null:
+	if body == null or run.building_work == null:
 		return Rect2()
-	var footprint: Rect2 = body.ground.footprint()
-	var best = Rect2()
-	var limit: float = Rules.REPAIR.reach
-	for entry in run.Content.placements:
-		var rect: Rect2 = entry.rect
-		var hp: int = run.get_node("World").hp[rect]
-		if hp >= run.Content.durability(rect):
-			continue
-		var gap = (footprint.get_center() - Rect2(rect).get_center()).abs() - (footprint.size + Vector2(rect.size)) / 2
-		var distance = gap.max(Vector2.ZERO).length()
-		if distance <= limit and (not best.has_area() or distance < limit):
-			best = rect
-			limit = distance
-	return best
+	var id: String = run.building_work.nearest(body.participant, true)
+	return run.get_node("World").buildings.snapshot(id).get("site", Rect2())
 
 
 func _maintain() -> void:
-	if run.defeated or not run.core_alive() or (run.extension and not run.extension.maintenance()):
-		_cancel_repair()
-		return
-	for participant in run.participants:
-		if participant.active:
-			_maintain_participant(participant)
-		else:
-			participant.cancel_work()
-		if run.context and run.context.closed:
-			return
-
-
-func _maintain_participant(participant: RefCounted) -> void:
-	var body: CharacterBody2D = participant.actor
-	var target = _nearest_damage(body)
-	if target != participant.repair_target:
-		participant.site_blocked = false
-		participant.repair_ticks = 0
-		participant.repair_target = target
-	var stationary: bool = participant.direction.is_zero_approx() and body.position.is_equal_approx(participant.repair_origin)
-	participant.repair_origin = body.position
-	if not target.has_area() or not stationary or not participant.repair_held or run.team.bp < Rules.REPAIR.cost:
-		participant.repair_ticks = 0
-		return
-	participant.repair_ticks += 1
-	if participant.repair_ticks < Rules.REPAIR.interval:
-		return
-	participant.repair_ticks = 0
-	var maximum = run.Content.durability(target)
-	var restored = mini(maximum, run.get_node("World").hp[target] + Rules.REPAIR.hp)
-	var rebuilding: bool = not run.get_node("World").standing(target)
-	if rebuilding and restored == maximum:
-		participant.site_blocked = not Rebuild.clear_site(run.get_node("World"), target, run.actors() + run.runners)
-		if participant.site_blocked:
-			return
-	if not run.team.spend(Rules.REPAIR.cost):
-		return
-	var repair: Dictionary = run.combat.heal(run.building_entities[target], restored - run.get_node("World").hp[target], rebuilding)
-	if not repair.accepted:
-		return
-	run.events.append([run.ticks, "rebuild" if rebuilding else "repair", target, restored, run.team.bp])
-	run.semantic(&"building_repaired", {"site": target, "hp": restored, "bp": run.team.bp, "rebuilding": rebuilding, "participant_id": participant.id.serial})
-	if run.context.closed:
-		return
-	if rebuilding and restored == maximum:
-		run.get_node("World").markers.erase(target)
-		for runner in run.runners:
-			_contact(runner)
-	if restored == maximum:
-		participant.cancel_work()
+	run.building_work.advance()
 
 
 func _attacks(settle := true) -> void:
 	run._ensure_context(run._multiplayer_run)
 	if run.context.closed or run.context.clock.paused:
 		return
-	_pending_hits.append_array(run.weapons.form_hits(run.ticks))
+	var weapon_hits: Array[Dictionary] = run.weapons.form_hits(run.ticks)
 	if run.context.closed:
 		return
-	for turret in run.Content.turrets:
-		if not run.get_node("World").standing(turret) or not run.statuses.allows(run.building_status_targets[turret], "building_ability") or not run.statuses.allows(run.building_status_targets[turret], "attack") or run.ticks < run.turret_ready.get(turret, 0):
-			continue
-		var target = Attacks.nearest(run.get_node("World"), turret, run.runners, run.Content.building_at(turret).gun.reach)
-		if not target:
-			continue
-		var definition: Dictionary = run.Content.building_at(turret)
-		var attack: Attack = run.combat.form_attack(run.building_entities[turret], null, definition.gun.damage, definition.gun.critical_chance, definition.stats)
-		if attack == null:
-			continue
-		run.turret_ready[turret] = run.ticks + definition.gun.interval
-		run.enemy_status_target(target)
-		var target_entity: RefCounted = target.status_entity
-		var target_serial: int = target.serial
-		run.semantic(&"turret_fired", {"origin": Rect2(turret).get_center(), "target": target.ground.hitbox().get_center()})
-		if run.context.closed:
-			return
-		var source: String = run.get_node("World").structures[turret].get_meta("id")
-		if not _queue_hit({"kind": "enemy", "target": target_entity, "serial": target_serial, "source": source, "attack": attack}):
-			run.combat.retire_attack(attack)
+	_pending_hits.append_array(weapon_hits)
+	var sources: Array = run.building_work.attack_sources()
+	for source in sources:
+		source.status_target = run.building_status_targets[source.site]
+	var building_hits: Array[Dictionary] = run.weapons.form_building_hits(run.ticks, sources)
+	if run.context.closed:
+		return
+	_pending_hits.append_array(building_hits)
 	if settle:
 		settle_hits()
 

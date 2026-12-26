@@ -11,7 +11,10 @@
 [ext_resource type="PackedScene" path="res://presentation/ui/menus/pause/pause_screen.tscn" id="9"]
 [ext_resource type="Resource" path="res://presentation/ui/menus/pause/pause_flow.tres" id="10"]
 
-[node name="Main" type="Node" node_paths=PackedStringArray("launcher", "setting_screen", "map_screen", "defender_screen", "configure_screen", "debug_screen", "debug_pause_screen", "pause_screen", "menu_layer")]
+[ext_resource type="PackedScene" path="res://presentation/ui/menus/buildings/building_screen.tscn" id="11"]
+[ext_resource type="Resource" path="res://presentation/ui/menus/buildings/building_flow.tres" id="12"]
+
+[node name="Main" type="Node" node_paths=PackedStringArray("launcher", "setting_screen", "map_screen", "defender_screen", "configure_screen", "debug_screen", "debug_pause_screen", "pause_screen", "building_screen", "menu_layer")]
 script = ExtResource("1")
 launcher = NodePath("Menu/MainScreen")
 setting_screen = NodePath("Menu/SettingScreen")
@@ -21,6 +24,8 @@ configure_screen = NodePath("Menu/ConfigureScreen")
 debug_screen = NodePath("Menu/DebugScreen")
 debug_pause_screen = NodePath("Menu/DebugPauseScreen")
 pause_screen = NodePath("Menu/PauseScreen")
+building_screen = NodePath("Menu/BuildingScreen")
+building_policy = ExtResource("12")
 menu_layer = NodePath("Menu")
 pause_policy = ExtResource("10")
 
@@ -49,4 +54,7 @@ visible = false
 visible = false
 
 [node name="PauseScreen" parent="Menu" instance=ExtResource("9")]
+visible = false
+
+[node name="BuildingScreen" parent="Menu" instance=ExtResource("11")]
 visible = false

@@ -1,63 +1,67 @@
-# Prepared next task: building maintenance and upgrades
+# Prepared next task: durable local profiles and receipts
 
-Prepared at the user's request for a larger coherent chunk. KB-55 is accepted
-and Done. This batch is planned, not implemented.
+KB-66 + KB-67 are **user-accepted and Done** as of 2026-12-26, including visible
+upgrade charging. The current interface is accepted for now; later refinement is
+recorded on [KB-74](../tickets/history/KB-74.md). KB-32 stays open for KB-68.
 
-Implement **[KB-66](../tickets/history/KB-66.md) and
-[KB-67](../tickets/history/KB-67.md) together**, in that order, under
-[KB-32](../tickets/history/KB-32.md). KB-66 is ready; its implementation supplies
-KB-67's only active prerequisite. Continue into KB-67 without requiring an
-intermediate user-validation round for KB-66. Keep each ticket's acceptance and
-record the combined result for the user to playtest.
+Implement the complete **[KB-76](../tickets/history/KB-76.md)** outcome under
+[KB-35](../tickets/history/KB-35.md). It is ready, with no active prerequisite or
+policy blocker. This is the next coherent chunk: versioned profile storage,
+atomic transactions, durable receipt deduplication, recovery and a reviewable
+isolated demonstration together. This document prepares work; it does not start
+implementation.
 
 ## Continuation prompt
 
-> Do the next thing: implement the complete KB-66 + KB-67 building maintenance
-> and upgrades batch. Deliver stable building identity/lifecycle, per-participant
-> repairs/rebuilding, serial shared-BP spending, exclusive upgrade holds and
-> persistent specialization choices, with integrated turret behavior and function
-> tags. Carry the work through an end-to-end playtestable result and verification;
-> do not stop after KB-66 or a service-only foundation. Follow AGENTS.md and the
-> implementation/ticket skills, preserve accepted controls and menu ownership,
-> and leave the completed batch awaiting my validation.
+> Do the next thing: implement KB-76's complete durable local profile and reward
+> receipt outcome. Persist Gems, purchase history, Generation, local preferences
+> and the last successful server endpoint. Commit receipt deduplication and
+> balance changes atomically, with identities safe across process restarts,
+> version/migration handling and recoverable backups. Deliver failure-injection
+> and restart verification plus an isolated, editable side DEBUG demonstration.
+> Preserve the accepted gameplay and menu ownership. Carry the complete ticket
+> through verification and leave it awaiting my validation.
 
 ## Starting points and reviewable outcome
 
-The detailed requirements remain on KB-66/67 and the parent. Start with
-`game/gameplay/buildings/building_state.gd`,
-`game/core/simulation/prototype_rules.gd::_maintain/_attacks`,
-`game/gameplay/buildings/rebuild.gd` and
-`game/gameplay/progression/team.gd`. Current building identity uses Rect2 keys and
-the wallet is a simple BP balance; inspect and migrate affected consumers together.
-Use the existing combat/equipment, health, stat and participant owners.
+The ticket and parent retain the detailed acceptance criteria. Current
+`game/core/session/ids.gd` values are scoped to one run; they are not durable
+receipt identities. `values.gd` checks detached values but is not a disk schema
+or persistence layer. No production profile/storage service currently exists.
+Introduce the storage owner with injectable temporary paths; inspect the actual
+entry/configuration and future KB-77/78 callers before choosing interfaces.
 
-Make the combined behavior directly exercisable: two Defenders repair and upgrade
-with limited shared BP; competing finishes spend once in stable order; a paid
-pending specialization survives interruption, operator changes and destruction/
-rebuild; another nearby Defender can complete it without repaying; operational
-turrets and enemy targeting consume the applied result. Preserve safe final
-solidification, ordinary contact, Core-loss maintenance gating and independent
-player/menu controls. Expose the controls/choices through the existing editable
-UI boundary, using a side DEBUG scenario for controlled reproduction as needed.
+Deliver the profile fields, transactional storage and receipt identity/dedupe
+boundary together. Define and document schema validation, version migration,
+primary/backup recovery precedence and interrupted write/replace behavior.
+Persist dedupe and balance in the same commit. Retrying an award after restart
+must credit it once; separate local participants' receipts must credit the same
+device profile independently. Reject invalid or unsupported saves explicitly;
+keep actor, wave, pending action and other live-run state out of the profile.
+Profile data must not silently affect multiplayer stats.
 
-Keep authored upgrade prices, hold times and paths with their owning Resources.
-Use existing tuning where defined; label controlled fixture values separately
-from release balance and record unresolved product decisions without concealing
-them in defaults. Do not make optional activity tuning a prerequisite for these
-two tickets.
+Make the result reviewable through the existing side DEBUG flow, using a clearly
+labelled isolated demonstration profile. Synthetic awards and recovery probes
+must not change actual device progression. Keep layout, shared Theme, focus and
+semantic actions within their accepted editable owners. Use controlled receipt
+values to demonstrate storage, not invented scoring, prices or Gem conversion.
+Remembering an endpoint is a storage contract; actual connection success remains
+with the networking owner.
 
 ## Verification and boundaries
 
-Inspect the real entry/input/GUI path as well as service transactions. Existing
-focused checks include `repairs`, `rebuild`, `participants`, `stats_pipeline`,
-`enemy_targets`, `weapon_patterns`, `core_wreck` and `local_menus`; discover new
-checks with `tools/game-test --list` after adding meaningful batch coverage.
-Verify the two 75-BP finishes / 100-BP case, repair spending during holds,
-interruption and takeover, destroyed/reconstructing operation and blocked final
-solidification. Finish with the required clean suite and relevant graphical/UI
-checks, then provide a brief human playtest procedure and actual results.
+Add meaningful temporary-storage tests for round-trip/relaunch, migration,
+corruption/backup recovery, interrupted writes/replaces, repeated receipt
+processing, multiple local participants and invalid/future schema data. Verify
+committed awards and dedupe survive a real process restart. Exercise the real
+DEBUG entry/input/GUI journey separately from storage fixtures. Discover new
+checks through `tools/game-test --list`; finish with `tools/game-test --clean`
+and relevant graphical checks, recording simulated input and human results
+accurately. No persistence fixture exists yet.
 
-KB-68 activities/XP and undefined activity durations/rewards remain with KB-68
-and its actual prerequisites. Full stats/results, Store, networking, flying
-capabilities and release-content balance retain their existing owners. KB-32
-stays open until all its children and combined acceptance are complete.
+KB-77/78 retain scoring, completion, Store and tuning prerequisites; their full
+outcomes cannot be bundled merely by delivering KB-76. KB-68 remains blocked by
+KB-52, KB-64 and activity/reward/Core-dependency policy. KB-79's broader menu
+integration remains its own work. Interface refinement is deferred to KB-74;
+this chunk should not become a general UI redesign. Do not close KB-35 or other
+records from a KB-76-only acceptance.

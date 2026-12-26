@@ -1,0 +1,42 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://presentation/ui/buildings/upgrade_indicator.gd" id="1"]
+[ext_resource type="Theme" path="res://presentation/ui/menus/shared/menu_theme.tres" id="2"]
+
+[node name="UpgradeIndicator" type="PanelContainer" node_paths=PackedStringArray("caption", "progress", "hint")]
+custom_minimum_size = Vector2(224, 70)
+offset_right = 224.0
+offset_bottom = 70.0
+mouse_filter = 2
+theme = ExtResource("2")
+theme_type_variation = &"UpgradeChargePanel"
+script = ExtResource("1")
+caption = NodePath("Content/Caption")
+progress = NodePath("Content/Progress")
+hint = NodePath("Content/Hint")
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Caption" type="Label" parent="Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"UpgradeChargeHeading"
+text = "UPGRADING"
+horizontal_alignment = 1
+
+[node name="Progress" type="ProgressBar" parent="Content"]
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"UpgradeCharge"
+show_percentage = false
+
+[node name="Hint" type="Label" parent="Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"UpgradeChargeHint"
+text = "Keep holding"
+horizontal_alignment = 1

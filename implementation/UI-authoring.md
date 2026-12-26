@@ -7,7 +7,7 @@ controls. Authored buttons and generated catalog lists use separate paths.
 ## Common edits
 
 All paths here are under `game/presentation/ui/menus/`. Screens and their focus
-Resources are grouped by flow: `main/`, `solo/`, `pause/` and `debug/`. Reusable
+Resources are grouped by flow: `main/`, `solo/`, `pause/`, `buildings/` and `debug/`. Reusable
 controls, focus policy and Theme live in `shared/`; `entry_flow.gd` and
 `menu_router.gd` coordinate the journey at the root. The
 [menu folder index](../game/presentation/ui/menus/README.md) links to each owner.
@@ -51,6 +51,20 @@ omitting the ID intentionally retains primary-seat behavior for programmatic
 callers. Scenes, semantic actions and focus Resources keep their existing owners.
 `tools/game-test local_menus` exercises this actual input/GUI route with a
 keyboard and two simulated pads, including mouse clicks and ongoing gameplay.
+
+Paid building specializations use the same scene/Theme/focus boundary under
+`buildings/`; `building_flow.tres` owns semantic Back behavior. Their menu keeps
+combat running even in solo, permits movement to dismiss, and queues the selected
+path to the building domain service. Proximity, stationary position and paid-level
+checks belong to that service. See the
+[building contract](../game/gameplay/buildings/README.md#ui-and-reproduction).
+Active building charge indicators are separate display-only scenes under
+`game/presentation/ui/buildings/`. Edit `upgrade_indicator.tscn` for layout,
+`upgrade_display.tscn::anchor_offset` for placement, and the shared Theme's
+`UpgradeCharge*` variations for colors/fonts. They consume authoritative ticks;
+there are no UI timers, actions or focus targets.
+The DEBUG scenario list uses an authored two-column GridContainer so the expanded
+list remains inside the viewport; its semantic focus order remains in its Resource.
 
 ## View boundary
 

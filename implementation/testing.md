@@ -492,3 +492,51 @@ release balance and the KB-81 catalog. Pickup effect selection/XP sharing,
 revival and full outcome/vote/network flows retain their owning tickets. Detailed
 actual logs, corrected failures and delegated approval are recorded in
 [KB-50 Verification](../tickets/history/KB-50.md#verification).
+
+
+## Building maintenance and upgrades (KB-66 / KB-67)
+
+`tools/game-test building_maintenance building_ui repairs rebuild combat_pipeline
+solo_entry local_menus` verifies stable authored IDs across geometry edits,
+Resource save/reload/preflight, serial BP race/tie order, concurrent repairs,
+exclusive upgrade holds, paid pending choice retention/takeover, actual turret
+packets/cadence and enemy function queries, stat maxima, safe multi-actor rebuild,
+Core gating, pause/isolation and reentrant teardown. `building_ui` exercises real
+DEBUG entry, F/LB and E/RB samples, owner-only GUI with another seat moving,
+knockback dismissal, pending destruction/rebuild/departure and queued pad choice.
+
+Run graphical `building_ui` under the documented Xvfb/GL environment with
+`KB_UI_CAPTURE_DIR` to check pixels, control bounds/nonoverlap and save
+`building-paid-choice.png` / `building-debug-core-loss.png`. Repeat `local_menus`,
+`participants`, `stats_pipeline`, `solo_entry`, `ui_contract`, `status_runtime` and
+P03 render/entry/menu regressions, then the clean suite. Final actual results and
+logs live on KB-66/67. Inputs are simulated; human/device checks remain validation.
+[The building contract](../game/gameplay/buildings/README.md) contains field
+semantics, separate controlled/provisional tuning and the short human trial.
+
+KB-66/67 graphical verification (2026-12-26): all **10** checks above passed,
+including focused render/UI repeats after correcting Core-label/rubble overlap.
+Logs and captures: `build/kb66-67-graphics/`; failed/corrected intermediate runs
+are retained on [KB-66](../tickets/history/KB-66.md#verification).
+
+Final clean import/main launch/full suite after the display correction: **39/39**,
+`build/test-logs/tmpigfk25wd`. Both tickets were user-accepted on 2026-12-26.
+
+Clean run without optional playtests also passed **36/36**:
+`build/test-logs/tmp8nptvt9y` (58.1 seconds). Ticket validation: **88 records OK**;
+`git diff --check` passes. Human/hardware and real-client/network checks remain
+unrun; automatic inputs are explicitly simulated.
+
+
+KB-67 charge-feedback playtest fix (2026-12-26): `building_ui` now samples the
+painted charge bar at 50%, exercises release/knockback reset and completion, and
+charges both shipped turrets to 90/180 ticks through actual keyboard/pad adapters.
+Graphical building_ui/render/local_menus pass; captures and logs live in
+`build/kb67-charge-graphics/`. The first pixel check's float-versus-framebuffer
+precision mismatch was corrected. Device input is simulated; human testing remains pending. Full final
+verification is recorded on [KB-67](../tickets/history/KB-67.md#playtest-feedback--upgrade-charge-visibility-2026-12-26).
+
+Charge-feedback fix final clean import/launch/full suite: **39/39 passed**,
+`build/test-logs/tmpxt7ecizo` (64.5 seconds). Final graphical charge capture and
+pixel/reset checks: `build/kb67-charge-graphics/building_ui-final.log`; P03 render
+and local_menus also pass. The user accepted the charge feedback on 2026-12-26; later interface refinement belongs to KB-74.

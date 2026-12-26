@@ -13,6 +13,7 @@ var _register_enemy: Callable
 var _participants: Array[WeakRef] = []
 var _runners: Array
 var _ready := {}
+var _building_ready := {}
 var _attacks: Array[Dictionary] = []
 var _closed := false
 
@@ -71,14 +72,60 @@ func _create(participant: RefCounted, item: Dictionary, tick: int, origin: Vecto
 	if packet == null:
 		return {}
 	var pattern := Pattern.normalized(item.step.weapon.get("pattern", {}))
-	var record := {"packet": packet, "participant": weakref(participant), "participant_id": participant.id.serial,
+	return _record(packet, item, tick, origin, aim, weakref(participant), participant.id.serial,
+		participant.definition.name.to_lower(), pattern, true)
+
+
+func _record(packet: RefCounted, item: Dictionary, tick: int, origin: Vector2, aim: Vector2,
+		participant: WeakRef, participant_id: int, source: String, pattern: Dictionary, follow: bool) -> Dictionary:
+	var record := {"packet": packet, "participant": participant, "participant_id": participant_id, "source": source,
 		"item": item.duplicate(true), "started": tick, "origin": origin, "aim": aim, "pattern": pattern,
-		"hit": {}, "phase": 0.0, "done": false, "projectiles": [], "announced": false, "last_advanced": -1, "follow_source": true}
+		"hit": {}, "phase": 0.0, "done": false, "projectiles": [], "announced": false, "last_advanced": -1, "follow_source": follow}
 	if pattern.kind == "projectile":
 		for angle in pattern.angles:
 			record.projectiles.append({"position": origin, "direction": aim.rotated(deg_to_rad(angle)), "remaining": pattern.pierce, "done": false, "hit": {}})
 	_attacks.append(record)
 	return record
+
+
+func building_deadline(id: String) -> int:
+	return _building_ready.get(id, 0)
+
+
+func set_building_deadline(id: String, tick: int) -> void:
+	_building_ready[id] = tick
+
+
+# Buildings use the same immutable packet, prepare-hit, target registry and retirement
+# as equipment. Their authored gun is an instant nearest-target attack, without a loadout.
+func form_building_hits(tick: int, sources: Array) -> Array[Dictionary]:
+	var hits: Array[Dictionary] = []
+	var context: Context = _context.get_ref()
+	if _closed or context == null or context.closed or context.clock.paused:
+		return hits
+	for source in sources:
+		if not _world.get_ref().buildings.operational(source.id):
+			continue
+		if tick < building_deadline(source.id) or not _statuses.allows(source.status_target, "building_ability") or not _statuses.allows(source.status_target, "attack"):
+			continue
+		var target: CharacterBody2D = Geometry.nearest(_world.get_ref(), source.site, _runners, source.gun.reach)
+		if target == null:
+			continue
+		var packet := _combat.form_attack(source.entity, null, source.gun.damage, source.gun.critical_chance, source.stats)
+		if packet == null:
+			continue
+		_building_ready[source.id] = tick + source.gun.interval
+		_register_enemy.call(target)
+		var origin: Vector2 = source.site.get_center()
+		var aim: Vector2 = origin.direction_to(target.position)
+		var item := {"id": source.id, "instance": 0, "step": {"weapon": source.gun.duplicate(true)}}
+		var record := _record(packet, item, tick, origin, aim, null, 0, source.id, {"kind": "targeted"}, false)
+		record.done = true
+		_hit(record, target, hits) # Capture the target before a fire observer can retire/free it.
+		context.emit_event(&"turret_fired", {"building_id": source.id, "origin": origin, "target": target.ground.hitbox().get_center()})
+		if context.closed or _closed:
+			break
+	return hits
 
 
 func _announce(record: Dictionary) -> void:
@@ -148,15 +195,14 @@ func _hit(record: Dictionary, actor: CharacterBody2D, hits: Array[Dictionary], r
 		return false
 	seen[actor.status_entity.serial] = true
 	record.hit[actor.status_entity.serial] = true # Unique-target summary across a burst.
-	var participant: RefCounted = record.participant.get_ref()
 	hits.append({"kind": "enemy", "target": actor.status_entity, "serial": actor.serial,
-		"participant_id": record.participant_id, "source": participant.definition.name.to_lower() if participant else "weapon",
+		"participant_id": record.participant_id, "source": record.source,
 		"attack": record.packet, "request": request, "weapon_owned": true})
 	return true
 
 
 func _sweep(record: Dictionary, tick: int, hits: Array[Dictionary]) -> void:
-	var participant: RefCounted = record.participant.get_ref()
+	var participant: RefCounted = record.participant.get_ref() if record.participant else null
 	if record.follow_source and (participant == null or not participant.active or not _statuses.allows(participant.status_target, "attack")):
 		record.done = true
 		return
@@ -279,6 +325,7 @@ func shutdown() -> void:
 	_closed = true
 	cancel_attacks()
 	_ready.clear()
+	_building_ready.clear()
 	_participants.clear()
 	_runners = []
 	_register_enemy = Callable()

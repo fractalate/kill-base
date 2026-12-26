@@ -7,6 +7,18 @@ script = ExtResource("1")
 kind = "building"
 id = "urban_japan.barricade"
 data = {
+"upgrades": [
+	{"cost": 75, "hold_ticks": 180, "paths": {
+		"standard": {"label": "Reinforced",
+			"max_hp": 96, "functions": [],
+			"gun": {}}
+	}},
+	{"cost": 120, "hold_ticks": 240, "paths": {
+		"standard": {"label": "Reinforced",
+			"max_hp": 120, "functions": [],
+			"gun": {}}
+	}}
+],
 "functions": [],
 "stats": {"power": 1.0, "mind": 1.0, "luck": 0.0, "armor": 0.0, "resistance": 0.0},
 "hp": 72, "size": Vector2i(48, 12), "sprite": "buildings/barricade",

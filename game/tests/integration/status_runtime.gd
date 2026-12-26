@@ -382,20 +382,20 @@ func _live_gates() -> void:
 	run._resolve_hits()
 	assert(world.hp[turret] == hp and enemy.melee_ready == 0)
 	for rect in run.Content.turrets:
-		run.turret_ready[rect] = run.ticks + 1000
-	run.turret_ready[turret] = 0
+		run.weapons.set_building_deadline(run.get_node("World").buildings.id_at(rect), run.ticks + 1000)
+	run.weapons.set_building_deadline(run.get_node("World").buildings.id_at(turret), 0)
 	var building_gate := _gate(run, run.building_status_targets[turret], ["building_ability"], 2)
 	p.swing_ready = run.ticks + 1000
 	q.swing_ready = run.ticks + 1000
 	run._attacks()
-	assert(run.turret_ready[turret] == 0)
+	assert(run.weapons.building_deadline(run.get_node("World").buildings.id_at(turret)) == 0)
 	fixture.step()
 	await physics_frame
-	assert(enemy.position == initial_enemy and run.turret_ready[turret] == 0)
+	assert(enemy.position == initial_enemy and run.weapons.building_deadline(run.get_node("World").buildings.id_at(turret)) == 0)
 	fixture.step() # Restrictions expire before movement/attacks/contact/building operation.
 	await physics_frame
 	assert(not enemy_gate.remove() and not building_gate.remove())
-	assert(run.statuses.allows(target, "move") and run.turret_ready[turret] > run.ticks)
+	assert(run.statuses.allows(target, "move") and run.weapons.building_deadline(run.get_node("World").buildings.id_at(turret)) > run.ticks)
 	# Position explicitly for contact after normal movement/targeting; preserve per-pair cooldowns.
 	enemy.position = initial_enemy
 	p.actor.place(point + Vector2(18, 0))

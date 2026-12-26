@@ -37,6 +37,28 @@ corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
+[sub_resource type="StyleBoxFlat" id="UpgradeChargePanel"]
+content_margin_left = 8.0
+content_margin_top = 6.0
+content_margin_right = 8.0
+content_margin_bottom = 6.0
+bg_color = Color(0.04, 0.07, 0.12, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.4, 0.8, 1, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="UpgradeChargeBackground"]
+bg_color = Color(0.16, 0.23, 0.32, 1)
+
+[sub_resource type="StyleBoxFlat" id="UpgradeChargeFill"]
+bg_color = Color(0.4, 0.8, 1, 1)
+
 [resource]
 default_font_size = 22
 Button/colors/font_color = Color(0.91, 0.95, 1, 1)
@@ -58,3 +80,14 @@ MenuHint/colors/font_color = Color(0.72, 0.79, 0.85, 1)
 MenuHint/font_sizes/font_size = 18
 PanelContainer/styles/panel = SubResource("Panel")
 VBoxContainer/constants/separation = 10
+UpgradeCharge/base_type = &"ProgressBar"
+UpgradeCharge/styles/background = SubResource("UpgradeChargeBackground")
+UpgradeCharge/styles/fill = SubResource("UpgradeChargeFill")
+UpgradeChargePanel/base_type = &"PanelContainer"
+UpgradeChargePanel/styles/panel = SubResource("UpgradeChargePanel")
+UpgradeChargeHeading/base_type = &"Label"
+UpgradeChargeHeading/font_sizes/font_size = 16
+UpgradeChargeHeading/colors/font_color = Color(0.4, 0.8, 1, 1)
+UpgradeChargeHint/base_type = &"Label"
+UpgradeChargeHint/font_sizes/font_size = 13
+UpgradeChargeHint/colors/font_color = Color(0.91, 0.95, 1, 1)
