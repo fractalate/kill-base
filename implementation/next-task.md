@@ -11,6 +11,17 @@ necessary integration and planned verification. The ticket is still **blocked
 on the status-policy answer requested in chat**; do not treat preparation or
 silence as approval. No next-batch implementation has started.
 
+## Confirmed effect model
+
+The user clarified that each target has a collection of independent effect
+instances. Defenders, enemies and buildings share this mechanism. Each entry has
+its own source, strength and lifetime/periodic behavior; same-type effects
+interact through explicit rules such as Chill's Freeze threshold. Preserve
+accepted explicit stacking policies and run/participant ownership. The producer's
+application cooldown is separate from an existing effect's ticking and expiry.
+KB-52 records the clarification and the corresponding verification criteria.
+This does not approve the proposed spread interval below.
+
 ## Policy to settle before implementation
 
 Proposed editable provisional rules: per source-instance/target/effect application
@@ -23,7 +34,8 @@ starting. Keep all unrelated policy/tuning blockers intact.
 ## Continuation prompt (after resolving the policy gate)
 
 > Do the next thing: deliver the complete Burning/Chill/Freeze batch prepared
-> on KB-52, using its recorded policy decision. Include explicit application
+> on KB-52, using its recorded policy decision and confirmed per-target
+> independent-effect collection model. Include explicit application
 > eligibility/chance/cooldown, independently timed attributed Burning, physical
 > contact-only fire spread and captured-duration Freeze with ignored Chill while
 > frozen. Reuse the accepted status/Combat/StatSet/casualty/phase owners. Include
