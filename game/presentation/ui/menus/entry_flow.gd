@@ -13,6 +13,8 @@ const Participant := preload("res://gameplay/defenders/participant.gd")
 @export var defender_screen: Screen
 @export var configure_screen: Screen
 @export var debug_screen: Screen
+@export var profile_screen: Screen
+@export var profile_demo: Resource
 @export var debug_pause_screen: Screen
 @export var building_screen: Screen
 @export var building_policy: Resource
@@ -44,13 +46,14 @@ var _menu_participant: Participant
 
 func screens() -> Array:
 	return [launcher, setting_screen, map_screen, defender_screen, configure_screen,
-		debug_screen, debug_pause_screen, pause_screen, building_screen]
+		debug_screen, profile_screen, debug_pause_screen, pause_screen, building_screen]
 
 
 func setup() -> void:
 	draft.initialize(catalog)
 	pad = not Input.get_connected_joypads().is_empty()
 	pause_flow = pause_policy.duplicate(true)
+	profile_demo = profile_demo.duplicate(true)
 	for screen in screens():
 		screen.action_requested.connect(_on_action)
 	_configured = true
@@ -68,6 +71,7 @@ func _row(action: StringName, label: String, payload: Dictionary = {}) -> Dictio
 func _active_screen() -> Screen:
 	return {&"main": launcher, &"setting": setting_screen, &"map": map_screen,
 		&"defender": defender_screen, &"configure": configure_screen, &"debug": debug_screen,
+		&"profile_demo": profile_screen,
 		&"pause": pause_screen, &"defeat": pause_screen,
 		&"building": building_screen, &"debug_pause": debug_pause_screen, &"debug_defeat": debug_pause_screen}.get(router.screen)
 
@@ -90,6 +94,8 @@ func _present() -> void:
 	var model := {"hint": _hint(), "focus_context": router.screen}
 	var choices: Array = []
 	match router.screen:
+		&"profile_demo":
+			model.merge(profile_demo.model(), true)
 		&"building":
 			var record: Dictionary = run.get_node("World").buildings.snapshot(_building_id)
 			model.heading = "P%d • %s • Level %d" % [_menu_participant.round_number, _building_id, record.level]
@@ -290,6 +296,12 @@ func _execute(effect: StringName, payload: Dictionary) -> bool:
 			debug_run = false
 			_resume()
 		&"open_debug": router.visit(&"debug")
+		&"open_profile_demo":
+			profile_demo.open()
+			router.visit(&"profile_demo")
+		&"profile_new_pair", &"profile_award_a", &"profile_award_b", &"profile_retry", &"profile_reload", \
+		&"profile_preferences", &"profile_interrupt", &"profile_recover", &"profile_reset":
+			return profile_demo.handle(effect)
 		&"launch_scenario":
 			var index: int = payload.get("index", -1)
 			if index < 0 or index >= modes.size():
@@ -357,6 +369,8 @@ func _hint() -> String:
 	var hint := "A / ×   Select" if pad else "Enter   Select"
 	if router.screen != &"main":
 		hint += "      B / ○   Back" if pad else "      Esc   Back"
+	if router.screen == &"profile_demo" and not profile_demo.status.is_empty():
+		hint = profile_demo.status + "\n" + hint
 	return hint
 
 

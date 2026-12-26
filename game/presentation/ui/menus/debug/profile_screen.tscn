@@ -1,0 +1,126 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://presentation/ui/menus/shared/menu_screen.gd" id="1"]
+[ext_resource type="Theme" path="res://presentation/ui/menus/shared/menu_theme.tres" id="2"]
+[ext_resource type="Resource" path="res://presentation/ui/menus/debug/profile_focus.tres" id="3"]
+[ext_resource type="PackedScene" path="res://presentation/ui/menus/debug/scenario_button.tscn" id="4"]
+
+[node name="ProfileScreen" type="Control" node_paths=PackedStringArray("heading", "details", "hint", "panel")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2")
+script = ExtResource("1")
+heading = NodePath("Center/Panel/Content/Heading")
+details = NodePath("Center/Panel/Content/Details")
+hint = NodePath("Center/Panel/Content/Hint")
+panel = NodePath("Center/Panel")
+focus_policy = ExtResource("3")
+
+[node name="Shade" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.025, 0.04, 0.1, 0.72)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(1160, 0)
+layout_mode = 2
+
+[node name="Content" type="VBoxContainer" parent="Center/Panel"]
+layout_mode = 2
+
+[node name="Heading" type="Label" parent="Center/Panel/Content"]
+layout_mode = 2
+theme_type_variation = &"MenuHeading"
+text = "DEBUG • Local profile"
+horizontal_alignment = 1
+
+[node name="Details" type="Label" parent="Center/Panel/Content"]
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+theme_type_variation = &"MenuDetails"
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Choices" type="GridContainer" parent="Center/Panel/Content"]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 3
+
+[node name="Actions" type="VBoxContainer" parent="Center/Panel/Content"]
+layout_mode = 2
+
+[node name="Hint" type="Label" parent="Center/Panel/Content"]
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+theme_type_variation = &"MenuHint"
+text = "Enter   Select"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Back" parent="Center/Panel/Content/Actions" instance=ExtResource("4")]
+layout_mode = 2
+text = "Back"
+action = &"cancel"
+
+[node name="NewPair" parent="Center/Panel/Content/Choices" instance=ExtResource("4")]
+layout_mode = 2
+text = "New receipt pair"
+action = &"profile_new_pair"
+
+[node name="AwardA" parent="Center/Panel/Content/Choices" instance=ExtResource("4")]
+layout_mode = 2
+text = "Award participant 1"
+action = &"profile_award_a"
+
+[node name="AwardB" parent="Center/Panel/Content/Choices" instance=ExtResource("4")]
+layout_mode = 2
+text = "Award participant 2"
+action = &"profile_award_b"
+
+[node name="Retry" parent="Center/Panel/Content/Choices" instance=ExtResource("4")]
+layout_mode = 2
+text = "Retry last receipt"
+action = &"profile_retry"
+
+[node name="Reload" parent="Center/Panel/Content/Choices" instance=ExtResource("4")]
+layout_mode = 2
+text = "Reload from disk"
+action = &"profile_reload"
+
+[node name="Preferences" parent="Center/Panel/Content/Choices" instance=ExtResource("4")]
+layout_mode = 2
+text = "Save sample preferences"
+action = &"profile_preferences"
+
+[node name="Interrupt" parent="Center/Panel/Content/Choices" instance=ExtResource("4")]
+layout_mode = 2
+text = "Interrupt next award"
+action = &"profile_interrupt"
+
+[node name="Recover" parent="Center/Panel/Content/Choices" instance=ExtResource("4")]
+layout_mode = 2
+text = "Recover from backup"
+action = &"profile_recover"
+
+[node name="Reset" parent="Center/Panel/Content/Choices" instance=ExtResource("4")]
+layout_mode = 2
+text = "Reset demonstration"
+action = &"profile_reset"

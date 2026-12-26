@@ -77,6 +77,11 @@ text = "Enter   Select"
 horizontal_alignment = 1
 autowrap_mode = 2
 
+[node name="LocalProfile" parent="Center/Panel/Content/Actions" instance=ExtResource("4")]
+layout_mode = 2
+text = "Local profile • isolated demonstration"
+action = &"open_profile_demo"
+
 [node name="Back" parent="Center/Panel/Content/Actions" instance=ExtResource("4")]
 layout_mode = 2
 text = "Back"

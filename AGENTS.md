@@ -14,6 +14,11 @@ engineering judgment for routine choices, and continue unaffected work when a
 material product decision needs clarification. Avoid adding unrelated work just
 to increase batch size.
 
+For each delivered batch, explain its purpose in one plain-language sentence
+and give a very brief manual test (roughly three steps) with visible expected
+results. Explain developer-only checks as such; avoid assuming knowledge of
+internal systems.
+
 After the user accepts a batch, record the acceptance, close only the accepted
 records, and refresh the prepared next task for the next coherent chunk. A request
 to prepare the next prompt does not itself request implementation of that batch.

@@ -1,5 +1,31 @@
 # Game fixtures and measurements
 
+## Durable local profiles (KB-76)
+
+`tools/game-test --list profile` discovers `profile_storage` and `profile_ui`.
+The [profile contract](local-profiles.md) documents schema/API, local filesystem
+and single-writer limits, migration/recovery precedence and authoring owners.
+Storage checks use temporary paths, controlled purchases/receipts and genuinely
+fresh/killed Godot processes. GUI checks enter the real main/DEBUG page with
+simulated keyboard/controller/mouse input, save/reload/retry/recover, change a
+saved scene/Theme/focus and an authored receipt value, and check gameplay/stat
+isolation and cleanup. Actual device progression stays unchanged.
+
+```sh
+tools/game-test profile_storage profile_ui
+tools/game-test --no-playtests profile_storage profile_ui solo_entry
+KB_UI_CAPTURE_DIR="$PWD/build/kb76-graphics" xvfb-run -a build/godot --display-driver x11 --path game --fixed-fps 60 --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/integration/profile_ui.gd
+```
+
+2026-12-26: final clean import/launch and **41/41** checks passed
+(`build/test-logs/tmpcnbgchdx/`); **3/3** focused checks without optional playtests
+passed (`build/test-logs/tmpmmj7or_9/`). **5/5** graphical checks passed:
+`profile_ui`, `solo_entry`, `ui_contract`, `local_menus`, `stats_pipeline`.
+The profile GUI was repeated after its final status-navigation fix. Logs and
+inspected captures are in `build/kb76-graphics/`. All automated input is
+simulated; human playtest/physical controller validation remains pending on
+[KB-76](../tickets/history/KB-76.md).
+
 ## Environment
 
 Use **Godot 4.8 stable** (verified here with `4.8.stable.official.6b1d9928d`)

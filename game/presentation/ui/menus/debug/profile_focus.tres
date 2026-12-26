@@ -1,0 +1,6 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+[ext_resource type="Script" path="res://presentation/ui/menus/shared/focus_policy.gd" id="1"]
+[resource]
+script = ExtResource("1")
+order = Array[StringName]([&"profile_new_pair", &"profile_award_a", &"profile_award_b", &"profile_retry", &"profile_reload", &"profile_preferences", &"profile_interrupt", &"profile_recover", &"profile_reset", &"cancel"])
+initial = &"profile_new_pair"

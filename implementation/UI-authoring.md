@@ -12,6 +12,11 @@ controls, focus policy and Theme live in `shared/`; `entry_flow.gd` and
 `menu_router.gd` coordinate the journey at the root. The
 [menu folder index](../game/presentation/ui/menus/README.md) links to each owner.
 
+The isolated local-profile DEBUG page uses `debug/profile_screen.tscn`,
+`debug/profile_focus.tres` and `debug/profile_demo.gd`/`.tres`. Its storage and
+fixture authoring contract is [local-profiles.md](local-profiles.md). It follows
+the same scene/Theme/focus/semantic-action boundaries as the other screens.
+
 | Change | Edit |
 | --- | --- |
 | Remove a button, change its label, move it into another Container | **Only the screen scene**, e.g. `pause/pause_screen.tscn` |
