@@ -7,7 +7,7 @@ controls. Authored buttons and generated catalog lists use separate paths.
 ## Common edits
 
 All paths here are under `game/presentation/ui/menus/`. Screens and their focus
-Resources are grouped by flow: `main/`, `solo/`, `pause/`, `buildings/` and `debug/`. Reusable
+Resources are grouped by flow: `main/`, `solo/`, `pause/`, `buildings/`, `options/` and `debug/`. Reusable
 controls, focus policy and Theme live in `shared/`; `entry_flow.gd` and
 `menu_router.gd` coordinate the journey at the root. The
 [menu folder index](../game/presentation/ui/menus/README.md) links to each owner.
@@ -200,8 +200,9 @@ Delete **Start** only in `solo/defender_screen.tscn`: repeated rendering leaves 
 absent, emits one missing-state warning, and never starts gameplay. Configure
 Run and Back still work. `solo_entry` saves/reloads this edit with rearranged
 controls; `ui_contract` retains the independent Theme/focus/Back/handler checks.
-The current seed control is functional; difficulty/Endless, results, Store,
-Options and Multiplayer dependencies remain explicit in the current handoff.
+The current seed control is functional; difficulty/Endless, results, Store
+and Multiplayer dependencies remain explicit in the current handoff. Ordinary Options
+now has its own authored screen; see below.
 
 
 The user accepted the KB-79 solo-entry/DEBUG slice and menu folder organization
@@ -214,3 +215,24 @@ KB-54 adds shipped Rin through existing catalog choices and optional two-actor
 DEBUG scenarios without edits to menu scenes, Theme, focus or routes. HUD HP/XP
 now use the detached primary participant model; other actor bars/labels and
 swings use their own participant. See [KB-54 handoff](KB-54-handoff.md).
+
+## Options authoring (KB-79)
+
+`options/options_screen.tscn` owns the display-name LineEdit, labels and static
+Fullscreen/Save/Retry loading/Cancel controls. Its `name_field` Inspector reference
+is independent of the field's node name/parent. `options/options_focus.tres` orders
+`display_name`, `toggle_fullscreen`, `save_options`, `reload_options`, `cancel`;
+missing controls are skipped. Delete or reparent a button in the scene alone.
+The shared Theme owns LineEdit styling as well as existing buttons.
+
+`options/options_screen.gd` only adapts text/focus to semantic actions and detached
+presentation. `options/name_field.gd` adds semantic `action` and eligibility for
+the shared focus policy. `MenuScreen.focus_controls` is the extension point for
+non-button fields; `all_buttons`/`button_for` retain their button-only meaning.
+A text refresh keeps editing focus/caret; Enter advances along the authored order.
+Routes and Cancel/Back semantics remain in `menu_router.gd`; `entry_flow.gd` owns
+the draft and invokes the shared application profile owner. Domain persistence,
+validation and window application never live in the scene/focus/view adapter.
+See [local-profiles.md](local-profiles.md#ordinary-options-kb-79) for the complete
+save/load/failure contract. `tools/game-test options_ui` tests this actual journey
+and saved scene-only deletion/rearrangement plus independent Theme/focus edits.

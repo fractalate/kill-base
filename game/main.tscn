@@ -16,8 +16,13 @@
 [ext_resource type="PackedScene" path="res://presentation/ui/menus/debug/profile_screen.tscn" id="13"]
 [ext_resource type="Resource" path="res://presentation/ui/menus/debug/profile_demo.tres" id="14"]
 
-[node name="Main" type="Node" node_paths=PackedStringArray("launcher", "setting_screen", "map_screen", "defender_screen", "configure_screen", "debug_screen", "profile_screen", "debug_pause_screen", "pause_screen", "building_screen", "menu_layer")]
+[ext_resource type="PackedScene" path="res://presentation/ui/menus/options/options_screen.tscn" id="15"]
+[ext_resource type="Script" path="res://core/persistence/device_profile.gd" id="16"]
+
+[node name="Main" type="Node" node_paths=PackedStringArray("device_profile", "options_screen", "launcher", "setting_screen", "map_screen", "defender_screen", "configure_screen", "debug_screen", "profile_screen", "debug_pause_screen", "pause_screen", "building_screen", "menu_layer")]
 script = ExtResource("1")
+device_profile = NodePath("DeviceProfile")
+options_screen = NodePath("Menu/OptionsScreen")
 launcher = NodePath("Menu/MainScreen")
 setting_screen = NodePath("Menu/SettingScreen")
 map_screen = NodePath("Menu/MapScreen")
@@ -65,3 +70,9 @@ visible = false
 
 [node name="BuildingScreen" parent="Menu" instance=ExtResource("11")]
 visible = false
+
+[node name="OptionsScreen" parent="Menu" instance=ExtResource("15")]
+visible = false
+
+[node name="DeviceProfile" type="Node" parent="."]
+script = ExtResource("16")

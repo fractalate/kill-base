@@ -5,8 +5,11 @@ const Screen := preload("res://presentation/ui/menus/shared/menu_screen.gd")
 const Router := preload("res://presentation/ui/menus/menu_router.gd")
 const PauseFlow := preload("res://presentation/ui/menus/pause/pause_flow.gd")
 const Draft := preload("res://presentation/ui/menus/solo/solo_draft.gd")
+const DeviceProfile := preload("res://core/persistence/device_profile.gd")
 const Participant := preload("res://gameplay/defenders/participant.gd")
 
+@export var device_profile: DeviceProfile
+@export var options_screen: Screen
 @export var launcher: Screen
 @export var setting_screen: Screen
 @export var map_screen: Screen
@@ -35,6 +38,7 @@ var router := Router.new()
 var pause_flow: PauseFlow
 var feedback := ""
 var configure_seed := 1
+var options_draft := {}
 var debug_run := false
 var _configured := false
 var _building_id := ""
@@ -45,11 +49,12 @@ var _menu_participant: Participant
 
 
 func screens() -> Array:
-	return [launcher, setting_screen, map_screen, defender_screen, configure_screen,
+	return [options_screen, launcher, setting_screen, map_screen, defender_screen, configure_screen,
 		debug_screen, profile_screen, debug_pause_screen, pause_screen, building_screen]
 
 
 func setup() -> void:
+	device_profile.initialize()
 	draft.initialize(catalog)
 	pad = not Input.get_connected_joypads().is_empty()
 	pause_flow = pause_policy.duplicate(true)
@@ -69,7 +74,7 @@ func _row(action: StringName, label: String, payload: Dictionary = {}) -> Dictio
 
 
 func _active_screen() -> Screen:
-	return {&"main": launcher, &"setting": setting_screen, &"map": map_screen,
+	return {&"options": options_screen, &"main": launcher, &"setting": setting_screen, &"map": map_screen,
 		&"defender": defender_screen, &"configure": configure_screen, &"debug": debug_screen,
 		&"profile_demo": profile_screen,
 		&"pause": pause_screen, &"defeat": pause_screen,
@@ -94,6 +99,16 @@ func _present() -> void:
 	var model := {"hint": _hint(), "focus_context": router.screen}
 	var choices: Array = []
 	match router.screen:
+		&"options":
+			model.heading = "Options"
+			model.details = "Save to keep these settings after closing. Cancel / Back discards edits."
+			model.preferences = options_draft
+			model.available = device_profile.available
+			model.action_states = {
+				&"toggle_fullscreen": {"label": "Fullscreen: On" if options_draft.get("fullscreen", false) else "Fullscreen: Off", "enabled": device_profile.available},
+				&"save_options": {"enabled": device_profile.available},
+				&"reload_options": {"visible": device_profile.needs_reload},
+			}
 		&"profile_demo":
 			model.merge(profile_demo.model(), true)
 		&"building":
@@ -111,7 +126,7 @@ func _present() -> void:
 			model.hint = "Move to leave • Hold F / LB nearby to return • Esc / B choose later"
 		&"main":
 			model.heading = "Kill Base"
-			model.details = "Single Player is available offline.\nMultiplayer, Store and Options are not available in this build."
+			model.details = "Single Player is available offline.\nMultiplayer and Store are not available in this build."
 		&"setting", &"map", &"defender":
 			var entries: Array
 			var action: StringName
@@ -268,6 +283,19 @@ func _execute(effect: StringName, payload: Dictionary) -> bool:
 			if _building_command_sequence != 0:
 				return false
 			_building_command_sequence = run.context.enqueue(command)
+		&"options":
+			options_draft = device_profile.preferences()
+			router.visit(&"options")
+		&"edit_display_name":
+			device_profile.clear_edit_feedback()
+			options_draft.display_name = payload.get("value", "")
+		&"toggle_fullscreen":
+			device_profile.clear_edit_feedback()
+			options_draft.fullscreen = not options_draft.fullscreen
+		&"save_options": return device_profile.save_preferences(options_draft)
+		&"reload_options":
+			device_profile.reload()
+			options_draft = device_profile.preferences()
 		&"single_player":
 			router.visit(&"setting" if catalog.setting_choices().size() != 1 else _selection_destination())
 		&"pick_setting":
@@ -289,7 +317,11 @@ func _execute(effect: StringName, payload: Dictionary) -> bool:
 		&"apply_config":
 			draft.seed = configure_seed
 			router.back()
-		&"back": router.back()
+		&"back":
+			if router.screen == &"options":
+				options_draft.clear()
+				device_profile.clear_edit_feedback()
+			router.back()
 		&"start":
 			if not _new_run():
 				return false
@@ -369,6 +401,8 @@ func _hint() -> String:
 	var hint := "A / ×   Select" if pad else "Enter   Select"
 	if router.screen != &"main":
 		hint += "      B / ○   Back" if pad else "      Esc   Back"
+	if router.screen in [&"main", &"options"] and not device_profile.status.is_empty():
+		hint = device_profile.status + "\n" + hint
 	if router.screen == &"profile_demo" and not profile_demo.status.is_empty():
 		hint = profile_demo.status + "\n" + hint
 	return hint

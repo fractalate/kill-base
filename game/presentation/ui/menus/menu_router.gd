@@ -2,7 +2,8 @@ extends RefCounted
 
 # Screen policy is independent of controls. Only successful effects commit routes.
 const ROUTES := {
-	&"main": {&"single_player": &"single_player", &"open_debug": &"open_debug", &"quit": &"quit"},
+	&"options": {&"edit_display_name": &"edit_display_name", &"toggle_fullscreen": &"toggle_fullscreen", &"save_options": &"save_options", &"reload_options": &"reload_options", &"cancel": &"back"},
+	&"main": {&"options": &"options", &"single_player": &"single_player", &"open_debug": &"open_debug", &"quit": &"quit"},
 	&"setting": {&"pick_setting": &"pick_setting", &"cancel": &"back"},
 	&"map": {&"pick_map": &"pick_map", &"cancel": &"back"},
 	&"defender": {&"pick_defender": &"pick_defender", &"configure": &"configure", &"start": &"start", &"cancel": &"back"},

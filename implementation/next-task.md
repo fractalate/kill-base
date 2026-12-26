@@ -1,41 +1,52 @@
-# Prepared next task: settings that survive closing the game
+# Prepared next task: playable Burning, Chill and Freeze
 
-[KB-76](../tickets/history/KB-76.md) is **user-accepted and Done** as of 2026-12-26.
-Its developer demonstration checked that progress saves correctly and a reward
-is paid only once. [KB-35](../tickets/history/KB-35.md) remains open for rewards/Store.
+The ordinary Options chunk in [KB-79](../tickets/history/KB-79.md) is
+**user-accepted on 2026-12-26** (“looks good! done. prepare the next thing”).
+KB-79/36 remain open for their separate Store/network/lifecycle/results work.
+No whole ticket closes from this partial acceptance.
 
-The next coherent ready chunk is the **ordinary Options journey** within
-[KB-79](../tickets/history/KB-79.md). Its prepared-chunk section records the scope,
-observable criteria, existing code and remaining owners. This preparation does
-not start implementation or claim that full KB-79 is ready for closure.
+The next recommended coherent batch is [KB-52](../tickets/history/KB-52.md).
+Its prepared-batch section records inspected code, observable combined outcomes,
+necessary integration and planned verification. The ticket is still **blocked
+on the status-policy answer requested in chat**; do not treat preparation or
+silence as approval. No next-batch implementation has started.
 
-## Continuation prompt
+## Policy to settle before implementation
 
-> Do the next thing: deliver the complete local Options journey prepared on
-> KB-79. Enable Options on the normal main menu, let me edit and save the supported
-> display name/fullscreen settings, apply the actual window mode, and restore
-> saved settings after closing/relaunching. Include Save/Cancel/Back, clear
-> validation/storage feedback, one shared production profile owner, and preserved
-> editable scene/Theme/focus/semantic-flow boundaries. Keep the DEBUG profile
-> isolated and preserve unrelated progression/receipt/endpoint fields. Verify
-> real input/GUI and relaunch/window behavior, finish with the clean suite, and
-> leave the delivered chunk awaiting my validation.
+Proposed editable provisional rules: per source-instance/target/effect application
+cooldown; sustained eligible contact retries fire spread every 60 authority ticks;
+each effect explicitly configures its contact capability gate. Freeze's contact
+suppression is already required by the design; full named Stun behavior remains
+KB-53. Record the user's answer on KB-52 and update its blocker metadata before
+starting. Keep all unrelated policy/tuning blockers intact.
 
-Read [local-profiles.md](local-profiles.md) and [UI-authoring.md](UI-authoring.md).
-Current `main/main_screen.tscn` disables Options; `entry_flow.gd` and
-`menu_router.gd` have no normal Options route or application profile owner.
-KB-76 stores the two preferences but does not apply window behavior. Inspect
-these actual seams before choosing the implementation; no Options fixture exists
-yet. The ticket records planned verification without claiming it has run.
+## Continuation prompt (after resolving the policy gate)
 
-Keep the accepted solo/DEBUG journey intact. Full KB-79 still needs KB-78 Store,
-KB-86 networking/local-party/lobby, KB-71 lifecycle/configuration and KB-75 results.
-Those integrations and their policy/tuning prerequisites remain separate; an
-Options-only acceptance must not close KB-79 or KB-36.
+> Do the next thing: deliver the complete Burning/Chill/Freeze batch prepared
+> on KB-52, using its recorded policy decision. Include explicit application
+> eligibility/chance/cooldown, independently timed attributed Burning, physical
+> contact-only fire spread and captured-duration Freeze with ignored Chill while
+> frozen. Reuse the accepted status/Combat/StatSet/casualty/phase owners. Include
+> the functional solo fire-spread run modifier with transactional Configure
+> Apply/Cancel/Back and frozen Start configuration, plus an authored side DEBUG
+> demonstration of the real services. Preserve the accepted ordinary Options,
+> solo and generic status journeys and the scene/Theme/focus/semantic-flow boundary.
+> Verify real GUI/input, graphical effects, timers/contact/source-removal/isolation
+> and optional-debug removal, finish with the clean full suite, and leave the
+> delivered batch awaiting my validation. Do not stop after a helper prerequisite.
 
-## Brief test to include at delivery
+Read the existing [status contract](../game/gameplay/status/README.md),
+[combat contract](../game/gameplay/combat/README.md),
+[KB-51 handoff](KB-51-handoff.md) and [UI authoring contract](UI-authoring.md).
+KB-52 names actual seams and the currently absent consumers; inspect those
+rather than inventing APIs from older proposed paths.
 
-Purpose: the game remembers your settings after closing.
-1. Open Options, change the name/fullscreen setting, and save.
-2. Quit and reopen; expect the saved settings.
-3. Change them, cancel, and reopen Options; expect the previous saved values.
+Purpose: fire and ice have visible, independently timed gameplay effects.
+1. Start the named-effects DEBUG fire-pit case; expect stacking damage that stops
+   when both burn contributions expire.
+2. Run staggered Chill; expect Freeze at 3 seconds and thaw at 13 despite late Chill.
+3. Compare touching/separated targets and the Defender spread option off/on;
+   expect only eligible touching recipients to ignite.
+
+KB-53's other statuses, broader content tuning and full KB-27 acceptance remain
+separate. New named-effect checks above are planned, not existing or run fixtures.

@@ -13,7 +13,7 @@ func apply(buttons: Array, preferred: StringName = &"", state: StringName = &"")
 		var second := _rank(b.action)
 		return first < second if first != second else buttons.find(a) < buttons.find(b))
 	for i in eligible.size():
-		var button: Button = eligible[i]
+		var button: Control = eligible[i]
 		var previous: NodePath = button.get_path_to(eligible[posmod(i - 1, eligible.size())])
 		var following: NodePath = button.get_path_to(eligible[(i + 1) % eligible.size()])
 		button.focus_neighbor_top = previous

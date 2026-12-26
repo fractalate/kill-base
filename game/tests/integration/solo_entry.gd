@@ -49,9 +49,10 @@ func _test() -> void:
 		root.add_child(main)
 		await process_frame
 		assert(main.router.screen == &"main" and main.run == null)
-		assert(catalog.resolutions == 0 and main.get_child_count() == 1)
+		assert(catalog.resolutions == 0)
 		assert(main.launcher.button_for(&"launch_scenario") == null)
-		for action in [&"store", &"options", &"multiplayer"]:
+		assert(not main.launcher.button_for(&"options").disabled)
+		for action in [&"store", &"multiplayer"]:
 			assert(main.launcher.button_for(action).disabled)
 		await _layout(main.launcher, "main")
 		# Accept on fresh launch selects Single Player, then the real two-map chooser.

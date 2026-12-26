@@ -88,9 +88,8 @@ disabled = true
 
 [node name="Options" parent="Center/Panel/Content/Actions" instance=ExtResource("4")]
 layout_mode = 2
-text = "Options — unavailable"
+text = "Options"
 action = &"options"
-disabled = true
 
 [node name="Quit" parent="Center/Panel/Content/Actions" instance=ExtResource("4")]
 layout_mode = 2

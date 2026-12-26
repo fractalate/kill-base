@@ -59,7 +59,25 @@ bg_color = Color(0.16, 0.23, 0.32, 1)
 [sub_resource type="StyleBoxFlat" id="UpgradeChargeFill"]
 bg_color = Color(0.4, 0.8, 1, 1)
 
+[sub_resource type="StyleBoxFlat" id="FieldFocus"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.74118, 0.31765, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
 [resource]
+LineEdit/colors/font_color = Color(0.91, 0.95, 1, 1)
+LineEdit/colors/caret_color = Color(1, 0.74118, 0.31765, 1)
+LineEdit/font_sizes/font_size = 24
+LineEdit/styles/normal = SubResource("Button")
+LineEdit/styles/read_only = SubResource("Button")
+LineEdit/styles/focus = SubResource("FieldFocus")
 default_font_size = 22
 Button/colors/font_color = Color(0.91, 0.95, 1, 1)
 Button/colors/font_focus_color = Color(0.04, 0.07, 0.12, 1)

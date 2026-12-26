@@ -26,7 +26,7 @@ func _show_content_errors(problems: PackedStringArray) -> void:
 	launcher.action_requested.connect(_on_action)
 	launcher.present({"heading": "Content errors", "details": "\n".join(problems),
 		"hint": "Fix the listed pack files and relaunch.",
-		"action_states": {&"single_player": {"enabled": false}, &"open_debug": {"enabled": false}}})
+		"action_states": {&"single_player": {"enabled": false}, &"options": {"enabled": false}, &"open_debug": {"enabled": false}}})
 
 
 func _new_run(mode: Script = null) -> bool:

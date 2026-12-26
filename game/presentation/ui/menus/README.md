@@ -7,6 +7,7 @@ Scenes and their focus Resources live together by player flow:
 | --- | --- |
 | [main/](main/) | Main menu and its side DEBUG entry |
 | [solo/](solo/) | Setting, map, Defender and Configure Run screens; retained solo draft |
+| [options/](options/) | Display name/fullscreen editing, text adapter and focus order |
 | [pause/](pause/) | Ordinary Pause/defeat screen, focus and Back policy |
 | [buildings/](buildings/) | Live paid specialization choices, focus and semantic Back policy |
 | [debug/](debug/) | DEBUG list, diagnostic Pause/defeat screen and isolated local-profile demonstration |

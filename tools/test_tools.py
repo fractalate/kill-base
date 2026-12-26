@@ -109,6 +109,8 @@ class Tools(unittest.TestCase):
         tests.mkdir(parents=True)
         (tests / "example.gd").write_text("extends SceneTree\n")
         (tests / "preview.gd").write_text("extends Node2D\n")
+        (tests / "support").mkdir()
+        (tests / "support/process.gd").write_text("extends SceneTree\n")
         engine = self.root / "engine"
         engine.write_text('#!/bin/sh\ncase "$*" in *--script*) echo "SCRIPT ERROR: broken";; esac\n')
         engine.chmod(0o755)

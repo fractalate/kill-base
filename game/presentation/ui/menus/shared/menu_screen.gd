@@ -69,7 +69,7 @@ func present(model: Dictionary, preferred_focus: StringName = &"") -> void:
 		choices_container.add_child(button)
 		button.action_requested.connect(_forward)
 		_choices.append(button)
-	focus_policy.apply(all_buttons(), preferred_focus, model.get("focus_context", &""))
+	focus_policy.apply(focus_controls(), preferred_focus, model.get("focus_context", &""))
 	var target := button_for(retained_action, retained_payload) if retained_action != &"" else null
 	if target == null and model.has("selected_payload"):
 		for button in _choices:
@@ -77,6 +77,10 @@ func present(model: Dictionary, preferred_focus: StringName = &"") -> void:
 				target = button
 	if target and target.is_visible_in_tree() and not target.disabled:
 		target.grab_focus()
+
+
+func focus_controls() -> Array:
+	return all_buttons()
 
 
 func all_buttons() -> Array:

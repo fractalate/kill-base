@@ -1,5 +1,33 @@
 # Game fixtures and measurements
 
+## Ordinary Options (KB-79)
+
+`tools/game-test --list options` discovers `options_ui`. It exercises the ordinary
+main → Options journey using actual GUI dispatch with simulated keyboard/text,
+controller and mouse, Save/Cancel/Escape/B, invalid-name/storage/uncertain-commit
+feedback, recovery/rejected loads, unrelated-field preservation, DEBUG isolation,
+authored scene/Theme/focus edits and fresh Godot application processes. The
+[profile contract](local-profiles.md#ordinary-options-kb-79) identifies the writer,
+window behavior and field-to-consumer trace. Input is simulated; human acceptance
+and physical-device validation are not implied. The user accepted this Options chunk
+on 2026-12-26; that does not claim a physical-device test.
+
+```sh
+tools/game-test options_ui solo_entry ui_contract profile_ui
+XDG_DATA_HOME="$PWD/build/options-graphics/userdata" KB_UI_CAPTURE_DIR="$PWD/build/options-graphics" xvfb-run -a build/godot --display-driver x11 --path game --fixed-fps 60 --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/integration/options_ui.gd
+```
+
+Graphical Options checks assert native fullscreen/windowed modes during Save and
+fresh-process startup, plus painted layout bounds/nonoverlap. Simulated mouse
+positions include the viewport's final transform for fullscreen letterboxing.
+Subprocess checks run after GUI journeys to avoid native focus interference.
+The final graphical run also used Openbox under Xvfb/Mesa. Detailed actual results
+and remaining human validation are recorded on [KB-79](../tickets/history/KB-79.md).
+Final clean import/main launch and **42/42** passed (`build/test-logs/tmp26fxows5`);
+focused without optional playtests **4/4** (`build/test-logs/tmprpaw7ohg`);
+graphical **5/5** (`build/options-graphics/*-final.log` plus `solo_entry.log`,
+`ui_contract.log`, `local_menus.log`).
+
 ## Durable local profiles (KB-76)
 
 `tools/game-test --list profile` discovers `profile_storage` and `profile_ui`.
@@ -56,8 +84,9 @@ tools/game-test --no-playtests
 
 The harness imports and launches the ordinary main scene before the selected
 SceneTree scripts. `--clean` uses a temporary project without `.godot` caches;
-`--no-playtests` also removes optional playtest files. `tests/support/*.gd` are
-RefCounted/Node helpers, so they are not discovered as SceneTree tests. The
+`--no-playtests` also removes optional playtest files. `tests/support/` contains helpers (including subprocess entry scripts) and is
+excluded from test discovery. Every harness invocation isolates application data
+with a temporary `XDG_DATA_HOME`, including its ordinary main launch. The
 `horde` entry uses 24 enemies and four measured ticks for a quick smoke check.
 
 `crosswalk_variants` verifies the two shipped Crosswalks using KB-41's reusable

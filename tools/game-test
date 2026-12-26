@@ -24,7 +24,8 @@ def main():
     parser.add_argument("--godot", help="engine executable (default GODOT, godot or godot4)")
     parser.add_argument("--timeout", type=int, default=120, help="seconds per command")
     args = parser.parse_args()
-    candidates = list((GAME / "tests").rglob("*.gd"))
+    candidates = [p for p in (GAME / "tests").rglob("*.gd")
+                  if "support" not in p.relative_to(GAME / "tests").parts]
     if not args.no_playtests:
         candidates.extend((GAME / "playtests").glob("*/tests/*.gd"))
     tests = sorted(p.relative_to(GAME) for p in candidates
@@ -60,7 +61,8 @@ def main():
             log = logs / (name + ".log")
             with log.open("w") as out:
                 try:
-                    result = subprocess.run(cmd, stdout=out, stderr=subprocess.STDOUT, timeout=args.timeout)
+                    result = subprocess.run(cmd, stdout=out, stderr=subprocess.STDOUT, timeout=args.timeout,
+                                            env={**os.environ, "XDG_DATA_HOME": str(Path(tmp) / "userdata")})
                     success = result.returncode == 0
                 except subprocess.TimeoutExpired:
                     print(f"Timeout after {args.timeout}s", file=out)

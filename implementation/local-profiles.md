@@ -2,9 +2,13 @@
 
 `game/core/persistence/profile_store.gd` owns one device profile. Its default is
 `user://profiles/device.json`; construct it with a different absolute or `user://`
-path for isolated fixtures. There is no autoload or connection to live-run stat
-composition. KB-77 supplies actual award facts and delivery; KB-78 owns Store
-rules, catalog and solo application; KB-79 owns broader menu/preferences wiring.
+path for isolated fixtures. `main.tscn::DeviceProfile`, implemented by
+`game/core/persistence/device_profile.gd`, owns the production store for the
+application lifetime. `entry_flow.gd::setup` initializes it once before presenting
+the ordinary menu. Future Store/rewards/network consumers must use this same
+`device_profile.store` rather than opening another writer. There is no autoload
+or connection to live-run stat composition. KB-77 supplies award facts/delivery;
+KB-78 owns Store rules/catalog/solo application.
 
 ## Calling contract
 
@@ -47,7 +51,7 @@ no Objects, Resources, stats, actors, waves, input, timers or pending run action
 | `next_run_sequence` | Positive next reservation; exhaustion fails explicitly. Transactions cannot rewind it. |
 | `gems`, `generation` | Nonnegative exact whole numbers. Fresh values are 0. Future Store/lobby views hide Generation 0. Storage diagnostics may display raw values. |
 | `purchase_history` | Array of `{id, category, level, cost, generation, refunded}`. IDs are unique nonempty strings; category is an opaque authored ID; level is positive; cost/Generation are nonnegative whole numbers; `refunded` is Boolean. Historical Generation cannot exceed the profile's. |
-| `preferences` | Exactly `{display_name: String, fullscreen: bool}`. Fresh values are `""` and `false`; these are stored preferences, not implemented Options controls. Name is at most 64 characters, with no ASCII controls. |
+| `preferences` | Exactly `{display_name: String, fullscreen: bool}`. Fresh values are `""` and `false`; ordinary Options edits these values. Name is at most 64 characters, with no ASCII controls. |
 | `last_endpoint` | Empty Dictionary until success, then exactly `{address: String, port: int}`. Address is nonempty, at most 253 characters and has no edge whitespace/ASCII controls; port is 1–65535. DNS/IP resolution belongs to networking. |
 | `receipts` | Dictionary keyed by the JSON encoding of `[run_id, participant_id, award_sequence]`, with the complete normalized receipt as value. Never pruned or rewritten by a transaction. |
 
@@ -120,6 +124,41 @@ process-interruption contract; power loss, directory fsync, network filesystems,
 cloud conflict resolution, malicious edits and concurrent independent writers
 are outside this implementation's guarantees.
 
+## Ordinary Options (KB-79)
+
+Main → **Options** edits a detached display-name/fullscreen draft. **Save** calls
+`DeviceProfile.save_preferences` → the existing `ProfileStore.set_preferences`
+validation/atomic commit → `Window.mode` on the application window. It stays on
+Options with visible success feedback. The saved mode is also applied during
+startup/reload. No preview window change occurs while editing; Cancel/Escape/B
+clears the draft and retraces history. Opening Options reads the owner's current
+snapshot, including any intervening domain transactions. Progression, receipts,
+run sequence and the successful endpoint remain untouched by preference edits.
+
+The owner exposes load/save errors on Options and load errors/recovery on main.
+Unreadable/unsupported/corrupt profiles follow the storage policy above and are
+never replaced with defaults by the UI. Editing and Save are disabled when no
+valid snapshot is loaded; **Retry loading saved settings** explicitly reloads it.
+A failed staging save retains the draft for Save retry. An uncertain commit
+invalidates the handle and requires reload to learn the committed values before
+another save. Recovery reports that the previous snapshot may omit latest changes.
+Profile errors do not prevent ordinary offline play. The DEBUG demo remains on
+its own path and never applies a window mode.
+
+Author layout/static actions in `options/options_screen.tscn`, styling (including
+LineEdit) in the shared Theme, and semantic field/button order in
+`options/options_focus.tres`. `options/options_screen.gd` adapts the text control
+without owning saves or validation. Its Inspector `name_field` points to an
+optional semantic `options/name_field.gd` LineEdit. `focus_controls()` includes
+that field alongside the existing buttons; the focus policy handles both.
+Text refresh preserves editing focus and caret; Left/Right edit text, Tab/Up/Down
+navigate and Enter advances to the next authored focus target. Scene-only button
+deletion/reparenting never recreates actions or invokes their handlers.
+
+Trace: type a name → `edit_display_name` → `entry_flow.options_draft` → Save →
+shared store schema/commit → disk `preferences.display_name` → fresh launch →
+Options model → LineEdit. Fullscreen follows the same commit, then `Window.mode`.
+
 ## Review through side DEBUG
 
 Open **DEBUG → Local profile • isolated demonstration**. Its fixed default path
@@ -143,7 +182,7 @@ The scene and semantic actions remain independently editable.
 
 ## Verification
 
-Discover `profile_storage` and `profile_ui` through `tools/game-test --list`.
+Discover `options_ui`, `profile_storage` and `profile_ui` through `tools/game-test --list`.
 The former uses temporary files, exact schema rejection, migration, recovery,
 stale handles, 10 interrupted write/replace boundaries for purchases/receipts,
 actual filesystem failures and fresh/killed Godot subprocesses. The latter uses
@@ -154,3 +193,12 @@ the actual device profile. Graphical `profile_ui` checks painted panel pixels,
 bounds/nonoverlap and captures through `KB_UI_CAPTURE_DIR` as documented in
 [testing.md](testing.md). Actual run results and human validation status remain
 on [KB-76](../tickets/history/KB-76.md).
+
+`options_ui` exercises ordinary entry and real GUI dispatch with simulated
+text/keyboard/controller/mouse, invalid names, actual staging-path failure,
+uncertain commits, recovery/rejected loads, unrelated-field preservation, saved
+scene/Theme/focus edits, DEBUG isolation and fresh Godot application subprocesses.
+Graphical runs additionally assert native/window mode and painted layout.
+Every fixture profile uses a temporary path. The CLI harness also gives ordinary
+launch an isolated `XDG_DATA_HOME`; direct graphical commands must do the same.
+Actual delivery results and remaining human validation are recorded on KB-79.

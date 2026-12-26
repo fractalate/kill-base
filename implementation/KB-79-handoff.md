@@ -73,7 +73,7 @@ no scenario waves, flags, markers, BP or seed leak into it.
 | KB-54 | Shipped Rin and retained independent participants are user-accepted and Done. The ordinary catalog screen lists Nao/Rin; multi-actor launch stays in controlled DEBUG. See [KB-54 handoff](KB-54-handoff.md). |
 | KB-69/70/71 | Difficulty execution, Stage victory, Endless/continuation and final outcomes. This Configure Run slice exposes the real repeatable seed only; Stage/difficulty 1 remain fixed. No nonfunctional difficulty/Endless toggle is offered. |
 | KB-75, KB-70/71, KB-77 | Real results/stats/awards/rewards and post-results integration. Current defeat/abandon returns directly to selection. No fake results screen is added. |
-| KB-76, KB-78 | Persistent Options/preferences and real Store operations. Their main-menu controls explicitly remain unavailable. Draft retention lasts only for this process/menu instance. |
+| KB-78 | Real Store operations; Store stays unavailable. KB-76 is accepted/Done. Ordinary Options is user-accepted (2026-12-26); see the profile contract below. Solo run draft retention remains process-local. |
 | KB-83/84/85/86 | Actual Multiplayer connection/local-party/lobby and network Start handoff. Main-menu Multiplayer is explicitly unavailable; no local multiplayer mock is offered. |
 | KB-81/82 / KB-36 | Balanced systems content, complete two-map multiplayer/results/store/replay milestone and human/device validation. |
 
@@ -163,3 +163,16 @@ Diagnostic actions resume before synchronous production commands, preserving
 normal pause admission rules. Ordinary Start-only launch, retained draft values,
 menu folders and independent scene/Theme/focus/flow authoring are unchanged.
 See [KB-57 handoff](KB-57-handoff.md) for precise steps and actual checks.
+
+## Ordinary Options addition — 2026-12-26
+
+Main → Options is implemented and **user-accepted on 2026-12-26**. The application-owned
+`main.tscn::DeviceProfile` opens one production store and applies the committed
+window mode on startup and Save. Display name/fullscreen use a detached draft;
+Cancel/Back discard edits. Validation/storage/recovery feedback is visible and
+rejected profiles are preserved. Scenes, shared Theme, semantic focus and routes
+retain separate owners. The DEBUG profile remains isolated. Future Store/rewards/
+network consumers share `device_profile.store`; do not open a second writer.
+Read [local-profiles.md](local-profiles.md#ordinary-options-kb-79) for the ownership,
+field-to-consumer trace and failure/retry contract; actual verification is on KB-79.
+This addition does not complete KB-79/36 or later Store/network/results integration.

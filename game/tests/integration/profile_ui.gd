@@ -86,6 +86,7 @@ func _test() -> void:
 	var path := _folder().path_join("demo.json")
 	for pad in [false, true]:
 		var main := Main.instantiate()
+		main.device_profile.save_path = _folder().path_join("production.json")
 		root.add_child(main)
 		main.profile_demo.save_path = path
 		await process_frame
@@ -203,6 +204,7 @@ func _authoring() -> void:
 	old.free()
 	main.profile_screen = _edited_screen().instantiate()
 	parent.add_child(main.profile_screen)
+	main.device_profile.save_path = _folder().path_join("production.json")
 	root.add_child(main)
 	main.profile_demo.save_path = _folder().path_join("authoring.json")
 	# An authored fixture change reaches the display and the actual commit.
