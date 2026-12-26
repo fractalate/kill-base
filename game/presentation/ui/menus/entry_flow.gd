@@ -5,6 +5,7 @@ const Screen := preload("res://presentation/ui/menus/shared/menu_screen.gd")
 const Router := preload("res://presentation/ui/menus/menu_router.gd")
 const PauseFlow := preload("res://presentation/ui/menus/pause/pause_flow.gd")
 const Draft := preload("res://presentation/ui/menus/solo/solo_draft.gd")
+const Participant := preload("res://gameplay/defenders/participant.gd")
 
 @export var launcher: Screen
 @export var setting_screen: Screen
@@ -32,6 +33,7 @@ var feedback := ""
 var configure_seed := 1
 var debug_run := false
 var _configured := false
+var _menu_participant: Participant
 
 
 func screens() -> Array:
@@ -124,6 +126,8 @@ func _present() -> void:
 		&"pause", &"defeat", &"debug_pause", &"debug_defeat":
 			var defeated := router.screen in [&"defeat", &"debug_defeat"]
 			model.heading = "Defeat" if defeated else "Paused"
+			if not defeated and _menu_participant and run.context.config.play_mode == "multiplayer":
+				model.heading = "P%d %s menu" % [_menu_participant.round_number, _menu_participant.definition.name]
 			model.details = "%s\nSeed %d" % [_name(run.context.config.map_id), run.context.config.seed]
 			model.action_states = {&"resume": {"visible": not defeated}}
 			if debug_run:
@@ -133,13 +137,17 @@ func _present() -> void:
 
 
 func _show_defeat() -> void:
+	_menu_participant = null
 	router.screen = &"debug_defeat" if debug_run else &"defeat"
 	_present()
 
 
 func _show_menu() -> void:
 	if started and not run.defeated:
-		run.set_menu_open(true)
+		# Programmatic pause actions retain the primary-seat default.
+		if _menu_participant == null:
+			_menu_participant = run.participants[0]
+		run.set_menu_open(true, _menu_participant.id)
 		router.screen = &"debug_pause" if debug_run else &"pause"
 	_present()
 
@@ -148,14 +156,17 @@ func _resume() -> void:
 	if not started:
 		run.start(false)
 		started = true
-	run.set_menu_open(false)
-	if pad and menu_device >= 0:
-		run.controls.device = menu_device
-		run.controls.using_pad = true
-		run.controls.disconnected = false
+	run.set_menu_open(false, _menu_participant.id if _menu_participant else null)
+	var input = run.local_inputs.get(_menu_participant.slot) if _menu_participant else run.controls
+	if input and input.pad_enabled and pad and menu_device >= 0 and (input.assigned_device < 0 or input.assigned_device == menu_device):
+		input.device = menu_device
+		input.using_pad = true
+		input.disconnected = false
+	_menu_participant = null
 
 
 func _release_run() -> void:
+	_menu_participant = null
 	if is_instance_valid(run):
 		if run.defeat.is_connected(_show_defeat):
 			run.defeat.disconnect(_show_defeat)
@@ -277,6 +288,19 @@ func _hint() -> String:
 func _input(event: InputEvent) -> void:
 	if not _configured:
 		return
+	if _menu_participant and router.screen in [&"pause", &"debug_pause"]:
+		if run.local_participant_for_event(event) != _menu_participant:
+			# Run input has already reached the other seats. Stop it before GUI
+			# focus/activation can let their devices operate this participant's menu.
+			get_viewport().set_input_as_handled()
+			return
+	var back := event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause_menu")
+	if back and router.screen == &"playing":
+		var participant = run.local_participant_for_event(event)
+		if participant == null:
+			get_viewport().set_input_as_handled()
+			return
+		_menu_participant = participant
 	if event is InputEventJoypadButton and event.pressed:
 		menu_device = event.device
 	if event is InputEventJoypadMotion and absf(event.axis_value) > 0.5:
@@ -286,7 +310,7 @@ func _input(event: InputEvent) -> void:
 	var active := _active_screen()
 	if active:
 		active.hint.text = _hint()
-	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause_menu"):
+	if back:
 		if router.screen == &"playing":
 			_on_action(&"pause")
 		elif router.screen != &"main":

@@ -12,6 +12,12 @@ var using_pad := false:
 	set(value):
 		if value != using_pad:
 			repair_held = false
+			if value:
+				_keys.clear()
+				_mouse = Vector2.INF
+			else:
+				_left = Vector2.ZERO
+				_right = Vector2.ZERO
 		using_pad = value
 var disconnected := false
 var repair_held := false
@@ -36,18 +42,25 @@ func clear_held() -> void:
 
 func disconnect_pad(id: int) -> void:
 	if id == device:
-		clear_held()
+		if using_pad:
+			clear_held()
+			using_pad = false
 		device = -1
 		disconnected = true
-		using_pad = false
+
+
+func owns_event(event: InputEvent) -> bool:
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		if not pad_enabled or (assigned_device >= 0 and event.device != assigned_device):
+			return false
+		return device == -1 or device == event.device
+	return keyboard_mouse_enabled and (event is InputEventKey or event is InputEventMouse)
 
 
 func handle(event: InputEvent) -> void:
+	if not owns_event(event):
+		return
 	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
-		if not pad_enabled or (assigned_device >= 0 and event.device != assigned_device):
-			return
-		if device != -1 and device != event.device:
-			return
 		if event is InputEventJoypadButton:
 			if not event.pressed:
 				if using_pad and event.button_index == JOY_BUTTON_RIGHT_SHOULDER:

@@ -324,9 +324,26 @@ sample_tick}`. Direction has length ≤1 and aim is unit length. Unknown/inactiv
 participants, foreign/retired entities, invalid payloads and stale/future/repeated
 samples are rejected before mutation. The current provisional input-age allowance
 is 15 authority ticks. Missing commands do not repeat committed movement; stale
-held work/velocity clears. `legacy.move` remains the direction-only tooling port
-through the same movement/stat consumer. Trusted local/transport adapters must
+held work/velocity clears. At most one valid movement/control command per
+participant applies in an authority tick. The first valid command uses that
+tick's budget; additional fresh samples return `input_already_applied` without
+changing position, aim, held actions or the last accepted sample number.
+`legacy.move` remains the direction-only tooling port through the same
+movement/stat consumer and shares that budget. Rebinding never resets it.
+Trusted local/transport adapters must
 bind the authenticated sender's participant; the ID alone is not authentication.
+
+Application focus loss clears only locally bound participants, including their
+velocity and unfinished work; remote commands continue on the same authority.
+A participant menu or active pad loss clears only that participant's intent.
+The entry flow identifies the participant from the opening event and passes that
+ID to `set_menu_open`; its GUI ownership boundary is documented in
+[UI-authoring.md](UI-authoring.md). Other local seats continue sending gameplay
+input while their events are kept out of that menu's GUI focus/activation.
+Keyboard/mouse and pad switches discard the previous device's held input, so
+switching back requires fresh input. Losing a pad while keyboard/mouse is active
+preserves keyboard movement/work. Pad loss retains round identity and binding;
+it does not perform a network departure or admit a returning participant.
 
 Movement, aim, Recovery, nearest living targeting, crowd yield/contact, swings,
 pickup claims, work/rebuild and settled-wipe queries now use explicit participant/

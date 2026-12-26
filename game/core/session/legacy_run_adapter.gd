@@ -27,11 +27,16 @@ func execute(command: Command) -> Result:
 			return Result.new(false, &"invalid_control")
 		if payload.sample_tick > run.ticks or payload.sample_tick < run.ticks - INPUT_MAX_AGE_TICKS or payload.sample_tick <= participant.last_sample_tick:
 			return Result.new(false, &"stale_input")
+	elif payload.size() != 1:
+		return Result.new(false, &"invalid_direction")
+	# A packet batch cannot buy extra simulation time, including through the tooling port.
+	if participant.last_control_tick == run.ticks:
+		return Result.new(false, &"input_already_applied")
+	participant.last_control_tick = run.ticks
+	if command.operation == &"control":
 		participant.last_sample_tick = payload.sample_tick
 		participant.actor.point_toward(payload.aim)
 		participant.repair_held = payload.repair
-	elif payload.size() != 1:
-		return Result.new(false, &"invalid_direction")
 	participant.direction = payload.direction.limit_length()
 	var before: Vector2 = participant.actor.position
 	var can_move: bool = run.statuses.allows(participant.status_target, "move")

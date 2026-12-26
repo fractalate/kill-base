@@ -45,7 +45,7 @@ func refresh(run: Node) -> void:
 	elif mode:
 		prompt = mode.prompt_for(pad, prompt)
 	elif prompt.is_empty() and run.participants.size() > 1:
-		prompt = "P1 WASD / Mouse / E    P2 Pad 0    Esc Menu (P1)"
+		prompt = "P1 WASD / Mouse / E    P2 Pad 0    Esc / Start Menu"
 	elif prompt.is_empty():
 		prompt = "Left stick   Move     Right stick   Aim     Start   Menu" if pad else "WASD   Move     Mouse   Aim     Esc   Menu"
 	$PromptBackground/Prompt.text = prompt

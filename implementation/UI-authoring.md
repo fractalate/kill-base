@@ -35,6 +35,23 @@ releases the run, returns to selection and retains map, Defender and seed.
 Choosing a map proceeds to Defender selection; only **Start** creates a run.
 Escape/B resumes from Pause by default.
 
+In a shared-screen run, Esc/Start opens the menu for the participant assigned to
+that input device. The heading identifies that participant. Only their assigned
+keyboard/mouse or controller can navigate, activate or close the menu; other
+participants keep playing and cannot change its focus or input hints. A second
+participant's menu shortcut leaves the current menu with its owner. Solo pause
+still pauses the authority. The shared-screen menu leaves authority running.
+
+`entry_flow.gd` retains the menu participant until resume, defeat or run release.
+`RunController.local_participant_for_event` uses `LocalInput.owns_event`, the same
+assignment check as gameplay. Input reaches run adapters before the entry flow
+stops other participants' events from reaching Godot GUI focus/activation.
+`set_menu_open(open, participant_id)` clears only the owner in multiplayer;
+omitting the ID intentionally retains primary-seat behavior for programmatic
+callers. Scenes, semantic actions and focus Resources keep their existing owners.
+`tools/game-test local_menus` exercises this actual input/GUI route with a
+keyboard and two simulated pads, including mouse clicks and ongoing gameplay.
+
 ## View boundary
 
 `shared/action_button.gd` exports `action: StringName` and a value-only `payload` and

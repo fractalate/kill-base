@@ -160,6 +160,7 @@ func _controls() -> void:
 	assert(run.actors().all(func(actor): return actor.velocity == Vector2.ZERO))
 	# A controlled remote adapter uses the same ID/value command; no transport/authentication is claimed.
 	run.unbind_local_input(b.id)
+	fixture.step() # The released local seat has already used the previous tick's control budget.
 	var forged := Fixture.Command.new(fixture.context.id, a.id, &"legacy", &"control", {
 		"direction": Vector2.LEFT, "aim": Vector2.DOWN, "repair": true, "sample_tick": run.ticks}, b.entity_id)
 	var before := b.snapshot()

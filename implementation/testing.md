@@ -310,6 +310,32 @@ The mounted alternate profile now also proves pack-owned Recovery and Reach.
 
 ## Participants and shipped Rin (KB-54 / adjacent KB-55)
 
+`tools/game-test input_authority participants controls geometry runners` checks
+KB-55's authority/device fixes as well as the existing crowd, contact, boundary
+and foundation behavior. `input_authority` drives keyboard/two pads/two remote
+participants in one production run, including a secondary participant's menu,
+per-seat disconnect/reconnect and remote actions during authority focus loss.
+It checks discarded previous-device holds, inactive-pad loss during keyboard
+work, packet bursts sharing one movement budget (including `legacy.move`),
+ownership/invalid/future rejection without consuming valid samples, exact
+15/16-tick expiry, continued independent remote input and repeated teardown.
+All inputs are simulated; remote commands enter the production command seam
+without a transport. Physical controllers and authenticated clients remain
+manual/network-owner validation. See [KB-55](../tickets/history/KB-55.md#authority-and-device-fixes-2026-12-26)
+for actual results and the brief DEBUG reproduction.
+
+`tools/game-test local_menus` covers the menu-routing failure reported in the
+user's physical-device playtest. It launches through Main/DEBUG, then sends
+Esc/Start, arrows/D-pad/sticks, accept, cancel and mouse clicks through the real
+input and GUI pipeline. Each of keyboard/two controller seats opens its own menu;
+other devices cannot navigate/activate/close it or change hints, but their actors
+retain full-speed movement, aim and work. It checks owner-only resume/return,
+neutral owner intent after resume, an unassigned pad, pad reconnection, authority
+continuity and teardown. Graphical runs capture `local-menu-p1.png` through
+`local-menu-p3.png` under `KB_UI_CAPTURE_DIR`. Inputs in this regression are
+simulated. The user accepted the corrected physical-device journey on 2026-12-26
+with "looks good" after the requested Esc/Start retest in both directions.
+
 `tools/game-test participants` extends KB-41's same production-backed fixtures.
 It verifies two Naos and Nao/Rin in the same World2D, distinct identities and
 independent health/XP/loadout/contributions/aim/movement/cadence; owned commands,

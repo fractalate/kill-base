@@ -95,7 +95,7 @@ func _domain_trace(run: Node) -> Array:
 			{"direction": direction}, run.defender_entity_id)
 		var result: RefCounted = run.context.submit(command)
 		results.append([result.accepted, result.code, result.tick, result.data])
-	assert(results.map(func(result): return result[1]) == [&"invalid_direction", &"accepted", &"accepted"])
+	assert(results.map(func(result): return result[1]) == [&"invalid_direction", &"accepted", &"input_already_applied"])
 	var model: Dictionary = run.context.read_model(&"legacy")
 	assert(model.statuses.run_id == run.context.id)
 	model.statuses.erase("run_id") # Compare behavior across independent scopes, like EventId below.

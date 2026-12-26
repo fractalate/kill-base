@@ -254,14 +254,17 @@ func _exit_tree() -> void:
 			participant.shutdown()
 
 
-func set_menu_open(open: bool) -> void:
+func set_menu_open(open: bool, id: Ids.ParticipantId = null) -> void:
 	if context and context.closed:
+		return
+	var participant := participant_for(id) if id else participants[0]
+	if participant == null:
 		return
 	_menu_open = open
 	if context:
 		context.set_paused(open)
 	if _multiplayer_run:
-		set_participant_menu_open(participants[0].id, open)
+		set_participant_menu_open(participant.id, open)
 	else:
 		participant_menus[participants[0].slot] = open
 		_clear_input(false)
@@ -272,6 +275,13 @@ func set_menu_open(open: bool) -> void:
 func participant_for(id: Ids.ParticipantId) -> Participant:
 	for participant in participants:
 		if participant.id and participant.id.same(id):
+			return participant
+	return null
+
+
+func local_participant_for_event(event: InputEvent) -> Participant:
+	for participant in participants:
+		if participant.connected and local_inputs.has(participant.slot) and local_inputs[participant.slot].owns_event(event):
 			return participant
 	return null
 
@@ -365,8 +375,19 @@ func _clear_input(cancel_work := true) -> void:
 		participant.direction = Vector2.ZERO
 		participant.movement = Vector2.ZERO
 		participant.repair_held = false
+		if participant.actor:
+			participant.actor.velocity = Vector2.ZERO
 		if cancel_work:
 			participant.cancel_work()
+	if extension:
+		extension.clear_input()
+
+
+func _clear_local_input() -> void:
+	for participant in participants:
+		if local_inputs.has(participant.slot):
+			local_inputs[participant.slot].clear_held()
+			participant.clear_intent()
 	if extension:
 		extension.clear_input()
 
@@ -377,7 +398,7 @@ func _connection_changed(id: int, connected: bool) -> void:
 	for participant in participants:
 		if local_inputs.has(participant.slot):
 			var input: LocalInput = local_inputs[participant.slot]
-			if input.device == id:
+			if input.device == id and input.using_pad:
 				participant.clear_intent()
 			input.disconnect_pad(id)
 
@@ -385,7 +406,7 @@ func _connection_changed(id: int, connected: bool) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_focused = false
-		_clear_input()
+		_clear_local_input()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_focused = true
 

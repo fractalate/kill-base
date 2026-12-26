@@ -47,6 +47,7 @@ var repair_ticks := 0
 var repair_origin := Vector2.INF
 var site_blocked := false
 var last_sample_tick := -1
+var last_control_tick := -1
 var _actor: WeakRef
 var actor: CharacterBody2D:
 	get: return _actor.get_ref() if _actor else null
@@ -88,6 +89,8 @@ func clear_intent() -> void:
 	direction = Vector2.ZERO
 	movement = Vector2.ZERO
 	repair_held = false
+	if actor:
+		actor.velocity = Vector2.ZERO
 	cancel_work()
 
 
