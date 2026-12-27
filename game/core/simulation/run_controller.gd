@@ -118,7 +118,7 @@ func _enter_tree() -> void:
 		schedule.waves = Content.waves
 	drops.Content = Content
 	if not presentation_enabled:
-		for path in ["HUD", "World/Standing", "World/Combat"]:
+		for path in ["HUD", "World/Standing", "World/Combat", "World/StatusDisplay"]:
 			var view := get_node(path)
 			view.get_parent().remove_child(view)
 			view.free()
@@ -208,6 +208,7 @@ func _ensure_context(is_multiplayer_run: bool) -> void:
 	assert(context.bind(&"statuses", statuses))
 	combat = Combat.new(context, Content.setting.data.combat)
 	assert(context.bind(&"combat", combat))
+	assert(statuses.bind_combat(combat))
 	casualties = Casualties.new(context, combat, participants, Content.setting.data.settlement.effects_per_tick)
 	assert(context.bind(&"casualties", casualties))
 	casualties.casualty_settled.connect(_casualty_settled)
@@ -224,6 +225,7 @@ func _ensure_context(is_multiplayer_run: bool) -> void:
 		if participant.actor:
 			participant.entity_id = context.register_entity(participant.id)
 			assert(combat.register_actor(participant.entity_id, participant.health, participant.stats))
+			assert(statuses.bind_entity(participant.status_target, participant.entity_id))
 			casualties.register_actor(participant.entity_id, participant.actor, "defender")
 	loadouts = Loadouts.new(context, participants)
 	var loadouts_bound := context.bind(&"loadouts", loadouts)
@@ -325,6 +327,7 @@ func _target_participants() -> Array:
 func _actor_exiting(participant: Participant) -> void:
 	if context and participant.entity_id:
 		casualties.retire_target(participant.entity_id)
+		statuses.retire_entity_sources(participant.entity_id)
 		combat.retire_target(participant.entity_id)
 		context.remove_entity(participant.entity_id)
 	participant.detach()
@@ -505,6 +508,8 @@ func advance_phase(phase: StringName, _tick: int, delta: float) -> void:
 			for participant in participants:
 				participant.movement = Vector2.ZERO
 		&"attacks_hits":
+			rules.form_status_hits()
+			_spread_fire()
 			if not extension or extension.combat_enabled():
 				rules._attacks(false)
 			if not context.closed:
@@ -577,6 +582,7 @@ func enemy_status_target(runner: Runner) -> StatusRuntime.Handle:
 func _enemy_exiting(target: StatusRuntime.Handle, entity: Ids.EntityId) -> void:
 	casualties.retire_target(entity)
 	combat.retire_target(entity)
+	statuses.retire_entity_sources(entity)
 	statuses.retire_target(target)
 	context.remove_entity(entity)
 	for actor in runners.duplicate():
@@ -654,3 +660,16 @@ func _resolve_hits() -> void:
 
 func _contact(runner: Runner) -> void:
 	rules._contact(runner)
+
+
+func _spread_fire() -> void:
+	for runner in runners:
+		if runner.hp <= 0 or runner.manual_entry or not statuses.has_behavior(enemy_status_target(runner), "burning"):
+			continue
+		var source: RefCounted = runner.status_target
+		for other in runners:
+			if other != runner and other.hp > 0 and not other.manual_entry:
+				statuses.spread_contact(source, enemy_status_target(other), runner.ground.hitbox(), other.ground.hitbox())
+		for participant in participants:
+			if participant.active:
+				statuses.spread_contact(source, participant.status_target, runner.ground.hitbox(), participant.actor.ground.hitbox())

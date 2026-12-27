@@ -2,5 +2,5 @@
 [ext_resource type="Script" path="res://presentation/ui/menus/shared/focus_policy.gd" id="1"]
 [resource]
 script = ExtResource("1")
-order = Array[StringName]([&"adjust_seed", &"adjust_seed", &"apply_config", &"cancel"])
+order = Array[StringName]([&"adjust_seed", &"adjust_seed", &"toggle_fire_spread", &"apply_config", &"cancel"])
 initial = &"adjust_seed"

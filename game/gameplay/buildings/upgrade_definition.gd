@@ -33,7 +33,9 @@ static func errors(steps: Variant) -> PackedStringArray:
 					problems.append("attack function requires a gun")
 			else:
 				var gun: Dictionary = effect.gun
-				if (gun.size() != 4 or not Damage.number(gun.get("reach")) or gun.reach <= 0 or gun.reach > 1000000
+				for problem in preload("res://gameplay/status/application_rule.gd").list_errors(gun.get("effects", [])):
+					problems.append("gun.effects: " + problem)
+				if (gun.size() != (5 if gun.has("effects") else 4) or not Damage.number(gun.get("reach")) or gun.reach <= 0 or gun.reach > 1000000
 						or not gun.get("interval") is int or gun.interval < 1 or gun.interval > 1000000
 						or not Damage.component_errors(gun.get("damage")).is_empty()
 						or not Damage.number(gun.get("critical_chance")) or gun.critical_chance < 0 or gun.critical_chance > 1

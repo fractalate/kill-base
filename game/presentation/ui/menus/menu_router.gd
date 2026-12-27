@@ -7,7 +7,7 @@ const ROUTES := {
 	&"setting": {&"pick_setting": &"pick_setting", &"cancel": &"back"},
 	&"map": {&"pick_map": &"pick_map", &"cancel": &"back"},
 	&"defender": {&"pick_defender": &"pick_defender", &"configure": &"configure", &"start": &"start", &"cancel": &"back"},
-	&"configure": {&"adjust_seed": &"adjust_seed", &"apply_config": &"apply_config", &"cancel": &"back"},
+	&"configure": {&"toggle_fire_spread": &"toggle_fire_spread", &"adjust_seed": &"adjust_seed", &"apply_config": &"apply_config", &"cancel": &"back"},
 	&"debug": {&"launch_scenario": &"launch_scenario", &"open_profile_demo": &"open_profile_demo", &"cancel": &"back"},
 	&"profile_demo": {&"cancel": &"back", &"profile_new_pair": &"profile_new_pair",
 		&"profile_award_a": &"profile_award_a", &"profile_award_b": &"profile_award_b",

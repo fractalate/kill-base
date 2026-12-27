@@ -1,0 +1,21 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+[ext_resource type="Script" path="res://gameplay/status/definition.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = "status.burning"
+stack_group = "status.burning"
+target_kinds = Array[String](["defender", "enemy", "building"])
+source_kinds = Array[String](["attack", "building", "fixture"])
+stack_policy = "independent"
+max_stacks = -1
+max_duration_ticks = 36000
+overflow_policy = "reject"
+differing_strength_policy = "add"
+source_retirement = "retain"
+revocation_policy = "contribution"
+duration_ticks = 240
+behavior = "burning"
+periodic_damage = 5.0
+periodic_interval_ticks = 60
+spread_chance = 1.0
+spread_interval_ticks = 60

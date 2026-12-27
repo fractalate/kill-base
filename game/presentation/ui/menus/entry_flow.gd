@@ -38,6 +38,7 @@ var router := Router.new()
 var pause_flow: PauseFlow
 var feedback := ""
 var configure_seed := 1
+var configure_fire_spread := false
 var options_draft := {}
 var debug_run := false
 var _configured := false
@@ -156,6 +157,7 @@ func _present() -> void:
 				model.action_states = {&"start": {"enabled": not entries.is_empty()}}
 		&"configure":
 			model.heading = "Configure Run"
+			model.action_states = {&"toggle_fire_spread": {"label": "Enemy Fire Spread to Defenders: " + ("On" if configure_fire_spread else "Off")}}
 			model.details = "Run seed: %d\nThe same seed repeats the encounter randomness.\nStage • Standard challenge" % configure_seed
 		&"debug":
 			model.heading = "DEBUG"
@@ -311,11 +313,15 @@ func _execute(effect: StringName, payload: Dictionary) -> bool:
 				return _reject("Defender is unavailable.")
 		&"configure":
 			configure_seed = draft.seed
+			configure_fire_spread = draft.enemy_fire_spread_to_defenders
 			router.visit(&"configure")
 		&"adjust_seed":
 			configure_seed = clampi(configure_seed + int(payload.get("delta", 0)), 1, 2147483647)
+		&"toggle_fire_spread":
+			configure_fire_spread = not configure_fire_spread
 		&"apply_config":
 			draft.seed = configure_seed
+			draft.enemy_fire_spread_to_defenders = configure_fire_spread
 			router.back()
 		&"back":
 			if router.screen == &"options":

@@ -81,6 +81,16 @@ text = "Next seed"
 action = &"adjust_seed"
 payload = {"delta": 1}
 
+[node name="Advanced" type="Label" parent="Center/Panel/Content/Actions"]
+layout_mode = 2
+text = "Advanced Options"
+horizontal_alignment = 1
+
+[node name="FireSpread" parent="Center/Panel/Content/Actions" instance=ExtResource("4")]
+layout_mode = 2
+text = "Enemy Fire Spread to Defenders: Off"
+action = &"toggle_fire_spread"
+
 [node name="Apply" parent="Center/Panel/Content/Actions" instance=ExtResource("4")]
 layout_mode = 2
 text = "Apply"

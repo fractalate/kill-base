@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+[ext_resource type="Script" path="res://gameplay/status/definition.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = "status.chill"
+stack_group = "status.chill"
+target_kinds = Array[String](["defender", "enemy", "building"])
+source_kinds = Array[String](["attack", "building", "fixture"])
+stack_policy = "independent"
+max_stacks = -1
+max_duration_ticks = 36000
+overflow_policy = "reject"
+differing_strength_policy = "add"
+source_retirement = "retain"
+revocation_policy = "contribution"
+duration_ticks = 600
+behavior = "chill"
+modifiers = Array[Dictionary]([{"stat": "move_speed", "op": "percent", "value": -0.25}])
+freeze_capabilities = Array[String](["move", "attack", "contact", "building_ability"])

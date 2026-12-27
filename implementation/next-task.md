@@ -1,64 +1,50 @@
-# Prepared next task: playable Burning, Chill and Freeze
+# Prepared next task: enemy capabilities and phases
 
-The ordinary Options chunk in [KB-79](../tickets/history/KB-79.md) is
-**user-accepted on 2026-12-26** (“looks good! done. prepare the next thing”).
-KB-79/36 remain open for their separate Store/network/lifecycle/results work.
-No whole ticket closes from this partial acceptance.
+The user accepted [KB-52](../tickets/history/KB-52.md) on 2026-12-27 (“this seems
+good”), with limited manual confidence in Burning and an expectation that burn
+damage and fire spread remain independently replaceable. KB-52 is Done; KB-27
+stays open for KB-53. Current burn/spread operations are separate but still share
+Runtime/Definition ownership; the status contract and KB-53 record that limitation
+and the replacement requirement. No new balance policy or refactor was accepted.
 
-The next recommended coherent batch is [KB-52](../tickets/history/KB-52.md).
-Its prepared-batch section records inspected code, observable combined outcomes,
-necessary integration and planned verification. The ticket is still **blocked
-on the status-policy answer requested in chat**; do not treat preparation or
-silence as approval. No next-batch implementation has started.
+The next coherent batch is [KB-61](../tickets/history/KB-61.md) plus
+[KB-62](../tickets/history/KB-62.md), following KB-61's prepared-batch section.
+KB-61 is ready; KB-62's dependency can be satisfied within the batch. Checks report
+no changed or missing ticket/parent design sources. No next-batch implementation
+has started; preparation is not an instruction to start it.
 
-## Confirmed effect model
+Purpose: make enemies shoot, attack areas, fly and change behavior in one playable
+encounter, using their own authored capabilities and clocks.
 
-The user clarified that each target has a collection of independent effect
-instances. Defenders, enemies and buildings share this mechanism. Each entry has
-its own source, strength and lifetime/periodic behavior; same-type effects
-interact through explicit rules such as Chill's Freeze threshold. Preserve
-accepted explicit stacking policies and run/participant ownership. The producer's
-application cooldown is separate from an existing effect's ticking and expiry.
-KB-52 records the clarification and the corresponding verification criteria.
-This does not approve the proposed spread interval below.
+## Continuation prompt
 
-## Policy to settle before implementation
+> Do the next thing: deliver the complete KB-61/62 enemy-capability and phase
+> batch prepared on KB-61. Include independent enemy ranged/area attacks with
+> explicit warnings, ground/flying collision classes, existing Freeze/contact
+> restrictions, spawn-local and phase-local timing, monotonic HP-threshold phases
+> with skipped transitions, and an existing-owner delayed-death chain. Include an
+> editable side DEBUG encounter showing the combined behavior. Reuse actual
+> targeting, ground geometry, Combat, status and casualty owners; keep burn damage
+> and contact spread independently replaceable. Preserve accepted ordinary menus,
+> solo/status/equipment journeys and scene/Theme/focus/semantic-flow authoring.
+> Verify actual physics, GUI/input, graphical warnings/impacts, phase/death/source
+> lifetimes, isolation and optional fixtures, then finish with the clean full
+> suite. Leave delivered work awaiting my validation. Do not stop after the first
+> ticket or helper.
 
-Proposed editable provisional rules: per source-instance/target/effect application
-cooldown; sustained eligible contact retries fire spread every 60 authority ticks;
-each effect explicitly configures its contact capability gate. Freeze's contact
-suppression is already required by the design; full named Stun behavior remains
-KB-53. Record the user's answer on KB-52 and update its blocker metadata before
-starting. Keep all unrelated policy/tuning blockers intact.
+Read the current enemy, Combat, status and UI authoring contracts linked by the
+tickets. Their inspected paths are starting points, not prescribed new APIs.
+Controlled fixture values and family pitches do not select release content or
+settle KB-53/81's unrelated decisions; multiplayer architecture stays separate.
 
-## Continuation prompt (after resolving the policy gate)
+Brief manual test after delivery:
+1. Intercept a ranged attack, then use a foundation as cover; expect first-hit
+   collision, while an area attack reaches everyone inside its shown footprint.
+2. Compare a mixed ground/flying crowd, then Freeze a flyer; expect cross-class
+   overlap, solid obstacles and no frozen movement/contact.
+3. Skip phase thresholds with one large hit, heal, then trigger the delayed death
+   chain; expect only the final phase, no replay and one fuse/reward per casualty.
 
-> Do the next thing: deliver the complete Burning/Chill/Freeze batch prepared
-> on KB-52, using its recorded policy decision and confirmed per-target
-> independent-effect collection model. Include explicit application
-> eligibility/chance/cooldown, independently timed attributed Burning, physical
-> contact-only fire spread and captured-duration Freeze with ignored Chill while
-> frozen. Reuse the accepted status/Combat/StatSet/casualty/phase owners. Include
-> the functional solo fire-spread run modifier with transactional Configure
-> Apply/Cancel/Back and frozen Start configuration, plus an authored side DEBUG
-> demonstration of the real services. Preserve the accepted ordinary Options,
-> solo and generic status journeys and the scene/Theme/focus/semantic-flow boundary.
-> Verify real GUI/input, graphical effects, timers/contact/source-removal/isolation
-> and optional-debug removal, finish with the clean full suite, and leave the
-> delivered batch awaiting my validation. Do not stop after a helper prerequisite.
-
-Read the existing [status contract](../game/gameplay/status/README.md),
-[combat contract](../game/gameplay/combat/README.md),
-[KB-51 handoff](KB-51-handoff.md) and [UI authoring contract](UI-authoring.md).
-KB-52 names actual seams and the currently absent consumers; inspect those
-rather than inventing APIs from older proposed paths.
-
-Purpose: fire and ice have visible, independently timed gameplay effects.
-1. Start the named-effects DEBUG fire-pit case; expect stacking damage that stops
-   when both burn contributions expire.
-2. Run staggered Chill; expect Freeze at 3 seconds and thaw at 13 despite late Chill.
-3. Compare touching/separated targets and the Defender spread option off/on;
-   expect only eligible touching recipients to ignite.
-
-KB-53's other statuses, broader content tuning and full KB-27 acceptance remain
-separate. New named-effect checks above are planned, not existing or run fixtures.
+These new encounter checks are planned, not existing fixtures or completed tests.
+The accepted ordinary Options slice remains accepted; KB-79/36 stay open for
+separate Store/network/lifecycle/results work. No unrelated blocker is cleared.

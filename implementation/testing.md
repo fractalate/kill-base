@@ -595,3 +595,37 @@ Charge-feedback fix final clean import/launch/full suite: **39/39 passed**,
 `build/test-logs/tmpxt7ecizo` (64.5 seconds). Final graphical charge capture and
 pixel/reset checks: `build/kb67-charge-graphics/building_ui-final.log`; P03 render
 and local_menus also pass. The user accepted the charge feedback on 2026-12-26; later interface refinement belongs to KB-74.
+
+
+## Burning, Chill and Freeze (KB-52)
+
+`tools/game-test named_effects` discovers the service and UI checks. They use the
+production status/Stats/Combat/casualty owners for explicit rules, eligibility
+before RNG, independent source/target/effect cooldowns, the 5/10/5 burn timeline,
+final endpoint pulses, source/actor removal, once-only lethal attribution, captured
+Freeze at 3–13 seconds, ignored late Chill, real automatic attacks/contact, role/
+geometry checks, both frozen run options, direct building contact with one/both
+groups eligible, upgraded building guns, pause, reentrant teardown and two runs.
+The authored Resource save/reload test changes burn damage and observes actual HP.
+The UI check simulates keyboard, pad and mouse through Configure Apply/Cancel/Back,
+Start, authored-control removal and both optional DEBUG demonstrations. Graphics
+also asserts visible orange/ice pixels and can save captures with
+`KB_UI_CAPTURE_DIR`, using the X11 command pattern above and
+`res://tests/integration/named_effects_ui.gd`.
+
+Final verification on 2026-12-27: **44/44** clean tests, fresh import and ordinary
+launch (`build/test-logs/tmp8h90hp5v/`); **10/10** graphical checks in
+`build/kb52-graphics/*-final.log` (named effects UI, solo entry, UI contract,
+Options, status runtime, stats, participants, Combat, loadouts and building UI).
+The final captures were inspected. Tests use Godot 4.8 stable.
+
+For optional-content removal, copy the project in isolation and remove only the
+root `debug/` and `playtests/` folders; keep `presentation/ui/menus/debug/`, which
+contains shared entry scenes. Import, ordinary launch and **40/40 runnable core
+checks passed** (`build/kb52-no-optional/build/test-logs/tmpfj201834/`). The generic
+`status_runtime` asset fixture loads Resources from the removed DEBUG folder and
+was explicitly omitted in that copy; the absent real building-demo subtest reports
+its skip while retaining the building UI's production tests. The ordinary clean
+suite includes all of those fixtures. Inputs are simulated; physical devices,
+human playtesting, networking and large burning-horde capacity remain unrun.
+Full discoveries/corrections and the brief manual playtest are on KB-52.

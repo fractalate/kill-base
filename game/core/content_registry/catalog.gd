@@ -16,6 +16,7 @@ const Values := preload("res://core/session/values.gd")
 const Stats := preload("res://gameplay/stats/stat_set.gd")
 const Damage := preload("res://gameplay/combat/damage_calculator.gd")
 const TargetQuery := preload("res://gameplay/enemies/target_query.gd")
+const StatusApplication := preload("res://gameplay/status/application_rule.gd")
 const KINDS := ["setting", "map", "roster", "defender", "weapon", "gear", "enemy_pack", "enemy", "building", "art", "rewards"]
 var _records := {}
 var _frames := {}
@@ -133,6 +134,7 @@ func _add(item: Definition, path: String) -> void:
 				if data.has(field):
 					_error(path, "data." + field, "weapon values belong in the exported sprite/steps fields")
 				data[field] = item.get(field)
+	data = _capture_applications(data)
 	_records[item.id] = {"id": item.id, "kind": item.kind, "data": data, "source": path,
 		"script": item.get_script().resource_path}
 	for key in item.frames:
@@ -263,7 +265,7 @@ func _validate() -> void:
 				_list(p, "data.enemies", d.get("enemies"), "enemy")
 				_list(p, "data.art_only", d.get("art_only", []), "art")
 			"enemy":
-				var supported := ["id", "sprite", "size", "hitbox", "priorities", "after_core", "stats", "notice", "xp", "bp", "contact", "contact_interval", "contact_critical_chance", "melee", "melee_interval", "melee_critical_chance", "death_effect", "assignment_policy", "rank"]
+				var supported := ["id", "sprite", "size", "hitbox", "priorities", "after_core", "stats", "notice", "xp", "bp", "contact", "contact_interval", "contact_critical_chance", "melee", "melee_interval", "melee_critical_chance", "death_effect", "assignment_policy", "rank", "contact_effects", "melee_effects"]
 				for field in d:
 					if field not in supported:
 						_error(p, "data." + field, "unsupported enemy field/behavior; capabilities and phases remain KB-61/62")
@@ -273,6 +275,8 @@ func _validate() -> void:
 					_validate_death_effect(p, d.death_effect)
 				_validate_stats(p, d, Stats.ENEMY_STATS + Damage.STATS)
 				for attack in ["contact", "melee"]:
+					for problem in StatusApplication.list_errors(d.get(attack + "_effects", [])):
+						_error(p, "data." + attack + "_effects", problem)
 					_validate_damage(p, attack, d.get(attack), d.get(attack + "_critical_chance"))
 				_positive(p, d, ["contact_interval", "melee_interval"])
 				_integers(p, d, ["contact_interval", "melee_interval"])
@@ -297,6 +301,16 @@ func _validate() -> void:
 				if d.get("assignment_policy", "none") not in ["none", "random_building", "random_defender"]:
 					_error(p, "data.assignment_policy", "expected none, random_building or random_defender")
 			"building":
+				if d.has("contact_attack"):
+					if not d.has("hp"):
+						_error(p, "data.contact_attack", "contact attacks require a destructible building with combat stats")
+					var contact: Variant = d.contact_attack
+					if not contact is Dictionary or contact.size() != 5 or not contact.get("interval_ticks") is int or contact.interval_ticks <= 0 or contact.interval_ticks > 2147483647 or not contact.get("target_kinds") is Array or contact.target_kinds.is_empty() or contact.target_kinds.any(func(kind): return kind not in ["defender", "enemy"]):
+						_error(p, "data.contact_attack", "expected damage, critical_chance, positive interval_ticks, target_kinds and effects")
+					else:
+						_validate_damage(p, "contact_attack.damage", contact.get("damage"), contact.get("critical_chance"))
+						for problem in StatusApplication.list_errors(contact.get("effects")):
+							_error(p, "data.contact_attack.effects", problem)
 				for problem in preload("res://gameplay/buildings/upgrade_definition.gd").errors(d.get("upgrades", [])):
 					_error(p, "data.upgrades", problem)
 				_size(p, "data.size", d.get("size"))
@@ -313,6 +327,8 @@ func _validate() -> void:
 						_positive(p + ": data.gun", d.gun, ["reach", "interval"])
 						_integers(p + ": data.gun", d.gun, ["interval"])
 						_validate_damage(p, "gun.damage", d.gun.get("damage"), d.gun.get("critical_chance"))
+						for problem in StatusApplication.list_errors(d.gun.get("effects", [])):
+							_error(p, "data.gun.effects", problem)
 			"map":
 				_validate_map(item)
 		if item.kind in ["defender", "enemy", "weapon", "building"]:
@@ -620,3 +636,19 @@ func default_request(multiplayer_run := false, seed_value := 1) -> Config:
 		"modifiers": {"allow_duplicate_defenders": false, "enemy_fire_spread_to_defenders": false},
 		"eligible_content": pools,
 	})
+
+
+func _capture_applications(value: Variant) -> Variant:
+	if value is StatusApplication:
+		return value.snapshot()
+	if value is Dictionary:
+		var result := {}
+		for field in value:
+			result[field] = _capture_applications(value[field])
+		return result
+	if value is Array:
+		var result: Array = []
+		for item in value:
+			result.append(_capture_applications(item))
+		return result
+	return value

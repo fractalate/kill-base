@@ -160,6 +160,7 @@ func form_hits(tick: int) -> Array[Dictionary]:
 	for key in _ready.keys():
 		if not present.has(key):
 			_ready.erase(key)
+			_statuses.retire_producer("weapon:" + key)
 	for record in _attacks.duplicate():
 		if context.closed or _closed:
 			break
@@ -197,7 +198,10 @@ func _hit(record: Dictionary, actor: CharacterBody2D, hits: Array[Dictionary], r
 	record.hit[actor.status_entity.serial] = true # Unique-target summary across a burst.
 	hits.append({"kind": "enemy", "target": actor.status_entity, "serial": actor.serial,
 		"participant_id": record.participant_id, "source": record.source,
-		"attack": record.packet, "request": request, "weapon_owned": true})
+		"attack": record.packet, "request": request, "weapon_owned": true,
+		"effect_rules": record.item.step.weapon.get("effects", []), "effect_target": actor.status_target,
+		"effect_key": "weapon:%d:%d" % [record.participant_id, record.item.instance] if record.follow_source else "building:" + record.source,
+		"effect_kind": "attack" if record.follow_source else "building"})
 	return true
 
 

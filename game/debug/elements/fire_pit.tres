@@ -1,0 +1,14 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+[ext_resource type="Script" path="res://core/content_registry/definition.gd" id="1"]
+[ext_resource type="Resource" path="res://debug/elements/ignition.tres" id="2"]
+[resource]
+script = ExtResource("1")
+kind = "building"
+id = "building.fixture_fire_pit"
+data = {
+"upgrades": [], "functions": [],
+"stats": {"power": 1.0, "mind": 1.0, "luck": 0.0, "armor": 0.0, "resistance": 0.0},
+"hp": 1000, "size": Vector2i(48, 12), "sprite": "buildings/barricade",
+"vertical": "buildings/barricade_vertical", "rubble": "buildings/rubble",
+"contact_attack": {"damage": [{"kind": "fire", "amount": 1.0}], "critical_chance": 0.0,
+"interval_ticks": 30, "target_kinds": ["enemy"], "effects": [ExtResource("2")]}}

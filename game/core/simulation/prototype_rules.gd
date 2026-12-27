@@ -5,6 +5,7 @@ const Rules := preload("res://gameplay/combat/rules.gd")
 const Runner := preload("res://gameplay/enemies/runner.gd")
 const Attack := preload("res://gameplay/combat/attack_context.gd")
 var _pending_hits: Array[Dictionary] = []
+var _building_contact_ready := {}
 var _run: WeakRef
 var run: Node:
 	get: return _run.get_ref()
@@ -21,6 +22,8 @@ func damage_structure(rect: Rect2, amount: Variant, source: Variant, settle := t
 	var source_id: RefCounted = run.building_entities[rect]
 	var stats := {"power": 1.0, "mind": 1.0, "luck": 0.0}
 	var chance := 0.0
+	var effects: Array = []
+	var effect_source: String = ""
 	if source is int:
 		for runner in run.runners:
 			if runner.serial == source:
@@ -28,10 +31,12 @@ func damage_structure(rect: Rect2, amount: Variant, source: Variant, settle := t
 				source_id = runner.status_entity
 				stats = runner.stats.snapshot().values
 				chance = runner.definition.melee_critical_chance
+				effects = runner.definition.get("melee_effects", [])
+				effect_source = "enemy:%d" % runner.status_entity.serial
 				break
 	var attack: Attack = run.combat.form_attack(source_id, null, amount, chance, stats)
 	if attack:
-		if not _queue_hit({"kind": "building", "target": run.building_entities[rect], "site": rect, "source": source, "attack": attack}):
+		if not _queue_hit({"kind": "building", "target": run.building_entities[rect], "site": rect, "source": source, "attack": attack, "effect_rules": effects, "effect_target": run.building_status_targets[rect], "effect_key": effect_source, "effect_kind": "attack"}):
 			run.combat.retire_attack(attack)
 	if settle:
 		settle_hits()
@@ -78,7 +83,7 @@ func _attacks(settle := true) -> void:
 
 func clear_pending_hits() -> void:
 	for hit in _pending_hits:
-		if not hit.get("weapon_owned", false):
+		if not hit.get("weapon_owned", false) and not hit.get("status_owned", false):
 			run.combat.retire_attack(hit.attack)
 	_pending_hits.clear()
 
@@ -104,10 +109,19 @@ func settle_hits() -> void:
 			break
 		if not result.accepted:
 			continue
+		if not hit.get("effect_rules", []).is_empty():
+			var values: Dictionary = hit.attack.snapshot()
+			run.statuses.attempt_rules(hit.effect_key, hit.effect_kind, str(hit.source), hit.attack.source,
+				hit.attack.owner, values.stats, hit.effect_target, hit.effect_rules)
+			if run.context.closed:
+				break
 		# The event envelope supplies scope; keep full scope on standalone service results.
 		result.attribution.erase("run_id")
 		var data := {"source": hit.source, "hp": result.hp, "transaction": result}
 		match hit.kind:
+			"periodic":
+				data.target_id = hit.target.serial
+				run.semantic(&"status_damaged", data)
 			"enemy":
 				run.events.append([run.ticks, "hit", hit.source, hit.serial, result.hp])
 				data.serial = hit.serial
@@ -127,10 +141,11 @@ func settle_hits() -> void:
 					run.events.append([run.ticks, "core_down"])
 					run.semantic(&"core_destroyed", {})
 	for hit in hits:
-		if not hit.get("weapon_owned", false):
+		if not hit.get("weapon_owned", false) and not hit.get("status_owned", false):
 			run.combat.retire_attack(hit.attack)
 	if not run.context.closed:
 		run.weapons.finish_tick()
+		run.statuses.finish_periodic()
 
 
 func _resolve_rewards() -> void:
@@ -156,6 +171,8 @@ func _resolve_rewards() -> void:
 
 
 func _resolve_hits(settle := true) -> void:
+	run._ensure_context(run._multiplayer_run)
+	_building_contacts()
 	for runner in run.runners:
 		if runner.manual_entry or runner.hp <= 0:
 			continue
@@ -192,9 +209,13 @@ func _contact(runner: Runner, settle := true) -> void:
 		if not participant.active:
 			continue
 		var key: int = participant.entity_id.serial
-		if run.ticks < runner.contact_ready.get(key, 0):
-			continue
 		if not runner.pushed_contacts.has(participant.id.serial) and not runner.touching(participant.actor.ground.hitbox()):
+			continue
+		run.statuses.attempt_rules("enemy:%d" % runner.status_entity.serial, "attack", runner.definition.id,
+			runner.status_entity, null, runner.stats.snapshot().values, participant.status_target, runner.definition.get("contact_effects", []))
+		if run.context.closed:
+			return
+		if run.ticks < runner.contact_ready.get(key, 0):
 			continue
 		if attack == null:
 			attack = run.combat.form_attack(runner.status_entity, null, runner.definition.contact, runner.definition.contact_critical_chance, runner.stats.snapshot().values)
@@ -219,3 +240,48 @@ func evaluate_outcome() -> void:
 		run.events.append([run.ticks, "defeat"])
 		run.semantic(&"run_ended", {"outcome": "defeat"})
 		run.defeat.emit()
+
+
+func form_status_hits() -> void:
+	_pending_hits.append_array(run.statuses.form_periodic_hits())
+
+
+func _building_contacts() -> void:
+	if run.context.closed or run.context.clock.paused:
+		return
+	for site: Rect2 in run.building_entities:
+		var definition: Dictionary = run.Content.building_at(site)
+		if not definition.has("contact_attack") or run.get_node("World").hp.get(site, 0) <= 0:
+			continue
+		var status: RefCounted = run.building_status_targets[site]
+		if not run.statuses.allows(status, "attack") or not run.statuses.allows(status, "building_ability") or not run.statuses.allows(status, "contact"):
+			continue
+		var contact: Dictionary = definition.contact_attack
+		var entity: RefCounted = run.building_entities[site]
+		var targets: Array[Dictionary] = []
+		if "enemy" in contact.target_kinds:
+			for actor in run.runners:
+				if actor.hp > 0 and not actor.manual_entry and actor.touching(site):
+					var target_status: RefCounted = run.enemy_status_target(actor)
+					targets.append({"kind": "enemy", "target": actor.status_entity,
+						"status": target_status, "serial": actor.serial})
+		if "defender" in contact.target_kinds:
+			for participant in run.participants:
+				if participant.active and site.grow(0.2).intersects(participant.actor.ground.hitbox(), true):
+					targets.append({"kind": "defender", "target": participant.entity_id, "status": participant.status_target, "participant_id": participant.id.serial})
+		for target in targets:
+			run.statuses.attempt_rules("building:%d" % entity.serial, "building", "Contact building", entity, null,
+				definition.stats, target.status, contact.effects)
+			if run.context.closed:
+				return
+			var key := "%d:%d" % [entity.serial, target.target.serial]
+			if run.ticks < _building_contact_ready.get(key, 0):
+				continue
+			var packet: RefCounted = run.combat.form_attack(entity, null, contact.damage, contact.critical_chance, definition.stats)
+			if packet:
+				target.source = "Contact building"
+				target.attack = packet
+				if _queue_hit(target):
+					_building_contact_ready[key] = run.ticks + contact.interval_ticks
+				else:
+					run.combat.retire_attack(packet)

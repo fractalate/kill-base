@@ -45,8 +45,10 @@ static func errors(kind: String, data: Dictionary) -> PackedStringArray:
 			continue
 		var weapon: Dictionary = step.weapon
 		for key in weapon:
-			if key not in WEAPON_FIELDS + ["pattern"]:
+			if key not in WEAPON_FIELDS + ["pattern", "effects"]:
 				problems.append(field + ".weapon: unsupported field " + str(key))
+		for problem in preload("res://gameplay/status/application_rule.gd").list_errors(weapon.get("effects", [])):
+			problems.append(field + ".weapon.effects: " + problem)
 		if weapon.has("pattern"):
 			for problem in Pattern.errors(weapon.pattern):
 				problems.append(field + ".weapon." + problem)

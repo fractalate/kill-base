@@ -5,6 +5,7 @@ var setting_id := ""
 var map_id := ""
 var defender_id := ""
 var seed := 1
+var enemy_fire_spread_to_defenders := false
 
 
 func initialize(catalog: RefCounted) -> void:
@@ -13,6 +14,7 @@ func initialize(catalog: RefCounted) -> void:
 	map_id = defaults.map_id
 	defender_id = defaults.starting_lineup[0].defender_id
 	seed = defaults.seed
+	enemy_fire_spread_to_defenders = defaults.modifiers.enemy_fire_spread_to_defenders
 
 
 func select_setting(id: String, catalog: RefCounted) -> bool:
@@ -44,6 +46,7 @@ func select_defender(id: String, catalog: RefCounted) -> bool:
 
 func request(catalog: RefCounted) -> RefCounted:
 	var values: Dictionary = catalog.default_request(false, seed).snapshot()
+	values.modifiers.enemy_fire_spread_to_defenders = enemy_fire_spread_to_defenders
 	values.setting_id = setting_id
 	values.map_id = map_id
 	values.eligible_content = catalog.record(setting_id).get("data", {}).get("scenario", {})

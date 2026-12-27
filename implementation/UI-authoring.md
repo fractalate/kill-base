@@ -191,9 +191,12 @@ The superseded prototype launcher scene/focus Resource have been removed.
 
 `menu_router.gd` owns valid named actions and visited-screen history;
 `entry_flow.gd::_selection_destination/_execute` implement cardinality skips and
-successful transitions. `solo/solo_draft.gd` owns only selected stable IDs and seed.
-Configure Run edits a temporary seed; Apply retains it, Back/Cancel discards that
-edit. Browsing and returning to selection create no run. `main.gd::_new_run`
+successful transitions. `solo/solo_draft.gd` owns selected stable IDs, seed and the run's fire-spread
+modifier. Configure Run edits temporary copies of seed and the modifier; Apply
+retains both, Back/Cancel discards both edits. The Advanced Options control is
+an authored `toggle_fire_spread` ActionButton in `solo/configure_screen.tscn`;
+its focus order and semantic route remain separate from its layout. Start freezes
+the retained modifier in RunConfig; it is not a saved device preference. Browsing and returning to selection create no run. `main.gd::_new_run`
 validates/resolves one ordinary RunConfig before run instantiation and tree entry.
 
 Delete **Start** only in `solo/defender_screen.tscn`: repeated rendering leaves it

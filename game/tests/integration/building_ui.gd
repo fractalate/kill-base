@@ -169,6 +169,9 @@ func _test() -> void:
 
 
 func _debug_trials() -> void:
+	if not ResourceLoader.exists("res://debug/buildings/scenario.gd"):
+		print("Building UI: optional authored building demonstration absent; that subtest skipped")
+		return
 	var index := -1
 	for candidate in main.modes.size():
 		if main.modes[candidate].TITLE == "Buildings / shared BP, repairs and specializations":

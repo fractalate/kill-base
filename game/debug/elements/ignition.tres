@@ -1,0 +1,8 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+[ext_resource type="Script" path="res://gameplay/status/application_rule.gd" id="1"]
+[ext_resource type="Resource" path="res://debug/elements/burning.tres" id="2"]
+[resource]
+script = ExtResource("1")
+effect = ExtResource("2")
+chance = 1.0
+cooldown_ticks = 120

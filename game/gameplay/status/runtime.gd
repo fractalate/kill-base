@@ -3,6 +3,8 @@ extends "res://core/session/run_service.gd"
 const Definition := preload("res://gameplay/status/definition.gd")
 const Stats := preload("res://gameplay/stats/stat_set.gd")
 const Context := preload("res://core/session/run_context.gd")
+const Damage := preload("res://gameplay/combat/damage_calculator.gd")
+const Application := preload("res://gameplay/status/application_rule.gd")
 
 class Handle extends RefCounted:
 	var _runtime: WeakRef
@@ -22,6 +24,11 @@ var _next := 0
 var _targets := {}
 var _sources := {}
 var _groups := {}
+var _combat: RefCounted
+var _cooldowns := {}
+var _producers := {}
+var _periodic_due: Array[Dictionary] = []
+var _retired_packets: Array[RefCounted] = []
 
 
 func _init(context: Context) -> void:
@@ -81,15 +88,18 @@ func register_target(identity: RefCounted, kind: String, stats: Stats = null) ->
 			return null
 	var handle := _handle("target")
 	_targets[handle._serial] = {"handle": handle, "identity": identity, "kind": kind,
-		"stats": weakref(stats) if stats else null}
+		"stats": weakref(stats) if stats else null, "entity": identity if kind != "defender" else null}
 	return handle
 
 
-func create_source(kind: String, label: String) -> Handle:
+func create_source(kind: String, label: String, entity: RefCounted = null, owner: RefCounted = null, stats: Dictionary = {}) -> Handle:
 	if not _available() or kind not in ["pickup", "building", "attack", "fixture"] or label.is_empty():
 		return null
+	var context: Context = _context.get_ref()
+	if entity != null and (not context.has_entity(entity) or (owner != null and not context.has_participant(owner)) or not Damage.stats_errors(stats, ["power", "mind", "luck"]).is_empty()):
+		return null
 	var handle := _handle("source")
-	_sources[handle._serial] = {"handle": handle, "kind": kind, "label": label}
+	_sources[handle._serial] = {"handle": handle, "kind": kind, "label": label, "entity": entity, "owner": owner, "stats": stats.duplicate(true)}
 	return handle
 
 
@@ -102,7 +112,7 @@ func _key(target: Handle, definition: Dictionary) -> String:
 func _compatible(a: Dictionary, b: Dictionary) -> bool:
 	# Same group cannot smuggle in different limits or removal/strength policies.
 	for field in ["stack_policy", "max_stacks", "max_duration_ticks", "overflow_policy",
-		"differing_strength_policy", "source_retirement", "revocation_policy", "blocked_capabilities", "defender_stat_bonus"]:
+		"differing_strength_policy", "source_retirement", "revocation_policy", "blocked_capabilities", "defender_stat_bonus", "behavior", "freeze_capabilities"]:
 		if a[field] != b[field]:
 			return false
 	if a.stack_policy == "duration":
@@ -116,7 +126,7 @@ func _compatible(a: Dictionary, b: Dictionary) -> bool:
 	return true
 
 
-func apply(source: Handle, target: Handle, definition: Definition) -> Dictionary:
+func _admission(source: Handle, target: Handle, definition: Definition) -> Dictionary:
 	if not _available():
 		return {"accepted": false, "code": "status_closed_or_busy"}
 	if not _owns(source, "source", _sources) or not _owns(target, "target", _targets):
@@ -130,6 +140,12 @@ func apply(source: Handle, target: Handle, definition: Definition) -> Dictionary
 	var recipient: Dictionary = _targets[target._serial]
 	if recipient.kind not in data.target_kinds or _sources[source._serial].kind not in data.source_kinds:
 		return {"accepted": false, "code": "ineligible"}
+	if data.behavior == "chill" and has_behavior(target, "freeze"):
+		return {"accepted": false, "code": "frozen"}
+	if data.behavior == "burning" and (_combat == null or recipient.entity == null or _sources[source._serial].entity == null or not _context.get_ref().has_entity(_sources[source._serial].entity)):
+		return {"accepted": false, "code": "missing_combat_binding"}
+	if data.behavior != "generic" and _combat != null and recipient.entity != null and not _combat.is_living(recipient.entity):
+		return {"accepted": false, "code": "target_unavailable"}
 	var stats: Stats = recipient.stats.get_ref() if recipient.stats else null
 	if not data.modifiers.is_empty():
 		if stats == null or stats.closed:
@@ -168,11 +184,33 @@ func apply(source: Handle, target: Handle, definition: Definition) -> Dictionary
 	var source_owner := "status:%d:%d" % [_owner_run_id, _next + 1]
 	if stats != null and stats.snapshot().sources.any(func(existing): return existing.owner == source_owner):
 		return {"accepted": false, "code": "stat_source_conflict"}
+	return {"accepted": true, "code": "eligible", "data": data, "stats": stats,
+		"key": key, "group": group, "expiry": expiry, "proposed": proposed, "source_owner": source_owner}
+
+
+func apply(source: Handle, target: Handle, definition: Definition) -> Dictionary:
+	var admission := _admission(source, target, definition)
+	if not admission.accepted:
+		return admission
+	var data: Dictionary = admission.data
+	var stats: Stats = admission.stats
+	var key: String = admission.key
+	var group: Dictionary = admission.group
+	var expiry: int = admission.expiry
+	var proposed: Array = admission.proposed
+	var source_owner: String = admission.source_owner
+	var packet: RefCounted
+	if data.behavior == "burning":
+		var producer: Dictionary = _sources[source._serial]
+		packet = _combat.form_attack(producer.entity, producer.owner, [{"kind": "fire", "amount": data.periodic_damage}], 0.0, producer.stats, 0.0)
+		if packet == null:
+			return {"accepted": false, "code": "unavailable_producer"}
 	_mutating = true
 	var handle := _handle("status")
 	var entry := {"handle": handle, "source": source._serial, "definition_id": data.id,
 		"expiry": expiry, "modifiers": data.modifiers.duplicate(true),
-		"source_kind": _sources[source._serial].kind, "source_label": _sources[source._serial].label, "modifier_source": null}
+		"source_kind": _sources[source._serial].kind, "source_label": _sources[source._serial].label, "modifier_source": null, "packet": packet,
+		"data": data, "next_periodic": expiry - data.duration_ticks + data.periodic_interval_ticks}
 	if group.is_empty():
 		group = {"target": target._serial, "definition": data, "entries": [], "expiry": expiry,
 			"modifiers": proposed, "modifier_source": null}
@@ -205,6 +243,8 @@ func apply(source: Handle, target: Handle, definition: Definition) -> Dictionary
 			_finish_mutation()
 			return {"accepted": false, "code": "target_unavailable"}
 	_finish_mutation()
+	if not _closed and data.behavior == "chill":
+		_transform_chill(source, target, data)
 	return {"accepted": not _closed, "code": "applied" if not _closed else "status_closed_or_busy", "handle": handle}
 
 
@@ -223,6 +263,7 @@ func _remove_group(key: String) -> void:
 	if group.modifier_source:
 		group.modifier_source.remove()
 	for entry in group.entries:
+		_release_entry(entry)
 		if entry.modifier_source:
 			entry.modifier_source.remove()
 
@@ -246,6 +287,7 @@ func revoke(handle: Handle) -> bool:
 				_mutating = true
 				if group.definition.stack_policy == "independent":
 					group.entries.erase(entry)
+					_release_entry(entry)
 					if group.entries.is_empty():
 						_groups.erase(key)
 					if entry.modifier_source:
@@ -266,6 +308,7 @@ func retire_source(source: Handle) -> bool:
 		return true
 	_mutating = true
 	_sources.erase(source._serial)
+	_clear_cooldowns(source._serial, "source")
 	for key in _groups.keys():
 		if _closed:
 			break
@@ -283,7 +326,11 @@ func retire_target(target: Handle) -> bool:
 		_pending_retirements.append(target)
 		return true
 	_mutating = true
+	var recipient: Dictionary = _targets[target._serial]
+	if recipient.has("spread_source"):
+		_pending_retirements.append(recipient.spread_source)
 	_targets.erase(target._serial)
+	_clear_cooldowns(target._serial, "target")
 	for key in _groups.keys():
 		if _closed:
 			break
@@ -301,6 +348,11 @@ func advance_phase(phase: StringName, tick: int, _delta: float) -> void:
 		if _closed:
 			break
 		var group: Dictionary = _groups[key]
+		for entry in group.entries:
+			if entry.packet and tick >= entry.next_periodic and tick <= entry.expiry:
+				_periodic_due.append({"packet": entry.packet, "target": _targets[group.target].entity,
+					"effect": entry.definition_id, "target_id": group.target})
+				entry.next_periodic += entry.data.periodic_interval_ticks
 		if group.definition.stack_policy != "independent":
 			if tick >= group.expiry:
 				_remove_group(key)
@@ -308,6 +360,7 @@ func advance_phase(phase: StringName, tick: int, _delta: float) -> void:
 			for entry in group.entries.duplicate():
 				if tick >= entry.expiry:
 					group.entries.erase(entry)
+					_release_entry(entry, true)
 					if entry.modifier_source:
 						entry.modifier_source.remove()
 					if _closed:
@@ -328,7 +381,7 @@ func read_model() -> Dictionary:
 			var expiry: int = entry.expiry if group.definition.stack_policy == "independent" else group.expiry
 			entries.append({"id": entry.handle._serial, "source_id": entry.source,
 				"definition_id": entry.definition_id, "source_kind": entry.source_kind, "source_label": entry.source_label,
-				"modifiers": entry.modifiers.duplicate(true), "expiry_tick": expiry,
+				"modifiers": entry.modifiers.duplicate(true), "behavior": entry.data.behavior, "periodic_damage": entry.data.periodic_damage, "expiry_tick": expiry,
 				"remaining_ticks": maxi(0, expiry - context.clock.tick)})
 		groups.append({"target_id": group.target, "definition": group.definition.duplicate(true),
 			"modifiers": group.modifiers.duplicate(true) if group.definition.stack_policy != "independent" else [], "entries": entries})
@@ -349,5 +402,225 @@ func shutdown() -> void:
 	_pending_retirements.clear()
 	for key in _groups.keys():
 		_remove_group(key)
+	finish_periodic()
+	_periodic_due.clear()
+	_cooldowns.clear()
+	_producers.clear()
 	_targets.clear()
 	_sources.clear()
+
+
+func bind_combat(combat: RefCounted) -> bool:
+	if not _available() or _combat != null or combat == null or combat.owner_run_id != _owner_run_id:
+		return false
+	_combat = combat
+	return true
+
+
+func bind_entity(target: Handle, entity: RefCounted) -> bool:
+	var context: Context = _context.get_ref()
+	if not _available() or not _owns(target, "target", _targets) or not context.has_entity(entity):
+		return false
+	if _targets[target._serial].entity != null:
+		return _targets[target._serial].entity == entity
+	_targets[target._serial].entity = entity
+	return true
+
+
+func has_behavior(target: Handle, behavior: String) -> bool:
+	if not _owns(target, "target", _targets):
+		return false
+	for group in _groups.values():
+		if group.target == target._serial and group.definition.behavior == behavior:
+			return true
+	return false
+
+
+func attempt(source: Handle, target: Handle, rule: Dictionary, sample := -1.0) -> Dictionary:
+	var errors := Application.errors(rule)
+	if not errors.is_empty():
+		return {"accepted": false, "code": "invalid_application", "errors": errors}
+	var definition: Definition = Definition.from_snapshot(rule.effect)
+	var admission := _admission(source, target, definition)
+	if not admission.accepted:
+		return {"accepted": false, "code": admission.code}
+	var context: Context = _context.get_ref()
+	if context.clock.paused or (sample != -1 and (not is_finite(sample) or sample < 0 or sample >= 1)):
+		return {"accepted": false, "code": "paused_or_invalid_sample"}
+	var key := "%d:%d:%s" % [source._serial, target._serial, definition.id]
+	if context.clock.tick < _cooldowns.get(key, {}).get("ready", 0):
+		return {"accepted": false, "code": "application_cooldown"}
+	var roll: float = context.random.stream("combat").randi() / 4294967296.0 if sample == -1 else sample
+	_cooldowns[key] = {"source": source._serial, "target": target._serial, "ready": context.clock.tick + rule.cooldown_ticks}
+	if roll >= rule.chance:
+		return {"accepted": false, "code": "application_missed"}
+	return apply(source, target, definition)
+
+
+func _clear_cooldowns(serial: int, field: String) -> void:
+	for key in _cooldowns.keys():
+		if _cooldowns[key][field] == serial:
+			_cooldowns.erase(key)
+
+
+func _transform_chill(source: Handle, target: Handle, definition: Dictionary) -> void:
+	if not _available() or not _owns(target, "target", _targets) or not _owns(source, "source", _sources) or has_behavior(target, "freeze"):
+		return
+	var reduction := 0.0
+	var remaining := 0
+	var context: Context = _context.get_ref()
+	for group in _groups.values():
+		if group.target == target._serial and group.definition.behavior == "chill":
+			for entry in group.entries:
+				reduction -= entry.modifiers[0].value
+				remaining = maxi(remaining, entry.expiry - context.clock.tick)
+	if reduction < 1.0 - 0.000001:
+		return
+	var freeze := Definition.new()
+	freeze.id = "status.freeze"
+	freeze.stack_group = "status.freeze"
+	freeze.behavior = "freeze"
+	freeze.target_kinds.assign([_targets[target._serial].kind])
+	freeze.source_kinds.assign([_sources[source._serial].kind])
+	freeze.stack_policy = "independent"
+	freeze.max_stacks = 1
+	freeze.max_duration_ticks = remaining
+	freeze.duration_ticks = remaining
+	freeze.overflow_policy = "reject"
+	freeze.differing_strength_policy = "add"
+	freeze.source_retirement = "retain"
+	freeze.revocation_policy = "contribution"
+	freeze.blocked_capabilities.assign(definition.freeze_capabilities)
+	apply(source, target, freeze)
+
+
+func _release_entry(entry: Dictionary, preserve_due := false) -> void:
+	if entry.packet == null or _combat == null:
+		return
+	if not preserve_due:
+		_periodic_due = _periodic_due.filter(func(due): return due.packet != entry.packet)
+	if _periodic_due.any(func(due): return due.packet == entry.packet):
+		_retired_packets.append(entry.packet)
+	else:
+		_combat.retire_attack(entry.packet)
+
+
+func form_periodic_hits() -> Array[Dictionary]:
+	var hits: Array[Dictionary] = []
+	if not _available() or _combat == null:
+		return hits
+	for due in _periodic_due:
+		var request: RefCounted = _combat.prepare_hit(due.packet, due.target)
+		if request:
+			hits.append({"kind": "periodic", "target": due.target, "source": due.effect,
+				"attack": due.packet, "request": request, "status_owned": true})
+	_periodic_due.clear()
+	return hits
+
+
+func finish_periodic() -> void:
+	if _combat:
+		for packet in _retired_packets:
+			_combat.retire_attack(packet)
+	_retired_packets.clear()
+
+
+# Callers supply the same authority ground hitboxes used by movement/contact.
+# Geometry and roles are rechecked here before creating any producer or rolling.
+func spread_contact(emitter: Handle, recipient: Handle, emitter_box: Rect2, recipient_box: Rect2, sample := -1.0) -> Dictionary:
+	if not _available() or not _owns(emitter, "target", _targets) or not _owns(recipient, "target", _targets) or emitter == recipient:
+		return {"accepted": false, "code": "invalid_contact"}
+	var context: Context = _context.get_ref()
+	var origin: Dictionary = _targets[emitter._serial]
+	var target: Dictionary = _targets[recipient._serial]
+	if context.clock.paused or origin.kind != "enemy" or target.kind == "building" or (target.kind == "defender" and not context.config.modifiers.enemy_fire_spread_to_defenders) or not allows(emitter, "contact"):
+		return {"accepted": false, "code": "ineligible_contact"}
+	if not emitter_box.position.is_finite() or not emitter_box.size.is_finite() or not recipient_box.position.is_finite() or not recipient_box.size.is_finite() or emitter_box.size.x <= 0 or emitter_box.size.y <= 0 or recipient_box.size.x <= 0 or recipient_box.size.y <= 0 or not emitter_box.grow(0.2).intersects(recipient_box, true):
+		return {"accepted": false, "code": "separated"}
+	for group in _groups.values():
+		if group.target != emitter._serial or group.definition.behavior != "burning":
+			continue
+		if _combat == null or not _combat.is_living(origin.entity) or not _combat.is_living(target.entity):
+			return {"accepted": false, "code": "ineligible"}
+		# Spread has its own role policy, independent of the original ignition rule.
+		var data: Dictionary = group.entries[0].data.duplicate(true)
+		data.target_kinds = ["enemy", "defender"]
+		data.source_kinds = ["attack"]
+		var stats: Stats = origin.stats.get_ref() if origin.stats else null
+		if stats == null or stats.closed:
+			return {"accepted": false, "code": "missing_stats"}
+		if not origin.has("spread_source"):
+			origin.spread_source = create_source("attack", "Enemy contact fire", origin.entity, null, stats.snapshot().values)
+		_sources[origin.spread_source._serial].stats = stats.snapshot().values
+		return attempt(origin.spread_source, recipient, {"effect": data, "chance": data.spread_chance, "cooldown_ticks": data.spread_interval_ticks}, sample)
+	return {"accepted": false, "code": "not_burning"}
+
+
+func attempt_rules(key: String, kind: String, label: String, entity: RefCounted, owner: RefCounted, stats: Dictionary, target: Handle, rules: Array) -> Array[Dictionary]:
+	var results: Array[Dictionary] = []
+	if rules.is_empty() or not _available():
+		return results
+	var context: Context = _context.get_ref()
+	if key.is_empty() or not context.has_entity(entity) or (owner != null and not context.has_participant(owner)) or not Damage.stats_errors(stats, ["power", "mind", "luck"]).is_empty():
+		return [{"accepted": false, "code": "invalid_producer"}]
+	if not Application.list_errors(rules).is_empty():
+		return [{"accepted": false, "code": "invalid_application"}]
+	if not _producers.has(key):
+		var source := create_source(kind, label, entity, owner, stats)
+		if source == null:
+			return [{"accepted": false, "code": "invalid_producer"}]
+		_producers[key] = source
+	var source: Handle = _producers[key]
+	if not _owns(source, "source", _sources) or _sources[source._serial].entity != entity or _sources[source._serial].owner != owner or _sources[source._serial].kind != kind:
+		return [{"accepted": false, "code": "invalid_producer"}]
+	_sources[source._serial].stats = stats.duplicate(true)
+	for rule in rules:
+		results.append(attempt(source, target, rule))
+	return results
+
+
+func retire_producer(key: String) -> void:
+	if _producers.has(key):
+		retire_source(_producers[key])
+		_producers.erase(key)
+
+
+func retire_entity_sources(entity: RefCounted) -> void:
+	var retiring: Array[Handle] = []
+	for record in _sources.values():
+		if record.entity == entity:
+			retiring.append(record.handle)
+	for key in _producers.keys():
+		if _producers[key] in retiring:
+			_producers.erase(key)
+	for source in retiring:
+		retire_source(source)
+
+
+func visual_state(target: Handle) -> Dictionary:
+	var result := {"burns": 0, "chill": 0.0, "frozen": false}
+	if not _lifetime_open() or not _owns(target, "target", _targets):
+		return result
+	for group in _groups.values():
+		if group.target != target._serial:
+			continue
+		match group.definition.behavior:
+			"burning": result.burns += group.entries.size()
+			"chill":
+				for entry in group.entries:
+					result.chill -= entry.modifiers[0].value
+			"freeze": result.frozen = true
+	return result
+
+
+func clear_effects(target: Handle) -> bool:
+	if not _available() or not _owns(target, "target", _targets):
+		return false
+	_mutating = true
+	for key in _groups.keys():
+		if _closed:
+			break
+		if _groups[key].target == target._serial:
+			_remove_group(key)
+	_finish_mutation()
+	return true

@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+[ext_resource type="Script" path="res://presentation/effects/status_display.gd" id="1"]
+[node name="StatusDisplay" type="Node2D"]
+z_index = 4
+script = ExtResource("1")
+burning_color = Color(1, 0.592, 0.235, 1)
+chill_color = Color(0.424, 0.737, 1, 1)
+freeze_color = Color(0.698, 0.961, 1, 1)
+radius = 13.0

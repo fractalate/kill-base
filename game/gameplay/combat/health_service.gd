@@ -211,3 +211,11 @@ func shutdown() -> void:
 	for attack in attacks:
 		retire_attack(attack)
 	_targets.clear()
+
+
+func is_living(entity: Ids.EntityId) -> bool:
+	var context: Context = _context.get_ref()
+	if _closed or context == null or context.closed or not context.has_entity(entity):
+		return false
+	var target: Dictionary = _targets.get(entity.serial, {})
+	return not target.is_empty() and _state(target).get("hp", 0) > 0
